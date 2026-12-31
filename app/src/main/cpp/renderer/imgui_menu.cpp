@@ -1215,6 +1215,7 @@ bool drawInfoTab(Settings& s, int bodyCount) {
     ImGui::Text("%s: %.0f", T(Key::InfoOverlayFps), g_measuredFps);
     ImGui::Text("%s: %.0f", T(Key::InfoDetectionsPerSecond), stats.detectionsPerSecond);
     ImGui::Text("%s: %.0f ms (%s)", T(Key::InfoDelay), stats.frameAgeMs, stats.backend);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoInference), stats.inferenceMs);
     ImGui::Text("%s: %d", T(Key::InfoTargets), bodyCount);
     ImGui::Text("%s: %dx%d", T(Key::InfoScreen), g_windowWidth, g_windowHeight);
     ImGui::TextDisabled("github.com/1337XCode/AimBuddy");
