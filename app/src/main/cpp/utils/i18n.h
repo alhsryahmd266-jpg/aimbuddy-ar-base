@@ -317,7 +317,7 @@ inline const char* kTranslations[static_cast<int>(Key::Count)][static_cast<int>(
 /// The menu's Arabic words, in the same order as Key. ImGui cannot join or reverse Arabic, so they are
 /// shaped for it when they are read (see arabic_shape.h).
 inline const char* const kArabic[static_cast<int>(Key::Count)] = {
-    /* AppTitle */ "AimBuddy",
+    /* AppTitle */ "V",
     /* TabVisuals */ "الشكل",
     /* TabAim */ "التصويب",
     /* TabInfo */ "معلومات",
@@ -415,7 +415,7 @@ inline const char* const kArabic[static_cast<int>(Key::Count)] = {
     /* LearnNotFound */ "مفيش لون واضح هناك",
     /* ColourTolerance */ "سماحية اللون",
     /* ColourMinHeight */ "أصغر هدف",
-    /* InfoTitle */ "AimBuddy (مفتوح المصدر)",
+    /* InfoTitle */ "V (مفتوح المصدر)",
     /* InfoVersion */ "الإصدار: " AIMBUDDY_VERSION,
     /* InfoOverlayFps */ "كادرات الطبقة في الثانية",
     /* InfoDetectionsPerSecond */ "كشف في الثانية",

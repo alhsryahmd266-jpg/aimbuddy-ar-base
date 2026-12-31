@@ -28,7 +28,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -370,7 +374,13 @@ class MainActivity : AppCompatActivity() {
             AlertDialog(
                 onDismissRequest = { dismissNotice() },
                 title = { Text(stringResource(R.string.notice_title)) },
-                text = { Text(stringResource(R.string.notice_message)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.notice_message))
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.notice_shizuku))
+                    }
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         dismissNotice()

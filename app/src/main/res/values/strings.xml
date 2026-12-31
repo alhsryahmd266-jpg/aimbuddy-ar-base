@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AimBuddy</string>
+    <string name="app_name">V</string>
 
     <!-- Home -->
     <string name="status_ready">جاهز</string>
@@ -239,7 +239,7 @@
     <string name="back">رجوع</string>
 
     <!-- Notification -->
-    <string name="notification_channel">AimBuddy</string>
+    <string name="notification_channel">V</string>
     <string name="notification_title">التطبيق شغال</string>
     <string name="notification_text">دوس تفتح. استخدم «إيقاف» توقفه في أي وقت.</string>
     <string name="notification_menu">القائمة</string>
@@ -249,6 +249,7 @@
     <!-- First run -->
     <string name="notice_title">مجاني ومفتوح المصدر</string>
     <string name="notice_message">التطبيق مجاني. لو دفعت فيه حاجة، يبقى حد نصب عليك.</string>
+    <string name="notice_shizuku">مطلوب مرة واحدة بس: من تطبيق Shizuku اسمح لـ V بالوصول للمس (Touch access). من غيرها التطبيق يعلّم على الأعداء بس ومش هيقدر يحرّك التصويب.</string>
     <string name="notice_open_github">افتح جيت هب</string>
     <string name="notice_dismiss">تمام</string>
     <string name="no_browser">مفيش متصفح.</string>
