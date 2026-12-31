@@ -171,6 +171,11 @@ void loadFonts(AAssetManager* assets, float pixelSize) {
     if (!addFont(assets, "fonts/NotoSansSC-Subset.ttf", pixelSize, true)) {
         LOGW("The Chinese font is missing from the app; Chinese text will show as boxes");
     }
+    // Arabic needs its own glyphs: Geist has none, and the menu's Arabic text is shaped into the
+    // presentation forms this font carries (see utils/arabic_shape.h).
+    if (!addFont(assets, "fonts/NotoSansArabic-Subset.ttf", pixelSize, true)) {
+        LOGW("The Arabic font is missing from the app; Arabic text will show as boxes");
+    }
 }
 
 /// A colour from its 0xRRGGBB value and an opacity.
@@ -1095,8 +1100,8 @@ bool drawVisualsTab(Settings& s) {
     changed |= ImGui::Checkbox(T(Key::StreamerMode), &s.streamerMode);
     menu::Footnote(T(Key::StreamerModeHint));
     const char* languages[] = {aimbuddy::i18n::LanguageName(0), aimbuddy::i18n::LanguageName(1),
-                               aimbuddy::i18n::LanguageName(2)};
-    if (menu::Choice(T(Key::Language), &s.language, languages, 3)) {
+                               aimbuddy::i18n::LanguageName(2), aimbuddy::i18n::LanguageName(3)};
+    if (menu::Choice(T(Key::Language), &s.language, languages, 4)) {
         aimbuddy::i18n::SetLanguage(s.language);
         changed = true;
     }

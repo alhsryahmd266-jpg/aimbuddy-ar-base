@@ -12,6 +12,9 @@
 #define AIMBUDDY_I18N_H
 
 #include <atomic>
+#include <string>
+
+#include "arabic_shape.h"
 
 // AIMBUDDY_VERSION is injected by the Gradle CMake configuration (see app/build.gradle).
 // The fallback keeps standalone IDE indexing happy.
@@ -25,7 +28,8 @@ enum class Language : int {
     English = 0,
     Chinese = 1,
     Russian = 2,
-    Count = 3,
+    Arabic = 3,
+    Count = 4,
 };
 
 inline std::atomic<int> g_currentLanguage{static_cast<int>(Language::English)};
@@ -43,6 +47,7 @@ inline const char* LanguageName(int language) {
     switch (static_cast<Language>(language)) {
         case Language::Chinese: return "中文";
         case Language::Russian: return "Русский";
+        case Language::Arabic: return "العربية";
         default: return "English";
     }
 }
@@ -309,6 +314,119 @@ inline const char* kTranslations[static_cast<int>(Key::Count)][static_cast<int>(
     /* ResetAllConfirm */      {"Tap again to reset", "再次点击以重置", "Нажмите ещё раз для сброса"},
 };
 
+/// The menu's Arabic words, in the same order as Key. ImGui cannot join or reverse Arabic, so they are
+/// shaped for it when they are read (see arabic_shape.h).
+inline const char* const kArabic[static_cast<int>(Key::Count)] = {
+    /* AppTitle */ "AimBuddy",
+    /* TabVisuals */ "الشكل",
+    /* TabAim */ "التصويب",
+    /* TabInfo */ "معلومات",
+    /* Close */ "إغلاق",
+    /* StopService */ "إيقاف الخدمة",
+    /* ShowLabels */ "أرقام الثقة",
+    /* ShowSnapLine */ "خط لأقرب هدف",
+    /* SnapLineFrom */ "الخط من",
+    /* SnapLineCrosshair */ "التصويب",
+    /* SnapLineTop */ "أعلى",
+    /* SnapLineBottom */ "أسفل",
+    /* ShowAimPoint */ "نقطة التصويب",
+    /* ShowDetectionArea */ "حدود مساحة الكشف",
+    /* ShowAimReach */ "دايرة مدى التصويب",
+    /* ShowCount */ "عدد الأهداف",
+    /* ShowPerformance */ "قراءة الأداء",
+    /* BoxColor */ "لون المربع",
+    /* BoxThickness */ "تخن الخط",
+    /* Confidence */ "ثقة الكشف",
+    /* DetectionZone */ "مساحة الكشف",
+    /* IgnoreOwnCharacter */ "استثني شخصيتك",
+    /* IgnoreOwnCharacterHint */ "في ألعاب المنظور التالت، للموديل اللي مش بيستثنيك لوحده.",
+    /* ShowAnchor */ "مساحة اللمس",
+    /* AnchorOpacity */ "شفافية مساحة اللمس",
+    /* StreamerMode */ "وضع البث",
+    /* StreamerModeHint */ "مفيش حاجة بتترسم فوق اللعبة، والزرار بيبقى مخفي. القائمة مش بتظهر في التسجيل: بيبان مكانها لوح أسود.",
+    /* Language */ "اللغة",
+    /* AssistEnable */ "شغّل التصويب",
+    /* HelperOff */ "مساعد اللمس: مش شغال",
+    /* HelperIdle */ "مساعد اللمس: جاهز",
+    /* HelperWaiting */ "ارفع صوابعك من الشاشة عشان يبدأ",
+    /* HelperActive */ "مساعد اللمس: شغال",
+    /* ReasonNoTouchscreen */ "مفيش شاشة لمس",
+    /* ReasonDenied */ "مفيش صلاحية لقراءة الشاشة",
+    /* ReasonVirtualDenied */ "مش قادر يعمل شاشة لمس وهمية",
+    /* ReasonGrab */ "برنامج تاني ماسك الشاشة",
+    /* ReasonHeartbeat */ "مساعد اللمس بطّل يستجيب",
+    /* ReasonEscape */ "اتوقف بأزرار الصوت",
+    /* AimZone */ "صوّب على",
+    /* ZoneHead */ "الراس",
+    /* ZoneChest */ "الصدر",
+    /* ZoneCentre */ "النص",
+    /* AimStrength */ "القوة",
+    /* AimRadius */ "مدى الأهداف",
+    /* AimPriority */ "اختيار الهدف",
+    /* PriorityNearest */ "الأقرب للتصويب",
+    /* PriorityLargest */ "الأكبر على الشاشة",
+    /* PriorityCertain */ "الأوضح",
+    /* AimAfterLanding */ "لما يوصل للهدف",
+    /* AfterKeepFollowing */ "يفضل ماشي معاه",
+    /* AfterOneCorrection */ "تصحيحة واحدة",
+    /* AimSwitching */ "تغيير الهدف",
+    /* SwitchSticky */ "متمسك",
+    /* SwitchBalanced */ "متوازن",
+    /* SwitchQuick */ "سريع",
+    /* CalibrationTitle */ "معايرة اللعبة",
+    /* CalibrationHint */ "الرقمين دول بيوصفوا استجابة لعبتك للصباع. رقم غلط بيخلي التصويب يعدّي الهدف أو يزحف.",
+    /* CameraSensitivity */ "حساسية الكاميرا",
+    /* ResponseDelay */ "تأخير الاستجابة",
+    /* InvertVertical */ "اقلب الرأسي",
+    /* TouchAreaTitle */ "مساحة اللمس",
+    /* TouchAreaHint */ "صباع التطبيق بيلمس الشاشة جوه الدايرة دي. سيبها على مكان فاضي في الشاشة بتلف فيه الكاميرا. لو فوق زرار زي الضرب أو السكوب، الصباع بيدوسه والبندقية بتضرب لوحدها.",
+    /* AnchorX */ "المكان بالعرض",
+    /* AnchorY */ "المكان بالطول",
+    /* AnchorSize */ "الحجم",
+    /* ResetTouchArea */ "رجّع مساحة اللمس",
+    /* MoveTouchArea */ "حرّك أو كبّر على الشاشة",
+    /* FineTune */ "ضبط دقيق",
+    /* ZoneEditorHint */ "اسحب الدايرة تحرّكها. اسحب النقطة تكبّرها.",
+    /* Done */ "تم",
+    /* NotInStreamerMode */ "مش متاح في وضع البث، لأنه مش بيرسم حاجة فوق اللعبة. اقفله عشان تستخدمه.",
+    /* FireTitle */ "صباع الضرب (تجريبي)",
+    /* FireEnable */ "دوس زرار الضرب على الهدف",
+    /* FireHint */ "صباع تاني بيدوس زرار الضرب والتصويب على الهدف. بيشتغل بس والتصويب شغال. الألعاب ممكن تلاحظه.",
+    /* FireMode */ "طريقة الضرب",
+    /* FireModeHold */ "مستمر",
+    /* FireModeTap */ "دوسات سريعة",
+    /* FireModeBurst */ "رشقات",
+    /* FireRate */ "دوسة في الثانية",
+    /* FireBurstTaps */ "دوسات في الرشقة",
+    /* FireDelay */ "استنى على الهدف",
+    /* FireVary */ "غيّر الدوسات شوية",
+    /* ShowFireButton */ "اعرض زرار الضرب",
+    /* PlaceFireButton */ "حطّه على زرار الضرب",
+    /* ResetFireButton */ "رجّع زرار الضرب",
+    /* FireEditorHint */ "اسحب الدايرة على زرار الضرب في اللعبة. اسحب النقطة تكبّرها.",
+    /* DetectColour */ "كشف باللون",
+    /* ColourNotLearned */ "مفيش لون متعلم",
+    /* ColourLearned */ "اللون متعلم",
+    /* LearnColour */ "اتعلم اللون",
+    /* LearnColourHint */ "دوس الزرار، وبعدها دوس على اللون اللي عايزه جوه المربع الأزرق، زي حد العدو. القائمة بتقفل وانت بتختار.",
+    /* PickTheColour */ "دوس على اللون جوه المربع الأزرق",
+    /* Cancel */ "إلغاء",
+    /* LearnFound */ "اللون اتعلم",
+    /* LearnNotFound */ "مفيش لون واضح هناك",
+    /* ColourTolerance */ "سماحية اللون",
+    /* ColourMinHeight */ "أصغر هدف",
+    /* InfoTitle */ "AimBuddy (مفتوح المصدر)",
+    /* InfoVersion */ "الإصدار: " AIMBUDDY_VERSION,
+    /* InfoOverlayFps */ "كادرات الطبقة في الثانية",
+    /* InfoDetectionsPerSecond */ "كشف في الثانية",
+    /* InfoDelay */ "التأخير من الشاشة للنتيجة",
+    /* InfoTargets */ "أهداف في الشاشة",
+    /* InfoScreen */ "الشاشة",
+    /* InfoTip */ "نصيحة: ابدأ بالإعدادات الافتراضية، وبعدها غيّر حاجة واحدة كل مرة.",
+    /* ResetAllSettings */ "رجّع كل الإعدادات",
+    /* ResetAllConfirm */ "دوس تاني عشان ترجّع",
+};
+
 /// The text for a key in the current language; English when that language has none.
 inline const char* T(Key key) {
     int language = GetLanguage();
@@ -318,6 +436,18 @@ inline const char* T(Key key) {
     const int index = static_cast<int>(key);
     if (index < 0 || index >= static_cast<int>(Key::Count)) {
         return "";
+    }
+    if (language == static_cast<int>(Language::Arabic)) {
+        // ImGui draws one glyph at a time, left to right, so Arabic is joined and put in reading
+        // order here. A ring of buffers, because one call may use several texts at once.
+        static constexpr int kSlots = 8;
+        static thread_local std::string slots[kSlots];
+        static thread_local int next = 0;
+        std::string& slot = slots[next];
+        next = (next + 1) % kSlots;
+        const char* arabic = kArabic[index];
+        slot = arabic::Shape(arabic != nullptr && *arabic != '\0' ? std::string(arabic) : std::string(kTranslations[index][0]));
+        return slot.c_str();
     }
     const char* text = kTranslations[index][language];
     if (text == nullptr || *text == '\0') {

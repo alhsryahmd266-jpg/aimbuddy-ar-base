@@ -469,8 +469,8 @@ private fun AppGroup(settings: SettingsView, appearance: Appearance, actions: Se
         row {
             SegmentedRow(
                 title = stringResource(R.string.s_language),
-                options = listOf("English", "中文", "Русский"),
-                selected = settings.int("language", 0).coerceIn(0, 2),
+                options = listOf("English", "中文", "Русский", "العربية"),
+                selected = settings.int("language", 3).coerceIn(0, 3),
                 onSelect = actions.setLanguage,
             )
         }
