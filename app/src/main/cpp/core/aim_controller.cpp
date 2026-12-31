@@ -25,6 +25,14 @@ constexpr float kLockedFovSlack = 1.2f;
 constexpr float kSlowestTimeConstantS = 0.20f;
 constexpr float kFastestTimeConstantS = 0.025f;
 
+/// Strength runs 0 to 5. Up to 1 it uses the two curves above unchanged; above 1 the same curves are
+/// multiplied, so 1 is the old maximum and 5 closes five times faster instead of saturating at 1.
+constexpr float kMaxStrength = 5.0f;
+
+/// The shortest time constant allowed however high the strength goes: below a few frames the approach
+/// overshoots the target instead of closing on it.
+constexpr float kMinTimeConstantS = 0.004f;
+
 /// Finger speed limit at strength 0, as a fraction of the limit at strength 1.
 constexpr float kMinSpeedShare = 0.4f;
 
@@ -683,7 +691,10 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     // It does not know whether the player's thumb is already turning the camera along with the target.
     // If it is, the two overshoot a little and the feedback below takes the excess back, which leaves the
     // assist helping a runner only a little, where it helps a strafing target a good deal.
-    const float followShare = pursuit.movingShare * std::clamp(0.5f + settings_.strength, 0.0f, 1.0f) * (1.0f - blindness);
+    // Strength is split into the original 0 to 1 part and the multiplier above it (see kMaxStrength).
+    const float strengthBase = std::clamp(settings_.strength, 0.0f, 1.0f);
+    const float strengthExtra = std::clamp(settings_.strength, 1.0f, kMaxStrength);
+    const float followShare = pursuit.movingShare * std::clamp(0.5f + strengthBase, 0.0f, 1.0f) * (1.0f - blindness);
     step.x += body.velocityX / gainX * dt * followShare;
     step.y += body.velocityY / gainY * dt * followShare * yDirection;
 
@@ -691,17 +702,19 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     // its centre, so the finger comes to rest instead of twitching.
     if (!pursuit.onTarget()) {
         const float shrink = (pursuit.distance - pursuit.deadzone) / pursuit.distance;
-        const float strength = settings_.strength * lerp(1.0f, settings_.yieldWhileLooking, std::clamp(player.steering, 0.0f, 1.0f));
-        const float timeConstant =
-            lerp(kSlowestTimeConstantS, kFastestTimeConstantS, std::pow(std::clamp(strength, 0.0f, 1.0f), 0.7f));
+        const float strength = strengthBase * lerp(1.0f, settings_.yieldWhileLooking, std::clamp(player.steering, 0.0f, 1.0f));
+        const float timeConstant = std::max(
+            kMinTimeConstantS,
+            lerp(kSlowestTimeConstantS, kFastestTimeConstantS, std::pow(std::clamp(strength, 0.0f, 1.0f), 0.7f)) /
+                strengthExtra);
         const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness);
         step.x += pursuit.errorX * shrink / gainX * closing;
         step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
-    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::clamp(settings_.strength, 0.0f, 1.0f));
-    float allowed = settings_.maxFingerSpeedPxS * speedShare * dt;
+    const float speedShare = lerp(kMinSpeedShare, 1.0f, strengthBase);
+    float allowed = settings_.maxFingerSpeedPxS * speedShare * strengthExtra * dt;
 
     // While the camera's response is not known well, only a little finger travel may be on its
     // way at a time. A wrong guess then costs a small overshoot instead of a swing, and the

@@ -81,7 +81,7 @@ TEST(settings_keep_defaults_for_missing_and_unknown_names) {
 TEST(settings_are_clamped_when_read) {
     const Settings loaded = SettingsStore::parse(
         "aimStrength=7\nconfidence=-3\nboxThickness=99\nsceneGain=0\nlanguage=42\nanchorRadius=9999\naimAfterLanding=5\naimSwitching=-1\nsnapLineFrom=9\n");
-    CHECK_NEAR(loaded.aimStrength, 1.0, 1e-6);
+    CHECK_NEAR(loaded.aimStrength, 5.0, 1e-6);
     CHECK_NEAR(loaded.confidence, 0.1, 1e-6);
     CHECK(loaded.boxThickness == 6);
     CHECK_NEAR(loaded.sceneGain, 0.1, 1e-6);

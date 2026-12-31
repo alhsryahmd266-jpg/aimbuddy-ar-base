@@ -271,7 +271,7 @@ private fun DetectionGroup(settings: SettingsView, actions: SettingsActions) {
             }
         }
         row {
-            val zone = settings.float("detectionZoneRadius", 200f)
+            val zone = settings.float("detectionZoneRadius", 120f)
             SliderRow(
                 title = stringResource(R.string.s_zone),
                 value = zone,
@@ -296,17 +296,17 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
-            val strength = settings.float("aimStrength", 0.6f)
+            val strength = settings.float("aimStrength", 1f)
             SliderRow(
                 title = stringResource(R.string.s_strength),
                 value = strength,
-                range = 0f..1f,
-                valueText = "${(strength * 100).roundToInt()}%",
+                range = 0f..5f,
+                valueText = String.format("%.1f", strength),
                 onValueChange = { actions.set("aimStrength", it.toString()) },
             )
         }
         row {
-            val reach = settings.float("aimFovRadius", 220f)
+            val reach = settings.float("aimFovRadius", 120f)
             SliderRow(
                 title = stringResource(R.string.s_reach),
                 value = reach,
