@@ -187,8 +187,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val settingsLoaded: Job
 
     init {
-        // The model that ships in the app, before the list is read, so a fresh install has one.
-        BundledModel.installIfMissing(application)
+        // The model that ships in the app. Unpacking it is a few megabytes of copying, so it happens
+        // off the main thread and the list is refreshed once it is there; until then the list is empty
+        // exactly as it was on a phone with no model.
+        viewModelScope.launch(Dispatchers.IO) {
+            BundledModel.installIfMissing(application)
+            withContext(Dispatchers.Main) { refreshModels() }
+        }
         refreshModels()
         // Loading the native library takes a moment, so it is not done while the first screen is drawn.
         settingsLoaded = viewModelScope.launch(Dispatchers.Default) {
