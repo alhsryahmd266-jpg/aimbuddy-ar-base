@@ -541,6 +541,9 @@ inline SimulatedGame::Path strafingPath(float hertz, float amplitudePx) {
 
 inline AimSettings baseSettings() {
     AimSettings settings;
+    // The stock app shipped with 0.6, and these tests were written against that aim. The app now
+    // defaults to 1 (the old maximum) and reaches 5; the scale itself has its own test below.
+    settings.strength = 0.6f;
     settings.anchorX = 1800.0f;
     settings.anchorY = 500.0f;
     settings.fovRadiusPx = 500.0f;

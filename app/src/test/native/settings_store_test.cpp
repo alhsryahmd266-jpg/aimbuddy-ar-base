@@ -85,7 +85,7 @@ TEST(settings_are_clamped_when_read) {
     CHECK_NEAR(loaded.confidence, 0.1, 1e-6);
     CHECK(loaded.boxThickness == 6);
     CHECK_NEAR(loaded.sceneGain, 0.1, 1e-6);
-    CHECK(loaded.language == 2);
+    CHECK(loaded.language == 3);   // Arabic is the last language this build speaks
     CHECK_NEAR(loaded.anchorRadius, 500.0, 1e-6);
     CHECK(loaded.aimAfterLanding == 1);
     CHECK(loaded.aimSwitching == 0);
@@ -119,7 +119,7 @@ TEST(a_number_that_is_not_finite_is_refused) {
 TEST(an_integer_too_big_for_its_type_is_clamped_not_wrapped) {
     const Settings loaded = SettingsStore::parse("boxThickness=4294967297\nlanguage=4294967298\ntouchBackend=-4294967297\n");
     CHECK(loaded.boxThickness == 6);   // not 1
-    CHECK(loaded.language == 2);       // not 2 by luck of the wrap: the largest value
+    CHECK(loaded.language == 3);       // not 3 by luck of the wrap: the largest value
     CHECK(loaded.touchBackend == 0);   // not 2147483647 wrapped back to a valid one
 }
 
@@ -149,7 +149,7 @@ TEST(store_hands_out_copies_and_tracks_changes) {
     store.set(changed);
     CHECK(store.hasUnsavedChanges());
     CHECK(store.get().assistEnabled);
-    CHECK_NEAR(store.get().aimStrength, 1.0, 1e-6);   // stored clamped
+    CHECK_NEAR(store.get().aimStrength, 5.0, 1e-6);   // stored clamped: 5 is the top of the scale
 
     changed.assistEnabled = false;   // editing the copy does not change the store
     CHECK(store.get().assistEnabled);
@@ -296,7 +296,7 @@ TEST(a_single_setting_can_be_changed_by_its_file_name) {
     CHECK_NEAR(changed.aimStrength, 0.25, 1e-6);   // the earlier changes stay
 
     // Values stay in range, and names or numbers that mean nothing change nothing.
-    CHECK_NEAR(SettingsStore::withValue(original, "aimStrength", "9").aimStrength, 1.0, 1e-6);
+    CHECK_NEAR(SettingsStore::withValue(original, "aimStrength", "9").aimStrength, 5.0, 1e-6);
     CHECK_NEAR(SettingsStore::withValue(original, "noSuchSetting", "1").aimStrength, original.aimStrength, 1e-6);
     CHECK_NEAR(SettingsStore::withValue(original, "aimStrength", "abc").aimStrength, original.aimStrength, 1e-6);
 }

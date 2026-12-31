@@ -100,10 +100,12 @@ struct TrackerConfig {
 
     // --- Timing ---
     // A target that dies must not leave its box on screen: a box that stays where the player died is
-    // what reads as "the box lags". Two frames of hold at 30 a second keeps a single missed detection
-    // from making a live target blink, and a fifth of a second of coasting covers a brief occlusion.
-    int64_t holdNs = 70'000'000;          ///< Keep drawing a missed target at full opacity this long.
-    int64_t coastNs = 180'000'000;        ///< Forget a missed target after this long.
+    // what reads as "the box lags". So the box stops being drawn at full strength quickly and fades
+    // out from there, while the track itself is remembered longer - a target that reappears keeps its
+    // identity instead of being re-acquired, which is what keeps the aim on a runner through dropouts.
+    int64_t holdNs = 120'000'000;         ///< Keep drawing a missed target at full opacity this long: two frames
+                                          ///< at 15 results a second, so one miss never breaks the aim's lock.
+    int64_t coastNs = 200'000'000;        ///< Forget a missed target after this long (it fades out over it).
     int64_t unobservedNs = 900'000'000;   ///< Forget a target outside the scanned region after this long.
     int64_t maxExtrapolateNs = 150'000'000; ///< Never project a position further ahead than this.
     int64_t recallNs = 1'000'000'000;     ///< A forgotten target seen again within this long of its last sighting, where

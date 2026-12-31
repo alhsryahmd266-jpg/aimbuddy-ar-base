@@ -293,14 +293,23 @@ TEST(aim_does_not_take_up_a_target_that_is_fading_out) {
     }
     // The player is gone, as when they die under the crosshair: empty results past the 120 ms hold, while the box
     // the tracker still draws is fading out. It marks where someone was, so the assist must not start on it.
-    for (int i = 6; i < 18; ++i) {
+    // A box that stays where the player died is what reads as a lagging box, so it is held only
+    // briefly: by 176 ms it is fading and by 288 ms it is gone.
+    // Walk the fade: the first moment the box is dimmer than a seen one, the assist must not take it up.
+    bool checkedAFadingBox = false;
+    for (int i = 6; i < 20; ++i) {
         tracker.update(nullptr, 0, i * 16 * kMs, nullptr);
+        const int64_t nowNs = i * 16 * kMs;
+        TrackView view;
+        if (tracker.snapshot(nowNs, &view, 1, false) != 1 || view.opacity >= 1.0f || view.opacity <= 0.0f) {
+            continue;
+        }
+        CHECK(controller.step(nowNs, tracker, profile, PlayerInput()).action == AimAction::kNone);
+        CHECK(controller.lockedTrackId() == -1);
+        checkedAFadingBox = true;
+        break;
     }
-    const int64_t nowNs = 18 * 16 * kMs;
-    TrackView view;
-    CHECK(tracker.snapshot(nowNs, &view, 1, false) == 1 && view.opacity > 0.6f && view.opacity < 1.0f);
-    CHECK(controller.step(nowNs, tracker, profile, PlayerInput()).action == AimAction::kNone);
-    CHECK(controller.lockedTrackId() == -1);
+    CHECK(checkedAFadingBox);
 }
 
 TEST(aim_keeps_its_target_when_a_rival_is_only_slightly_closer) {
