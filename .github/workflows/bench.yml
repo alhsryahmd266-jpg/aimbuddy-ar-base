@@ -25,7 +25,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential cmake git
 
+      - name: Restore ncnn
+        id: ncnn-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ncnn/install
+            ncnn/build
+          key: ncnn-20250101-tools
+
       - name: Build ncnn with its tools
+        if: steps.ncnn-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 https://github.com/Tencent/ncnn.git
           cd ncnn && git submodule update --init --depth 1
@@ -33,7 +43,9 @@ jobs:
                 -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_PYTHON=OFF
           cmake --build build -j"$(nproc)"
           cmake --install build --prefix "$PWD/install"
-          echo "NCNN_DIR=$PWD" >> "$GITHUB_ENV"
+
+      - name: Point at ncnn
+        run: echo "NCNN_DIR=$PWD/ncnn" >> "$GITHUB_ENV"
 
       - name: Fetch the model and the frames
         run: |
