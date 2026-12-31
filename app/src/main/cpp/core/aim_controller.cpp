@@ -707,7 +707,12 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
             kMinTimeConstantS,
             lerp(kSlowestTimeConstantS, kFastestTimeConstantS, std::pow(std::clamp(strength, 0.0f, 1.0f), 0.7f)) /
                 strengthExtra);
-        const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness);
+        // The correction pull: how hard each cycle pulls the aim onto a locked target. At 1 it is the
+        // pull the app has always had; below 1 the aim barely corrects and the player does the rest,
+        // above 1 it pulls harder and keeps correcting. It scales the closing, not the time constant,
+        // so it changes how much of the remaining error is taken each cycle and nothing else.
+        const float pull = std::clamp(settings_.correction, 0.0f, 2.0f);
+        const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness) * pull;
         step.x += pursuit.errorX * shrink / gainX * closing;
         step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
     }

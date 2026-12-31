@@ -31,6 +31,7 @@ struct AimSettings {
     // --- Player preferences ---
     AimZone zone = AimZone::kHead;      ///< Which part of a target to steer towards.
     float strength = 1.0f;              ///< 0 to 5: how quickly the aim closes on a target; 1 is the original maximum.
+    float correction = 1.0f;            ///< 0 to 2: how hard each cycle pulls onto a locked target; 1 is the app's own pull.
     float fovRadiusPx = 220.0f;         ///< Targets further than this from the crosshair are left alone.
     int priority = 0;                   ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     float yieldWhileLooking = 0.4f;     ///< Fraction of the assist kept while the player is steering themselves (at full steering).

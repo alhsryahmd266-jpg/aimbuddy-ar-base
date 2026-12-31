@@ -99,8 +99,11 @@ struct TrackerConfig {
                                       ///< target's next box overlaps its last one, so a box beside it is someone else.
 
     // --- Timing ---
-    int64_t holdNs = 120'000'000;         ///< Keep drawing a missed target at full opacity this long.
-    int64_t coastNs = 350'000'000;        ///< Forget a missed target after this long.
+    // A target that dies must not leave its box on screen: a box that stays where the player died is
+    // what reads as "the box lags". Two frames of hold at 30 a second keeps a single missed detection
+    // from making a live target blink, and a fifth of a second of coasting covers a brief occlusion.
+    int64_t holdNs = 70'000'000;          ///< Keep drawing a missed target at full opacity this long.
+    int64_t coastNs = 180'000'000;        ///< Forget a missed target after this long.
     int64_t unobservedNs = 900'000'000;   ///< Forget a target outside the scanned region after this long.
     int64_t maxExtrapolateNs = 150'000'000; ///< Never project a position further ahead than this.
     int64_t recallNs = 1'000'000'000;     ///< A forgotten target seen again within this long of its last sighting, where

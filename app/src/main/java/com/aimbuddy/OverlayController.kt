@@ -12,6 +12,7 @@ import android.widget.Toast
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import kotlin.math.abs
 
@@ -63,6 +64,8 @@ class OverlayController(
     // Where the icon sits, kept so it comes back to the same place after streamer mode.
     private var iconX = ICON_START_X
     private var iconY = ICON_START_Y
+    // Set once the player drags the bar: from then on its place is his, and turning the phone leaves it there.
+    private var iconMovedByPlayer = false
 
     // Dragging and holding the icon.
     private var downRawX = 0f
@@ -263,12 +266,46 @@ class OverlayController(
      * Brings the button back inside the display after the screen has turned or changed size. In streamer mode an open
      * menu is closed: the secure window that covers it would be a moment behind the menu's new place.
      */
+    /**
+     * Puts the bar where it belongs for the display's shape: along the bottom edge, centred and inside
+     * the safe area, while the screen is wider than it is tall, so in landscape it never sits over the
+     * middle of the game picture; the top left corner while it is upright.
+     */
+    private fun parkBar(params: WindowManager.LayoutParams) {
+        val metrics = windowManager.maximumWindowMetrics
+        val bounds = metrics.bounds
+        val landscape = bounds.width() > bounds.height()
+        if (landscape) {
+            val inset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                metrics.windowInsets.getInsets(WindowInsets.Type.systemBars()).bottom
+            } else {
+                0
+            }
+            params.x = ((bounds.width() - params.width) / 2).coerceAtLeast(0)
+            params.y = (bounds.height() - params.height - inset - dp(BAR_EDGE_DP)).coerceAtLeast(0)
+        } else {
+            params.x = ICON_START_X
+            params.y = ICON_START_Y
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
+
     fun keepIconOnScreen() {
         if (streamerMode && (touchable || opening)) {
             closeMenu()
         }
         val params = iconParams ?: return
         val bounds = windowManager.maximumWindowMetrics.bounds
+        if (!iconMovedByPlayer) {
+            // The screen turned: the bar goes back to the edge for the new shape.
+            parkBar(params)
+            iconX = params.x
+            iconY = params.y
+            update(icon, params)
+            OverlayNative.setIconPosition(params.x.toFloat(), params.y.toFloat())
+            return
+        }
         val size = params.width
         iconX = iconX.coerceIn(0, maxOf(0, bounds.width() - size))
         iconY = iconY.coerceIn(0, maxOf(0, bounds.height() - size))
@@ -371,8 +408,9 @@ class OverlayController(
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = iconX
-            y = iconY
+            parkBar(this)
+            iconX = x
+            iconY = y
         }
         view.setOnTouchListener { touched, event -> onIconTouch(touched, event, params) }
         // Touch exploration, switch access and voice control press the button without touches: they come through these two.
@@ -414,6 +452,7 @@ class OverlayController(
                     handler.removeCallbacks(holdToOpenMenu)
                 }
                 if (moved) {
+                    iconMovedByPlayer = true
                     params.x = startX + dx
                     params.y = startY + dy
                     iconX = params.x
@@ -467,6 +506,8 @@ class OverlayController(
         const val ICON_HEIGHT_DP = 40
         const val ICON_START_X = 40
         const val ICON_START_Y = 120
+        /** How far the bar sits from the bottom edge in landscape, in dp. */
+        const val BAR_EDGE_DP = 16
         const val MONITOR_INTERVAL_MS = 100L
         const val STALL_MS = 1500L
         const val SHIELD_RELEASE_DELAY_MS = 60L   // a few frames

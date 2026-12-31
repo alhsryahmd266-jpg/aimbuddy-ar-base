@@ -105,6 +105,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.enabled = settings.assistEnabled && !IsZoneEditorOpen();
     config.aim.zone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     config.aim.strength = settings.aimStrength;
+    config.aim.correction = settings.aimCorrection;
     config.aim.fovRadiusPx = settings.aimFovRadius;
     config.aim.priority = settings.aimPriority;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);

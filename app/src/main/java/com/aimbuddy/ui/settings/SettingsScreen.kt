@@ -306,6 +306,16 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
+            val correction = settings.float("aimCorrection", 1f)
+            SliderRow(
+                title = stringResource(R.string.s_corrections),
+                value = correction,
+                range = 0f..2f,
+                valueText = String.format("%.2f", correction),
+                onValueChange = { actions.set("aimCorrection", it.toString()) },
+            )
+        }
+        row {
             val reach = settings.float("aimFovRadius", 120f)
             SliderRow(
                 title = stringResource(R.string.s_reach),

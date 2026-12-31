@@ -165,6 +165,8 @@
     <string name="s_chest">الصدر</string>
     <string name="s_centre">النص</string>
     <string name="s_strength">القوة</string>
+    <string name="s_corrections">التصحيحات</string>
+    <string name="s_corrections_footer">قد إيه كل دورة بتسحب التصويب على الهدف بعد ما يتقفل. ١ هو شد التطبيق الأصلي؛ أقل يعني التصويب بيصحح شوية وانت تكمل، وأكتر يعني بيسحب بقوة ويفضل يصحح.</string>
     <string name="s_reach">المدى</string>
     <string name="s_prefer">اختيار الهدف</string>
     <string name="s_nearest">أقرب للتصويب</string>

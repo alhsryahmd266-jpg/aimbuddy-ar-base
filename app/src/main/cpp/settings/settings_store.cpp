@@ -53,6 +53,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("ignoreOwnCharacter", s.ignoreOwnCharacter);
     visit("aimZone", s.aimZone);
     visit("aimStrength", s.aimStrength);
+    visit("aimCorrection", s.aimCorrection);
     visit("aimFovRadius", s.aimFovRadius);
     visit("aimPriority", s.aimPriority);
     visit("aimAfterLanding", s.aimAfterLanding);
@@ -207,6 +208,7 @@ void Settings::clamp() {
     colourMinHeight = clampTo(colourMinHeight, 10.0f, 300.0f);
     aimZone = std::clamp(aimZone, 0, 2);
     aimStrength = clampTo(aimStrength, 0.0f, 5.0f);
+    aimCorrection = clampTo(aimCorrection, 0.0f, 2.0f);
     aimFovRadius = clampTo(aimFovRadius, 50.0f, 650.0f);
     aimPriority = std::clamp(aimPriority, 0, 2);
     aimAfterLanding = std::clamp(aimAfterLanding, 0, 1);
