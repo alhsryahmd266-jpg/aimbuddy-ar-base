@@ -244,7 +244,7 @@
     <string name="notification_text">دوس تفتح. استخدم «إيقاف» توقفه في أي وقت.</string>
     <string name="notification_menu">القائمة</string>
     <string name="notification_stop">إيقاف</string>
-    <string name="overlay_button_description">قائمة التطبيق. امسك توقف.</string>
+    <string name="overlay_button_description">زر التصويب: دوسة تشغّل وتوقف. امسك تفتح القائمة.</string>
 
     <!-- First run -->
     <string name="notice_title">مجاني ومفتوح المصدر</string>

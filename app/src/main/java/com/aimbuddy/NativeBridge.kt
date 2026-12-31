@@ -13,6 +13,12 @@ object NativeBridge {
         System.loadLibrary("esp_native")
     }
 
+    /** True while the aim assist is on. The floating bar draws its symbol from this. */
+    external fun isAssistEnabled(): Boolean
+
+    /** Switches the aim assist on or off, as the overlay menu does, without opening the app. */
+    external fun setAssistEnabled(on: Boolean)
+
     /** Called when the player changes streamer mode in the overlay menu. */
     interface StreamerModeListener {
         fun onStreamerModeChanged(enabled: Boolean)

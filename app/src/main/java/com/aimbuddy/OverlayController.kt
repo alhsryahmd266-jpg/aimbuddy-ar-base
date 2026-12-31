@@ -47,7 +47,7 @@ class OverlayController(
 
     private var surface: OverlayView? = null
     private var surfaceParams: WindowManager.LayoutParams? = null
-    private var icon: StaticBubbleView? = null
+    private var icon: ControlBarView? = null
     private var iconParams: WindowManager.LayoutParams? = null
     private val shield = SecureShield(context)
 
@@ -71,10 +71,20 @@ class OverlayController(
     private var startY = 0
     private var moved = false
     private var held = false
-    private val holdToStop = Runnable {
+    // A hold on the bar opens the menu; the bar's own tap is what starts and stops the assist.
+    private val holdToOpenMenu = Runnable {
         held = true
-        Log.i(TAG, "Icon held: stopping")
-        onStopRequested()
+        Log.i(TAG, "Icon held: opening the menu")
+        toggleMenu()
+    }
+
+    /** Turns the aim assist on or off from the bar, without opening the app or the menu. */
+    private fun toggleAssist() {
+        val bar = icon ?: return
+        val on = !bar.running
+        bar.running = on
+        NativeBridge.setAssistEnabled(on)
+        Log.i(TAG, "Assist switched " + (if (on) "on" else "off") + " from the bar")
     }
 
     // Takes the secure window away once the menu has had time to be cleared from the screen (see releaseTouches).
@@ -87,6 +97,13 @@ class OverlayController(
     private val monitor = object : Runnable {
         override fun run() {
             syncTouchability()
+            // The assist can also be switched from the menu, so the bar's symbol follows the real state.
+            icon?.let { bar ->
+                val on = NativeBridge.isAssistEnabled()
+                if (bar.running != on) {
+                    bar.running = on
+                }
+            }
             handler.postDelayed(this, MONITOR_INTERVAL_MS)
         }
     }
@@ -335,16 +352,19 @@ class OverlayController(
     }
 
     private fun addIcon() {
-        val sizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt()
-        val view = StaticBubbleView(context).apply {
+        val density = context.resources.displayMetrics.density
+        val widthPx = (ICON_WIDTH_DP * density).toInt()
+        val heightPx = (ICON_HEIGHT_DP * density).toInt()
+        val view = ControlBarView(context).apply {
             contentDescription = context.getString(R.string.overlay_button_description)
+            running = NativeBridge.isAssistEnabled()
             // Invisible, not gone, in streamer mode: it still takes touches.
             alpha = if (streamerMode) 0f else 1f
             // A tap on a stream must not click out loud.
             isSoundEffectsEnabled = false
         }
         val params = WindowManager.LayoutParams(
-            sizePx, sizePx, overlayType(),
+            widthPx, heightPx, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -356,9 +376,9 @@ class OverlayController(
         }
         view.setOnTouchListener { touched, event -> onIconTouch(touched, event, params) }
         // Touch exploration, switch access and voice control press the button without touches: they come through these two.
-        view.setOnClickListener { toggleMenu() }
+        view.setOnClickListener { toggleAssist() }
         view.setOnLongClickListener {
-            onStopRequested()
+            toggleMenu()
             true
         }
         windowManager.addView(view, params)
@@ -369,7 +389,7 @@ class OverlayController(
 
     /** Takes the icon off the screen, keeping where it was. */
     private fun removeIcon() {
-        handler.removeCallbacks(holdToStop)
+        handler.removeCallbacks(holdToOpenMenu)
         icon?.let { removeQuietly(it, "icon") }
         icon = null
         iconParams = null
@@ -384,14 +404,14 @@ class OverlayController(
                 startY = params.y
                 moved = false
                 held = false
-                handler.postDelayed(holdToStop, HOLD_TO_STOP_MS)
+                handler.postDelayed(holdToOpenMenu, HOLD_TO_STOP_MS)
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (event.rawX - downRawX).toInt()
                 val dy = (event.rawY - downRawY).toInt()
                 if (abs(dx) > MOVE_SLOP_PX || abs(dy) > MOVE_SLOP_PX) {
                     moved = true
-                    handler.removeCallbacks(holdToStop)
+                    handler.removeCallbacks(holdToOpenMenu)
                 }
                 if (moved) {
                     params.x = startX + dx
@@ -403,12 +423,12 @@ class OverlayController(
                 }
             }
             MotionEvent.ACTION_UP -> {
-                handler.removeCallbacks(holdToStop)
+                handler.removeCallbacks(holdToOpenMenu)
                 if (!moved && !held) {
                     view.performClick()
                 }
             }
-            MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(holdToStop)
+            MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(holdToOpenMenu)
         }
         return true
     }
@@ -442,7 +462,9 @@ class OverlayController(
         const val DEFAULT_OBSCURING_OPACITY = 0.8f
         const val OPACITY_MARGIN = 0.01f
         const val MIN_PASS_THROUGH_ALPHA = 0.05f
-        const val ICON_SIZE_DP = 44
+        /** The bar is a rectangle: wider than tall, so a thumb finds the button without looking. */
+        const val ICON_WIDTH_DP = 88
+        const val ICON_HEIGHT_DP = 40
         const val ICON_START_X = 40
         const val ICON_START_Y = 120
         const val MONITOR_INTERVAL_MS = 100L
