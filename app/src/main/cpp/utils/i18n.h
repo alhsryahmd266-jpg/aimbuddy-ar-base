@@ -442,15 +442,17 @@ inline const char* T(Key key) {
     }
     if (language == static_cast<int>(Language::Arabic)) {
         // ImGui draws one glyph at a time, left to right, so Arabic is joined and put in reading
-        // order here. A ring of buffers, because one call may use several texts at once.
-        static constexpr int kSlots = 8;
-        static thread_local std::string slots[kSlots];
-        static thread_local int next = 0;
-        std::string& slot = slots[next];
-        next = (next + 1) % kSlots;
-        const char* arabic = kArabic[index];
-        slot = arabic::Shape(arabic != nullptr && *arabic != '\0' ? std::string(arabic) : std::string(kTranslations[index][0]));
-        return slot.c_str();
+        // order here. Shaping is 2 us a label and a label never changes, so each one is shaped once
+        // and kept: the menu then costs nothing per frame for being Arabic.
+        static thread_local std::string shaped[static_cast<int>(Key::Count)];
+        static thread_local bool done[static_cast<int>(Key::Count)] = {};
+        if (!done[index]) {
+            const char* arabic = kArabic[index];
+            shaped[index] = arabic::Shape(arabic != nullptr && *arabic != '\0' ? std::string(arabic)
+                                                                              : std::string(kTranslations[index][0]));
+            done[index] = true;
+        }
+        return shaped[index].c_str();
     }
     const char* text = kTranslations[index][language];
     if (text == nullptr || *text == '\0') {

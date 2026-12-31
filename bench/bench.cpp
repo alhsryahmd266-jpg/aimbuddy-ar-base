@@ -140,7 +140,7 @@ int main(int argc, char** argv) {
     }
 
     int truePositives = 0, falsePositives = 0, missed = 0, missedFar = 0, farLabels = 0;
-    std::vector<double> times;
+    std::vector<double> times, preprocessTimes, decodeTimes;
     bool specKnown = false;
     aimbuddy::DecodeSpec spec;
 
@@ -155,12 +155,15 @@ int main(int argc, char** argv) {
             continue;
         }
 
+        const auto preprocessStarted = std::chrono::steady_clock::now();
         ncnn::Mat input = ncnn::Mat::from_pixels_resize(pixels, ncnn::Mat::PIXEL_RGBA2RGB, width, height, inputSize,
                                                         inputSize);
         static const float kMean[3] = {0.0f, 0.0f, 0.0f};
         static const float kScale[3] = {1.0f / 255.0f, 1.0f / 255.0f, 1.0f / 255.0f};
         input.substract_mean_normalize(kMean, kScale);
         stbi_image_free(pixels);
+        const auto preprocessFinished = std::chrono::steady_clock::now();
+        preprocessTimes.push_back(std::chrono::duration<double, std::milli>(preprocessFinished - preprocessStarted).count());
 
         const auto started = std::chrono::steady_clock::now();
         ncnn::Extractor extractor = net.create_extractor();
@@ -183,8 +186,11 @@ int main(int argc, char** argv) {
             specKnown = true;
         }
 
+        const auto decodeStarted = std::chrono::steady_clock::now();
         aimbuddy::ModelBox boxes[64];
         const int count = aimbuddy::decodeDetections(output.channel(0), rows, cols, spec, params, profile, boxes, 64);
+        const auto decodeFinished = std::chrono::steady_clock::now();
+        decodeTimes.push_back(std::chrono::duration<double, std::milli>(decodeFinished - decodeStarted).count());
 
         std::vector<Box> found;
         for (int i = 0; i < count; ++i) {
@@ -233,6 +239,9 @@ int main(int argc, char** argv) {
     printf("model        %s\n", paramPath.c_str());
     printf("frames       %zu\n", times.size());
     printf("inference ms mean %.2f  p50 %.2f  p95 %.2f\n", mean, percentile(times, 0.50), percentile(times, 0.95));
+    const double preMean = preprocessTimes.empty() ? 0.0 : std::accumulate(preprocessTimes.begin(), preprocessTimes.end(), 0.0) / static_cast<double>(preprocessTimes.size());
+    const double decMean = decodeTimes.empty() ? 0.0 : std::accumulate(decodeTimes.begin(), decodeTimes.end(), 0.0) / static_cast<double>(decodeTimes.size());
+    printf("preprocess ms mean %.3f   decode ms mean %.3f   whole step mean %.2f\n", preMean, decMean, mean + preMean + decMean);
     printf("enemies      found %d  missed %d  false %d\n", truePositives, missed, falsePositives);
     printf("precision    %.3f\n", truePositives + falsePositives > 0
                                       ? static_cast<double>(truePositives) / (truePositives + falsePositives)
