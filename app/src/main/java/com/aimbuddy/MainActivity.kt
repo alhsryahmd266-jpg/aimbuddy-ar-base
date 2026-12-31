@@ -173,9 +173,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The overlay draws over the game, never over this screen: its guides and the bar would cover the
+        // buttons the player came here to press.
+        AssistService.setAppForeground(true)
         refreshTouchAccess()
         viewModel.refreshSettings()
         viewModel.refreshModels()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        AssistService.setAppForeground(false)
     }
 
     override fun onStop() {

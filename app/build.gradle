@@ -225,6 +225,8 @@ android {
     testOptions {
         // The code under test logs with android.util.Log, which does nothing on the computer.
         unitTests.returnDefaultValues = true
+        // The landscape renders read the app's strings and theme.
+        unitTests.includeAndroidResources = true
     }
 
     compileOptions {
@@ -295,6 +297,11 @@ dependencies {
     // Unit tests that run on the computer. The Android build of org.json only has stubs there.
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+    // Draws the screens on the computer, in landscape, so their layout can be looked at without a phone.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    testImplementation 'androidx.compose.ui:ui-test-manifest'
 
     // Jetpack Compose — use latest BOM for coordinated dependency versions
     implementation platform('androidx.compose:compose-bom:2025.01.00')

@@ -205,6 +205,7 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
 
         val controller = OverlayController(this) { mainHandler.post { shutdown() } }
         overlay = controller
+        companionRunning = this
         // Streamer mode set in an earlier run holds from the start, so the button is never on the screen even for a moment.
         val streamerWas = streamerMode
         streamerMode = NativeBridge.settingsSnapshot().lineSequence().any { it.trim() == "streamerMode=1" }
@@ -333,6 +334,9 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             return
         }
         running = false
+        if (companionRunning === this) {
+            companionRunning = null
+        }
         mainHandler.removeCallbacks(touchWatch)
         AssistState.set(AssistState.Phase.STOPPING)
 
@@ -457,6 +461,18 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_RESULT_DATA, resultData)
             context.startForegroundService(intent)
+        }
+
+        /** The instance that is running, so the app's own screen can tell it when it comes to the front. */
+        @Volatile
+        private var companionRunning: AssistService? = null
+
+        /**
+         * Tells a running assist whether AimBuddy's own screen is in front, so the overlay stops drawing over it.
+         * Does nothing when no assist runs.
+         */
+        fun setAppForeground(foreground: Boolean) {
+            companionRunning?.overlay?.setAppForeground(foreground)
         }
 
         /** Asks a running assist to stop. */

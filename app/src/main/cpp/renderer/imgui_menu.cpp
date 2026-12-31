@@ -58,6 +58,9 @@ constexpr float kParkedGuideEdgePx = 12.0f;
 constexpr int kBaseFpsCap = 60;
 constexpr int kMenuFpsCap = 90;
 
+/// Height of a full-width page button, in font sizes.
+constexpr float kPageButtonEm = 2.2f;
+
 // How long the draw thread waits before looking again for an ImGui that is not yet attached.
 constexpr int kNotReadyWaitMs = 16;
 
@@ -754,7 +757,7 @@ float iconHalf() { return dp(22.0f); }
 enum class Grab { kNone, kToolbar, kMove, kResize };
 
 /// Which circle the editor moves.
-enum class EditedZone { kTouchArea, kFireButton };
+enum class EditedZone { kTouchArea, kFireButton, kDetection, kAimCircle };
 
 Grab g_grab = Grab::kNone;                           ///< GL thread only.
 EditedZone g_editedZone = EditedZone::kTouchArea;    ///< GL thread only.
@@ -777,8 +780,19 @@ struct ZoneGeometry {
     ImVec2 handle;
 };
 
+/// True for the two zones that sit on the crosshair: the detector's area and the aim's reach. They are sized, not moved.
+bool isCentredZone(EditedZone zone) { return zone == EditedZone::kDetection || zone == EditedZone::kAimCircle; }
+
 ZoneGeometry zoneGeometry(const Settings& settings, const ImVec2& origin) {
     const ImVec2 extent = displayExtent();
+    if (isCentredZone(g_editedZone)) {
+        ZoneGeometry centred;
+        centred.centre = ImVec2(extent.x * 0.5f - origin.x, extent.y * 0.5f - origin.y);
+        centred.radius = g_editedZone == EditedZone::kDetection ? settings.detectionZoneRadius : settings.aimFovRadius;
+        centred.handle = ImVec2(centred.centre.x + centred.radius * kZoneHandleSlope,
+                                centred.centre.y + centred.radius * kZoneHandleSlope);
+        return centred;
+    }
     const aimbuddy::TouchArea area = g_editedZone == EditedZone::kFireButton
                                          ? settings.fireButtonOn(extent.x, extent.y)
                                          : settings.touchAreaOn(extent.x, extent.y);   // what the app really uses
@@ -798,6 +812,14 @@ bool insideRect(const float rect[4], float x, float y) {
 /// Puts a circle back where it starts.
 void resetZone(Settings& settings, EditedZone zone) {
     const Settings defaults;
+    if (zone == EditedZone::kDetection) {
+        settings.detectionZoneRadius = defaults.detectionZoneRadius;
+        return;
+    }
+    if (zone == EditedZone::kAimCircle) {
+        settings.aimFovRadius = defaults.aimFovRadius;
+        return;
+    }
     if (zone == EditedZone::kFireButton) {
         settings.fireX = defaults.fireX;
         settings.fireY = defaults.fireY;
@@ -873,7 +895,10 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
 
     const ZoneGeometry zone = zoneGeometry(settings, origin);
     const bool fireButton = g_editedZone == EditedZone::kFireButton;
-    const ImU32 accent = fireButton ? kFireButtonColor : IM_COL32(120, 200, 255, 255);
+    const ImU32 accent = g_editedZone == EditedZone::kDetection  ? kDetectionFovColor
+                         : g_editedZone == EditedZone::kAimCircle ? kAimFovColor
+                         : fireButton                            ? kFireButtonColor
+                                                                 : IM_COL32(120, 200, 255, 255);
     list->AddCircleFilled(zone.centre, zone.radius, (accent & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 46), 96);
     list->AddCircle(zone.centre, zone.radius, accent, 96, dp(1.6f));
     const float arm = dp(7.0f);
@@ -893,7 +918,10 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
                                    ImGuiWindowFlags_NoTitleBar;
     if (ImGui::Begin("##ZoneEditor", nullptr, flags)) {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(dp(280.0f), windowSize.x - dp(40.0f)));
-        ImGui::TextUnformatted(T(fireButton ? Key::FireEditorHint : Key::ZoneEditorHint));
+        const Key hint = fireButton                                   ? Key::FireEditorHint
+                         : isCentredZone(g_editedZone)                    ? Key::ZoneSizeHint
+                                                                          : Key::ZoneEditorHint;
+        ImGui::TextUnformatted(T(hint));
         ImGui::PopTextWrapPos();
         if (ImGui::Button(T(Key::Done), ImVec2(dp(84.0f), 0.0f))) {
             g_zoneEditing.store(false, std::memory_order_relaxed);
@@ -902,7 +930,11 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
             resetTouch();
         }
         ImGui::SameLine();
-        if (ImGui::Button(T(fireButton ? Key::ResetFireButton : Key::ResetTouchArea))) {
+        const Key reset = g_editedZone == EditedZone::kDetection  ? Key::ResetVisionSize
+                          : g_editedZone == EditedZone::kAimCircle ? Key::ResetAimSize
+                          : fireButton                            ? Key::ResetFireButton
+                                                                  : Key::ResetTouchArea;
+        if (ImGui::Button(T(reset))) {
             Settings edited = settings;
             resetZone(edited, g_editedZone);
             aimbuddy::settingsStore().applyEdit(settings, edited);
@@ -934,6 +966,14 @@ void resizeZoneTo(const ImVec2& finger, const ImVec2& origin) {
     const ImVec2 extent = displayExtent();
     aimbuddy::settingsStore().update([&](Settings& settings) {
         const ZoneGeometry zone = zoneGeometry(settings, origin);
+        if (g_editedZone == EditedZone::kDetection) {
+            settings.detectionZoneRadius = distanceBetween(finger, zone.centre);
+            return;
+        }
+        if (g_editedZone == EditedZone::kAimCircle) {
+            settings.aimFovRadius = distanceBetween(finger, zone.centre);
+            return;
+        }
         if (g_editedZone == EditedZone::kFireButton) {
             settings.fireRadius = distanceBetween(finger, zone.centre);
             return;
@@ -958,7 +998,7 @@ bool handleZoneTouch(int action, float x, float y) {
         const ZoneGeometry zone = zoneGeometry(aimbuddy::settingsStore().get(), origin);
         if (distanceBetween(finger, zone.handle) <= zoneHandleGrabRadius()) {
             g_grab = Grab::kResize;
-        } else if (distanceBetween(finger, zone.centre) <= zone.radius) {
+        } else if (!isCentredZone(g_editedZone) && distanceBetween(finger, zone.centre) <= zone.radius) {
             g_grab = Grab::kMove;
             g_grabOffset = ImVec2(zone.centre.x - x, zone.centre.y - y);
         }
@@ -1115,6 +1155,10 @@ bool drawVisualsTab(Settings& s) {
         menu::Footnote(T(Key::IgnoreOwnCharacterHint));
     }
     changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px");
+    if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
+                         menu::PillStyle::kTinted)) {
+        openZoneEditor(EditedZone::kDetection);
+    }
     ImGui::Separator();
 
     changed |= ImGui::Checkbox(T(Key::ShowAnchor), &s.showAnchor);
@@ -1136,7 +1180,6 @@ bool drawVisualsTab(Settings& s) {
 }
 
 /// A button that stands alone in a page is this tall, in font heights, and as wide as the page.
-constexpr float kPageButtonEm = 2.2f;
 
 /// The fire finger's settings, and the button that places it on the game's fire button.
 bool drawFireSection(Settings& s) {
@@ -1180,6 +1223,10 @@ bool drawAimTab(Settings& s) {
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 5.0f, "%.2f");
     changed |= menu::Slider(T(Key::AimCorrection), &s.aimCorrection, 0.0f, 2.0f, "%.2f");
     changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px");
+    if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
+                         menu::PillStyle::kTinted)) {
+        openZoneEditor(EditedZone::kAimCircle);
+    }
     const char* priorities[] = {T(Key::PriorityNearest), T(Key::PriorityLargest), T(Key::PriorityCertain)};
     changed |= menu::Choice(T(Key::AimPriority), &s.aimPriority, priorities, 3);
     const char* afterLanding[] = {T(Key::AfterKeepFollowing), T(Key::AfterOneCorrection)};

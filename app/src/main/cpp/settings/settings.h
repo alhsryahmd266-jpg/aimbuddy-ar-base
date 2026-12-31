@@ -38,7 +38,7 @@ struct Settings {
 
     // --- Detection ---
     float confidence = 0.5f;              ///< Lowest detector confidence that starts a target.
-    float detectionZoneRadius = 80.0f;   ///< Pixels around the crosshair the detector looks at. Starts small; the user widens it.
+    float detectionZoneRadius = 120.0f;   ///< Pixels around the crosshair the detector looks at. Starts small; the user widens it.
     int detector = 0;                     ///< What finds the targets: 0 the detection model, 1 a colour (experimental; needs no model). Read when the assist starts.
     bool colourLearned = false;           ///< A colour to look for has been learned, so the colour detector has something to find.
     float colourHue = 0.0f;               ///< The colour's hue in degrees, 0 to 360.
@@ -53,7 +53,7 @@ struct Settings {
     int aimZone = 0;                      ///< Part of a target to steer towards: 0 head, 1 chest, 2 centre.
     float aimStrength = 1.0f;             ///< 0 to 5: how quickly the aim closes on a target. 1 is the original maximum, 5 is five times it.
     float aimCorrection = 1.0f;           ///< 0 to 2: how hard each cycle pulls the aim onto a locked target. 1 is the app's own pull.
-    float aimFovRadius = 80.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
+    float aimFovRadius = 120.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
     int aimPriority = 0;                  ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     int aimAfterLanding = 0;              ///< Once on a target: 0 keep following it, 1 one correction and then leave it to the player.
     int aimSwitching = 1;                 ///< How readily the lock moves to another target: 0 sticky, 1 balanced, 2 quick.

@@ -46,6 +46,7 @@ class OverlayController(
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
 
+    private var appForeground = false
     private var surface: OverlayView? = null
     private var surfaceParams: WindowManager.LayoutParams? = null
     private var icon: ControlBarView? = null
@@ -142,6 +143,29 @@ class OverlayController(
         }
         handler.postDelayed(monitor, MONITOR_INTERVAL_MS)
         Log.i(TAG, "Overlay shown")
+    }
+
+    /**
+     * Hides everything the overlay draws while AimBuddy's own screen is in front. The guides and the bar belong
+     * over the game; over our own settings they cover the buttons the player came to press.
+     */
+    fun setAppForeground(foreground: Boolean) {
+        if (appForeground == foreground) {
+            return
+        }
+        appForeground = foreground
+        val params = surfaceParams
+        if (params == null) {
+            return
+        }
+        params.alpha = if (foreground) 0f else passThroughAlpha()
+        update(surface, params)
+        if (foreground) {
+            removeIcon()
+        } else {
+            runCatching { addIcon() }
+        }
+        Log.i(TAG, "AimBuddy in front: overlay " + (if (foreground) "hidden" else "shown"))
     }
 
     /** Removes both windows. Safe to call at any time, any number of times. */
