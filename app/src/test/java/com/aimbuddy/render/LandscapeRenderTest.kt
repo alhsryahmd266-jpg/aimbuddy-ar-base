@@ -4,8 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.aimbuddy.AssistState
 import com.aimbuddy.ControlBarView
@@ -34,7 +33,7 @@ import java.io.File
 class LandscapeRenderTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createComposeRule()
 
     private fun save(bitmap: Bitmap, name: String) {
         val dir = File("build/render").apply { mkdirs() }
@@ -94,11 +93,12 @@ class LandscapeRenderTest {
     /** The floating bar on its own, at the size it has on the screen, both states. */
     @Test
     fun floatingBar() {
-        val density = compose.activity.resources.displayMetrics.density
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val density = context.resources.displayMetrics.density
         val width = (108 * density).toInt()
         val height = (40 * density).toInt()
         for (running in listOf(false, true)) {
-            val view = ControlBarView(compose.activity).apply { this.running = running }
+            val view = ControlBarView(context).apply { this.running = running }
             view.measure(
                 android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY),

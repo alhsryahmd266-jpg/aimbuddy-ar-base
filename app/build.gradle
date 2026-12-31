@@ -301,7 +301,8 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'androidx.compose.ui:ui-test-junit4'
-    testImplementation 'androidx.compose.ui:ui-test-manifest'
+    // ComponentActivity for the landscape renders: the test host has to be in the manifest they run against.
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     // Jetpack Compose — use latest BOM for coordinated dependency versions
     implementation platform('androidx.compose:compose-bom:2025.01.00')
