@@ -70,10 +70,10 @@ jobs:
           set -e
           work/bench "work/model/$MODEL_NAME.param" "work/model/$MODEL_NAME.bin" work/images work/labels 640 0.5 | tee work/float.txt
 
-      - name: Quantise to int8 on the first 150 frames
+      - name: Quantise to int8 on the first 400 frames
         run: |
           set -e
-          ls work/images/*.jpg | head -150 > work/calib.txt
+          ls work/images/*.jpg | head -400 > work/calib.txt
           "$NCNN_DIR/build/tools/quantize/ncnn2table" "work/model/$MODEL_NAME.param" "work/model/$MODEL_NAME.bin" \
             work/calib.txt work/table.bin mean=[0,0,0] norm=[0.00392157,0.00392157,0.00392157] shape=[640,640,3] pixel=RGB thread=4
           "$NCNN_DIR/build/tools/quantize/ncnn2int8" "work/model/$MODEL_NAME.param" "work/model/$MODEL_NAME.bin" \
