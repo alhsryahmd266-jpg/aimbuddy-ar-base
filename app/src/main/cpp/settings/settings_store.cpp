@@ -13,6 +13,9 @@
 
 namespace aimbuddy {
 
+/// Gap between a parked zone and the bottom edge of the display, in pixels.
+constexpr float kParkedEdgePx = 12.0f;
+
 namespace {
 
 int64_t steadyNowNs() {
@@ -70,6 +73,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("anchorY", s.anchorY);
     visit("anchorRadius", s.anchorRadius);
     visit("showAnchor", s.showAnchor);
+    visit("landscapePark", s.landscapePark);
     visit("anchorOpacity", s.anchorOpacity);
     visit("fireEnabled", s.fireEnabled);
     visit("fireMode", s.fireMode);
@@ -199,7 +203,7 @@ void Settings::clamp() {
     boxThickness = std::clamp(boxThickness, 1, 6);
     snapLineFrom = std::clamp(snapLineFrom, 0, 2);
     confidence = clampTo(confidence, 0.1f, 0.95f);
-    detectionZoneRadius = clampTo(detectionZoneRadius, 100.0f, 650.0f);
+    detectionZoneRadius = clampTo(detectionZoneRadius, 40.0f, 650.0f);
     detector = std::clamp(detector, 0, 1);
     colourHue = std::fmod(std::fmod(colourHue, 360.0f) + 360.0f, 360.0f);   // round the colour wheel, not clamped to its ends
     colourSaturation = clampTo(colourSaturation, 0.1f, 1.0f);
@@ -209,7 +213,7 @@ void Settings::clamp() {
     aimZone = std::clamp(aimZone, 0, 2);
     aimStrength = clampTo(aimStrength, 0.0f, 5.0f);
     aimCorrection = clampTo(aimCorrection, 0.0f, 2.0f);
-    aimFovRadius = clampTo(aimFovRadius, 50.0f, 650.0f);
+    aimFovRadius = clampTo(aimFovRadius, 40.0f, 650.0f);
     aimPriority = std::clamp(aimPriority, 0, 2);
     aimAfterLanding = std::clamp(aimAfterLanding, 0, 1);
     aimSwitching = std::clamp(aimSwitching, 0, 2);
@@ -242,6 +246,14 @@ Settings Settings::resetKeepingLanguage() const {
 
 TouchArea Settings::touchAreaOn(float displayWidth, float displayHeight) const {
     TouchArea area;
+    if (landscapePark && displayWidth > displayHeight && displayWidth > 0.0f && displayHeight > 0.0f) {
+        // Parked for landscape: the finger rests at the bottom centre, where a thumb reaches in landscape,
+        // instead of at the place it was set in portrait.
+        area.radiusPx = std::min(anchorRadius, displayHeight * 0.25f);
+        area.centerX = displayWidth * 0.5f;
+        area.centerY = displayHeight - area.radiusPx - kParkedEdgePx;
+        return area;
+    }
     area.centerX = anchorX * displayWidth;
     area.centerY = anchorY * displayHeight;
     area.radiusPx = anchorRadius;

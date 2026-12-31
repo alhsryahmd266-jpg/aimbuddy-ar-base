@@ -46,6 +46,21 @@ class ControlBarView(context: Context) : View(context) {
 
     private val corners = RectF()
 
+    private val divider = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+        color = 0x55FFFFFF
+    }
+
+    private val gear = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f
+        color = 0xFFFFFFFF.toInt()
+    }
+
+    /** True when a tap at [x] inside the bar lands on the settings side. */
+    fun isSettingsTap(x: Float): Boolean = x < width * SETTINGS_FRACTION
+
     private val symbol = Path()
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
@@ -67,9 +82,15 @@ class ControlBarView(context: Context) : View(context) {
         canvas.restore()
         canvas.drawRoundRect(corners, radius, radius, edge)
 
+        // Two halves: settings on the left, start and stop on the right, so the way into the
+        // settings is visible rather than something to discover by holding the bar down.
+        val split = width * SETTINGS_FRACTION
+        canvas.drawLine(split, height * 0.24f, split, height * 0.76f, divider)
+        drawGear(canvas, split * 0.5f, height / 2f, minOf(width, height) * 0.20f)
+
         // The symbol: a triangle that starts the assist, a square that stops it.
         symbol.reset()
-        val cx = width / 2f
+        val cx = split + (width - split) * 0.5f
         val cy = height / 2f
         val size = minOf(width, height) * 0.34f
         if (running) {
@@ -81,6 +102,23 @@ class ControlBarView(context: Context) : View(context) {
             symbol.close()
         }
         canvas.drawPath(symbol, shape)
+    }
+
+    /** A gear: a ring with eight teeth, the usual sign for settings. */
+    private fun drawGear(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        canvas.drawCircle(cx, cy, radius * 0.62f, gear)
+        for (tooth in 0 until 8) {
+            val angle = tooth * Math.PI / 4.0
+            val cos = Math.cos(angle).toFloat()
+            val sin = Math.sin(angle).toFloat()
+            canvas.drawLine(
+                cx + cos * radius * 0.62f,
+                cy + sin * radius * 0.62f,
+                cx + cos * radius,
+                cy + sin * radius,
+                gear,
+            )
+        }
     }
 
     /** A small picture of static, one pixel to a grain, the same kind as the app's icon. */
@@ -95,6 +133,9 @@ class ControlBarView(context: Context) : View(context) {
 
     private companion object {
         /** Grains across the bar: its width (88 dp) over the size of a grain (2 dp). */
-        const val GRAINS = 44
+        const val GRAINS = 52
+
+        /** The share of the bar's width that opens the settings instead of starting the assist. */
+        const val SETTINGS_FRACTION = 0.40f
     }
 }

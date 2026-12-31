@@ -464,7 +464,11 @@ class OverlayController(
             MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(holdToOpenMenu)
                 if (!moved && !held) {
-                    view.performClick()
+                    if (view is ControlBarView && view.isSettingsTap(event.x)) {
+                        toggleMenu()
+                    } else {
+                        view.performClick()
+                    }
                 }
             }
             MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(holdToOpenMenu)
@@ -502,7 +506,7 @@ class OverlayController(
         const val OPACITY_MARGIN = 0.01f
         const val MIN_PASS_THROUGH_ALPHA = 0.05f
         /** The bar is a rectangle: wider than tall, so a thumb finds the button without looking. */
-        const val ICON_WIDTH_DP = 88
+        const val ICON_WIDTH_DP = 108
         const val ICON_HEIGHT_DP = 40
         const val ICON_START_X = 40
         const val ICON_START_Y = 120

@@ -51,6 +51,8 @@ constexpr int64_t kDisplayLeadNs = 20'000'000;
 /// the newest detection came from, so a slow phone does not draw a box where the target was half a second ago. Capped
 /// because a long projection overshoots when the target turns.
 constexpr int64_t kMaxDisplayLeadNs = 120'000'000;
+/// Gap between a parked vision-box outline and the bottom edge, in pixels.
+constexpr float kParkedGuideEdgePx = 12.0f;
 
 // Overlay frame caps. The menu may render faster for smoother slider feedback.
 constexpr int kBaseFpsCap = 60;
@@ -537,9 +539,19 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
     if ((settings.showDetectionArea || showGuides) && GetDetectionZoneScreenRect(&left, &top, &right, &bottom)) {
         // Drawn just outside the area the detector reads, so its outline is never in the picture it looks at.
         const float margin = kFovLineWidth + kFovGapPx;
-        list->AddRect(ImVec2(left - origin.x - margin, top - origin.y - margin),
-                      ImVec2(right - origin.x + margin, bottom - origin.y + margin), kDetectionFovColor, 0.0f, 0,
-                      kFovLineWidth);
+        float drawLeft = left;
+        float drawTop = top;
+        const float width = right - left;
+        const float height = bottom - top;
+        if (settings.landscapePark && displayWidth > displayHeight) {
+            // Parked for landscape: the outline sits at the bottom centre, clear of the action, at the size the
+            // detector really reads. Where the detector reads does not move.
+            drawLeft = displayWidth * 0.5f - width * 0.5f;
+            drawTop = displayHeight - height - kParkedGuideEdgePx;
+        }
+        list->AddRect(ImVec2(drawLeft - origin.x - margin, drawTop - origin.y - margin),
+                      ImVec2(drawLeft + width - origin.x + margin, drawTop + height - origin.y + margin),
+                      kDetectionFovColor, 0.0f, 0, kFovLineWidth);
     }
     if (settings.showAimReach || showGuides) {
         list->AddCircle(crosshair, settings.aimFovRadius,
@@ -1102,10 +1114,11 @@ bool drawVisualsTab(Settings& s) {
         changed |= ImGui::Checkbox(T(Key::IgnoreOwnCharacter), &s.ignoreOwnCharacter);
         menu::Footnote(T(Key::IgnoreOwnCharacterHint));
     }
-    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 100.0f, 650.0f, "%.0f px");
+    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px");
     ImGui::Separator();
 
     changed |= ImGui::Checkbox(T(Key::ShowAnchor), &s.showAnchor);
+    changed |= ImGui::Checkbox(T(Key::LandscapePark), &s.landscapePark);
     if (s.showAnchor) {
         changed |= menu::Slider(T(Key::AnchorOpacity), &s.anchorOpacity, 0.1f, 1.0f, "%.2f");
     }
@@ -1166,7 +1179,7 @@ bool drawAimTab(Settings& s) {
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 5.0f, "%.2f");
     changed |= menu::Slider(T(Key::AimCorrection), &s.aimCorrection, 0.0f, 2.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 50.0f, 650.0f, "%.0f px");
+    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px");
     const char* priorities[] = {T(Key::PriorityNearest), T(Key::PriorityLargest), T(Key::PriorityCertain)};
     changed |= menu::Choice(T(Key::AimPriority), &s.aimPriority, priorities, 3);
     const char* afterLanding[] = {T(Key::AfterKeepFollowing), T(Key::AfterOneCorrection)};

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Memory
@@ -166,7 +167,7 @@ fun HomeScreen(
     }
 }
 
-/** The big round button with the status under it. */
+/** The wide rectangular start/stop button with the status under it. */
 @Composable
 private fun Hero(snapshot: AssistState.Snapshot, status: Status, onStart: () -> Unit, onStop: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -188,7 +189,9 @@ private fun Hero(snapshot: AssistState.Snapshot, status: Status, onStart: () -> 
     }
 }
 
-private val PowerSize = 144.dp
+private val PowerWidth = 208.dp
+private val PowerHeight = 76.dp
+private val PowerCorner = 16.dp
 
 /**
  * The round button. Ready: the accent color with a play mark. Starting: a turning ring. Running:
@@ -207,8 +210,9 @@ private fun PowerButton(phase: AssistState.Phase, onStart: () -> Unit, onStop: (
     val label = stringResource(if (idle) R.string.action_start else R.string.action_stop)
     Box(
         modifier = Modifier
-            .size(PowerSize)
-            .clip(CircleShape)
+            .width(PowerWidth)
+            .height(PowerHeight)
+            .clip(RoundedCornerShape(PowerCorner))
             .background(fill)
             .clickable(enabled = phase != AssistState.Phase.STOPPING, role = Role.Button) {
                 if (idle) onStart() else onStop()
@@ -220,7 +224,7 @@ private fun PowerButton(phase: AssistState.Phase, onStart: () -> Unit, onStop: (
             starting -> CircularProgressIndicator(
                 color = palette.accent,
                 strokeWidth = 4.dp,
-                modifier = Modifier.size(PowerSize - Space.xl),
+                modifier = Modifier.size(Space.xl + Space.l),
             )
             idle -> Icon(
                 imageVector = Icons.Rounded.PlayArrow,
