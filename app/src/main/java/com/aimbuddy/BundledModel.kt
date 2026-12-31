@@ -15,9 +15,9 @@ import java.io.File
  *
  * Two copies of it ship, and he picks between them in the Models screen:
  *  - the float one, which is what he had before, and
- *  - the int8 one, which is the same network with quantised weights: the same boxes from cheaper
- *    arithmetic. It is the one in use on a fresh install, and the float one stays there as the way
- *    back if he ever wants it.
+ *  - the int8 one, which is the same network with quantised weights: measured on his own 509 frames
+ *    it was 1.64x faster (61.4 ms to 37.4 ms) but found 7.6 points fewer of his enemies and missed
+ *    more than twice as many distant ones, so it is there to try, not to be the default.
  */
 object BundledModel {
     private const val TAG = "BundledModel"
@@ -41,7 +41,7 @@ object BundledModel {
             param = "bundled/rneg-int8.param",
             weights = "bundled/rneg-int8.bin",
             profile = "bundled/rneg.json",
-            makeDefault = true,
+            makeDefault = false,
         ),
         Shipped(
             id = "bundled-codm",
@@ -50,7 +50,7 @@ object BundledModel {
             param = "bundled/rneg.param",
             weights = "bundled/rneg.bin",
             profile = "bundled/rneg.json",
-            makeDefault = false,
+            makeDefault = true,
         ),
     )
 
