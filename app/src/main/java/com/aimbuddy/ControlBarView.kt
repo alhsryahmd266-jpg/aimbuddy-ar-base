@@ -52,9 +52,11 @@ class ControlBarView(context: Context) : View(context) {
         color = 0x55FFFFFF
     }
 
+    private val shade = Paint().apply { color = 0x40000000 }
+
     private val gear = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.5f
+        strokeWidth = 3f
         color = 0xFFFFFFFF.toInt()
     }
 
@@ -79,14 +81,16 @@ class ControlBarView(context: Context) : View(context) {
         val clip = Path().apply { addRoundRect(corners, radius, radius, Path.Direction.CW) }
         canvas.clipPath(clip)
         canvas.drawRect(corners, grain)
+        // The settings end is its own button: a shade darker than the rest of the bar, so it reads as one.
+        canvas.drawRect(0f, 0f, width * SETTINGS_FRACTION, height.toFloat(), shade)
         canvas.restore()
         canvas.drawRoundRect(corners, radius, radius, edge)
 
         // Two halves: settings on the left, start and stop on the right, so the way into the
         // settings is visible rather than something to discover by holding the bar down.
         val split = width * SETTINGS_FRACTION
-        canvas.drawLine(split, height * 0.24f, split, height * 0.76f, divider)
-        drawGear(canvas, split * 0.5f, height / 2f, minOf(width, height) * 0.20f)
+        canvas.drawLine(split, height * 0.16f, split, height * 0.84f, divider)
+        drawGear(canvas, split * 0.5f, height / 2f, minOf(width, height) * 0.24f)
 
         // The symbol: a triangle that starts the assist, a square that stops it.
         symbol.reset()

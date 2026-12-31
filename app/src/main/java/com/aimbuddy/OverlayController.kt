@@ -73,13 +73,7 @@ class OverlayController(
     private var startX = 0
     private var startY = 0
     private var moved = false
-    private var held = false
-    // A hold on the bar opens the menu; the bar's own tap is what starts and stops the assist.
-    private val holdToOpenMenu = Runnable {
-        held = true
-        Log.i(TAG, "Icon held: opening the menu")
-        toggleMenu()
-    }
+    // The bar has no hold gesture: its gear end opens the settings, its body starts and stops the assist.
 
     /** Turns the aim assist on or off from the bar, without opening the app or the menu. */
     private fun toggleAssist() {
@@ -170,7 +164,7 @@ class OverlayController(
     /**
      * Turns streamer mode on or off: nothing of AimBuddy may show in a screenshot or a recording.
      *
-     * While it is on, the icon is invisible (it still opens the menu and still stops AimBuddy when held) and the full
+     * While it is on, the icon is invisible (it still opens the menu and still starts and stops AimBuddy) and the full
      * screen window draws nothing but the menu (see the native overlay). The menu is covered by a secure window of
      * its own (see [SecureShield]), which exists only while the menu is open, so a recording is never black all over.
      */
@@ -413,12 +407,10 @@ class OverlayController(
             iconY = y
         }
         view.setOnTouchListener { touched, event -> onIconTouch(touched, event, params) }
-        // Touch exploration, switch access and voice control press the button without touches: they come through these two.
+        // Touch exploration, switch access and voice control press the button without touches: they come through
+        // the click listener, which is the start/stop half. There is no long press: the settings have a button of
+        // their own at the other end of the bar.
         view.setOnClickListener { toggleAssist() }
-        view.setOnLongClickListener {
-            toggleMenu()
-            true
-        }
         windowManager.addView(view, params)
         icon = view
         iconParams = params
@@ -427,7 +419,6 @@ class OverlayController(
 
     /** Takes the icon off the screen, keeping where it was. */
     private fun removeIcon() {
-        handler.removeCallbacks(holdToOpenMenu)
         icon?.let { removeQuietly(it, "icon") }
         icon = null
         iconParams = null
@@ -441,15 +432,12 @@ class OverlayController(
                 startX = params.x
                 startY = params.y
                 moved = false
-                held = false
-                handler.postDelayed(holdToOpenMenu, HOLD_TO_STOP_MS)
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (event.rawX - downRawX).toInt()
                 val dy = (event.rawY - downRawY).toInt()
                 if (abs(dx) > MOVE_SLOP_PX || abs(dy) > MOVE_SLOP_PX) {
                     moved = true
-                    handler.removeCallbacks(holdToOpenMenu)
                 }
                 if (moved) {
                     iconMovedByPlayer = true
@@ -462,8 +450,7 @@ class OverlayController(
                 }
             }
             MotionEvent.ACTION_UP -> {
-                handler.removeCallbacks(holdToOpenMenu)
-                if (!moved && !held) {
+                if (!moved) {
                     if (view is ControlBarView && view.isSettingsTap(event.x)) {
                         toggleMenu()
                     } else {
@@ -471,7 +458,7 @@ class OverlayController(
                     }
                 }
             }
-            MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(holdToOpenMenu)
+            MotionEvent.ACTION_CANCEL -> Unit
         }
         return true
     }
@@ -516,7 +503,6 @@ class OverlayController(
         const val STALL_MS = 1500L
         const val SHIELD_RELEASE_DELAY_MS = 60L   // a few frames
         const val SHIELD_MARGIN_DP = 16
-        const val HOLD_TO_STOP_MS = 1500L
         const val MOVE_SLOP_PX = 10
     }
 }
