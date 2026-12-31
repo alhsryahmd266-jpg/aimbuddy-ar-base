@@ -32,6 +32,7 @@ jobs:
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DNCNN_VULKAN=OFF -DNCNN_BUILD_TOOLS=ON \
                 -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_PYTHON=OFF
           cmake --build build -j"$(nproc)"
+          cmake --install build --prefix "$PWD/install"
           echo "NCNN_DIR=$PWD" >> "$GITHUB_ENV"
 
       - name: Fetch the model and the frames
@@ -49,8 +50,8 @@ jobs:
       - name: Build the bench
         run: |
           g++ -std=c++17 -O2 -fopenmp bench/bench.cpp app/src/main/cpp/core/detection_decoder.cpp \
-            -I. -Iapp/src/main/cpp -Ibench -I"$NCNN_DIR/build/src" -I"$NCNN_DIR/src" \
-            -L"$NCNN_DIR/build/src" -lncnn -o work/bench
+            -I. -Iapp/src/main/cpp -Ibench -I"$NCNN_DIR/install/include" \
+            -L"$NCNN_DIR/install/lib" -lncnn -fopenmp -o work/bench
 
       - name: Float model on the frames
         run: |
