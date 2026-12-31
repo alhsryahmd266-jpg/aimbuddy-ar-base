@@ -47,6 +47,10 @@ namespace {
 // How far ahead of "now" targets are drawn. A frame drawn now reaches the screen about one to
 // two refreshes later, so targets are projected that far to land on the right spot.
 constexpr int64_t kDisplayLeadNs = 20'000'000;
+/// A box is projected this far ahead of the newest detection at most. The lead tracks the measured age of the frame
+/// the newest detection came from, so a slow phone does not draw a box where the target was half a second ago. Capped
+/// because a long projection overshoots when the target turns.
+constexpr int64_t kMaxDisplayLeadNs = 120'000'000;
 
 // Overlay frame caps. The menu may render faster for smoother slider feedback.
 constexpr int kBaseFpsCap = 60;
@@ -420,7 +424,17 @@ void drawColourLearning(ImDrawList* list, const ImVec2& windowSize) {
 int collectTargets(aimbuddy::TrackView* views) {
     const int64_t nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
                               std::chrono::steady_clock::now().time_since_epoch()).count();
-    const int viewCount = aimbuddy::pipeline().tracker().snapshot(nowNs + kDisplayLeadNs, views, aimbuddy::kMaxTracks);
+    // Project to when this frame is on screen, plus the age of the newest detection, so the box lands where the
+    // target is now rather than where the last frame caught it.
+    int64_t leadNs = kDisplayLeadNs;
+    const float frameAgeMs = aimbuddy::pipeline().stats().frameAgeMs;
+    if (frameAgeMs > 0.0f) {
+        leadNs += static_cast<int64_t>(frameAgeMs * 1'000'000.0f);
+        if (leadNs > kMaxDisplayLeadNs) {
+            leadNs = kMaxDisplayLeadNs;
+        }
+    }
+    const int viewCount = aimbuddy::pipeline().tracker().snapshot(nowNs + leadNs, views, aimbuddy::kMaxTracks);
     int kept = 0;
     for (int i = 0; i < viewCount; ++i) {
         if (!aimbuddy::aimLoop().isDecoy(views[i], nowNs)) {
