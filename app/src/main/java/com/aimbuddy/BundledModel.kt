@@ -20,13 +20,18 @@ object BundledModel {
     /** Id of the model that ships in the app; the same id is never added twice. */
     private const val ID = "bundled-codm"
 
-    /** Files under assets/bundled that make up the model: the network and its description. */
-    private const val ASSET_MODEL = "bundled/codm.tflite"
-    private const val ASSET_PROFILE = "bundled/codm.json"
+    /**
+     * Files under assets/bundled that make up the model: an NCNN export, the network in `.param`
+     * and its weights in `.bin`, with the description beside them.
+     */
+    private const val ASSET_PARAM = "bundled/rneg.param"
+    private const val ASSET_WEIGHTS = "bundled/rneg.bin"
+    private const val ASSET_PROFILE = "bundled/rneg.json"
 
-    /** The name the description is read from: `<name>.json` next to `<name>.tflite`. */
-    private const val MODEL_FILE = "codm.tflite"
-    private const val PROFILE_FILE = "codm.json"
+    /** The description is read from `<name>.json` next to the `.param`. */
+    private const val PARAM_FILE = "rneg.param"
+    private const val WEIGHTS_FILE = "rneg.bin"
+    private const val PROFILE_FILE = "rneg.json"
 
     /**
      * Installs the bundled model if it is not on the phone yet, and makes it the one in use when no
@@ -45,9 +50,11 @@ object BundledModel {
                 Log.w(TAG, "The bundled model could not be unpacked: the folder could not be made")
                 return
             }
-            val model = File(folder, MODEL_FILE)
+            val param = File(folder, PARAM_FILE)
+            val weights = File(folder, WEIGHTS_FILE)
             val profile = File(folder, PROFILE_FILE)
-            assets.open(ASSET_MODEL).use { input -> model.outputStream().use { output -> input.copyTo(output) } }
+            assets.open(ASSET_PARAM).use { input -> param.outputStream().use { output -> input.copyTo(output) } }
+            assets.open(ASSET_WEIGHTS).use { input -> weights.outputStream().use { output -> input.copyTo(output) } }
             assets.open(ASSET_PROFILE).use { input -> profile.outputStream().use { output -> input.copyTo(output) } }
 
             val hadModel = catalog.getActiveModel() != null
@@ -55,14 +62,14 @@ object BundledModel {
                 InstalledModel(
                     id = ID,
                     title = "كول اوف ديوتي",
-                    description = "موديل اللاعبين: العدو والزميل",
+                    description = "موديل اللاعبين: العدو والزميل (R-neg، 640)",
                     source = ModelSource.LOCAL,
-                    files = ModelFiles.Tflite(model.absolutePath),
-                    totalSizeBytes = model.length() + profile.length(),
+                    files = ModelFiles.Ncnn(param.absolutePath, weights.absolutePath),
+                    totalSizeBytes = param.length() + weights.length() + profile.length(),
                 ),
                 makeActive = !hadModel,
             )
-            Log.i(TAG, "The bundled model was installed (${model.length()} bytes)")
+            Log.i(TAG, "The bundled model was installed (${param.length() + weights.length()} bytes)")
         } catch (e: Exception) {
             Log.w(TAG, "The bundled model could not be installed", e)
         }
