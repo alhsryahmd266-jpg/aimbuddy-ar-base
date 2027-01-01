@@ -201,6 +201,10 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         if (!NativeBridge.start(GpuTrial.markFile(filesDir).path, mayTryGpu)) {
             throw IllegalStateException("The detector would not start")
         }
+        // The assist is on from this moment, not only after the bar or the menu is touched: the engine reads this flag
+        // to decide whether it moves the aim at all, and the bar reads it to decide which symbol to draw. Starting from
+        // the app's own button used to leave it off, so the capture ran and the aim never did until a tap on the bar.
+        NativeBridge.setAssistEnabled(true)
         thermalGovernor = ThermalGovernor(this).also { it.start() }
 
         val controller = OverlayController(this) { mainHandler.post { shutdown() } }
@@ -340,6 +344,7 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         mainHandler.removeCallbacks(touchWatch)
         AssistState.set(AssistState.Phase.STOPPING)
 
+        NativeBridge.setAssistEnabled(false)
         guarded("native stop") { NativeBridge.stop() }
         // On the thread that loads the model, after any load still under way: the two never overlap.
         guarded("model release") { worker.execute { guarded("model release") { NativeBridge.unloadModel() } } }
