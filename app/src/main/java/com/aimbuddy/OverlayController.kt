@@ -78,7 +78,11 @@ class OverlayController(
 
     /** Turns the aim assist on or off from the bar, without opening the app or the menu. */
     private fun toggleAssist() {
-        val bar = icon ?: return
+        val bar = icon
+        if (bar == null) {
+            Log.w(TAG, "Bar click but there is no bar to switch")
+            return
+        }
         val on = !bar.running
         // Written before the switch, not after it: switching the assist off takes the capture and this service down,
         // and a line written afterwards is a line that never reaches the log.
@@ -451,7 +455,10 @@ class OverlayController(
         // Touch exploration, switch access and voice control press the button without touches: they come through
         // the click listener, which is the start/stop half. There is no long press: the settings have a button of
         // their own at the other end of the bar.
-        view.setOnClickListener { toggleAssist() }
+        view.setOnClickListener {
+            Log.i(TAG, "Bar click received")
+            toggleAssist()
+        }
         windowManager.addView(view, params)
         icon = view
         iconParams = params
