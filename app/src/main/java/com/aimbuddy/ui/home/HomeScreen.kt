@@ -54,6 +54,7 @@ import com.aimbuddy.ui.components.Chevron
 import com.aimbuddy.ui.components.Group
 import com.aimbuddy.ui.components.IconBadge
 import com.aimbuddy.ui.components.ListRow
+import com.aimbuddy.ui.components.PillButton
 import com.aimbuddy.ui.components.RowValue
 import com.aimbuddy.ui.components.ContentMaxWidth
 import com.aimbuddy.ui.components.screenPadding
