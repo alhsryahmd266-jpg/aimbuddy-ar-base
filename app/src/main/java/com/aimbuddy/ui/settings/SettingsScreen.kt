@@ -203,7 +203,6 @@ private fun OverlayGroup(settings: SettingsView, actions: SettingsActions) {
                 onValueChange = { actions.set("boxThickness", it.roundToInt().toString()) },
             )
         }
-        toggleRow("showLabels", R.string.s_labels, true, settings, actions)
         toggleRow("showAimPoint", R.string.s_aim_point, true, settings, actions)
         toggleRow("showDetectionArea", R.string.s_detection_outline, true, settings, actions)
         toggleRow("showAimReach", R.string.s_aim_reach_circle, true, settings, actions)

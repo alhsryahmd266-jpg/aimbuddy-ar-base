@@ -406,6 +406,28 @@ Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, j
 }
 
 /**
+ * @brief Loads the second model: the one that tells a teammate from an enemy, so its teammate boxes can take away the
+ * enemy boxes the main model puts on the player's own squad.
+ */
+JNIEXPORT jboolean JNICALL
+Java_com_aimbuddy_NativeBridge_loadVetoModelFiles(JNIEnv* env, jclass /* clazz */, jint format, jstring modelPath,
+                                                   jstring weightsPath, jstring roles, jboolean endToEnd,
+                                                   jint inputSize) {
+    std::lock_guard<std::mutex> lock(g_loadMutex);
+    aimbuddy::ModelFiles files;
+    if (!toModelFiles(env, format, modelPath, weightsPath, &files)) {
+        g_pipeline.unloadVetoModel();
+        return JNI_FALSE;
+    }
+    const std::string roleList = toStdString(env, roles);
+    aimbuddy::ModelProfile profile =
+        roleList.empty() ? aimbuddy::ModelProfile() : aimbuddy::ModelProfile::parseRoles(roleList, 0);
+    profile.endToEndOutput = endToEnd == JNI_TRUE;
+    profile.inputSize = inputSize > 0 ? inputSize : 0;
+    return g_pipeline.loadVetoModel(files, profile) ? JNI_TRUE : JNI_FALSE;
+}
+
+/**
  * @brief The picture size a model reads when it can be used as a detection model: loaded, and run once on a blank
  * picture; 0 when it cannot be used.
  *

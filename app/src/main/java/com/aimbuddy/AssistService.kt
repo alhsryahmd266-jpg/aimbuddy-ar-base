@@ -171,7 +171,21 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             Log.e(TAG, "No model is installed")
             return false
         }
-        return NativeBridge.loadModel(model.files, ModelProfileSpec.readFor(model.files.modelPath))
+        val loaded = NativeBridge.loadModel(model.files, ModelProfileSpec.readFor(model.files.modelPath))
+        if (loaded) {
+            loadTeammateModel()
+        }
+        return loaded
+    }
+
+    /**
+     * Loads the model that knows a teammate from an enemy. Without it the app still works: the main model's boxes
+     * stand as they are, including the ones it puts on the player's own squad.
+     */
+    private fun loadTeammateModel() {
+        val files = BundledModel.vetoModel(this) ?: return
+        val loaded = NativeBridge.loadVetoModel(files, ModelProfileSpec.readFor(files.modelPath))
+        Log.i(TAG, if (loaded) "The teammate model is in use" else "The teammate model could not be loaded")
     }
 
     private fun beginCapture(resultCode: Int, resultData: Intent) {

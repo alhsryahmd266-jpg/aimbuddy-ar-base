@@ -73,6 +73,16 @@ public:
      * while running. Returns false, with no model loaded, if the model is unusable.
      */
     bool loadModel(const ModelFiles& files, const ModelProfile& profile);
+
+    /**
+     * Loads the second model that tells a teammate from an enemy. It runs on the same region as the model that finds
+     * the targets, and a box it calls a teammate takes away the enemy box it overlaps: the 640 model calls his own
+     * squad enemies, this one does not.
+     */
+    bool loadVetoModel(const ModelFiles& files, const ModelProfile& profile);
+
+    /// Releases the second model. Nothing is taken away until one is loaded again.
+    void unloadVetoModel();
     bool isModelLoaded() const { return detector_ != nullptr; }
 
     /// Releases the loaded model, as a load that failed does. Must not be called while running.
@@ -187,6 +197,10 @@ private:
     RoiCapture capture_;
     FrameThinner thinner_;
     std::unique_ptr<Detector> detector_;  ///< The loaded model; null when there is none. Changed only while stopped.
+    std::unique_ptr<Detector> vetoDetector_;  ///< The 320 model that knows a teammate from an enemy; null when there is none.
+    ModelProfile vetoProfile_;            ///< What each class of that model means.
+    DetectionBatch vetoBatch_;            ///< Its last answer, reused so a frame does not allocate.
+    std::atomic<uint64_t> vetoedBoxes_{0};  ///< Boxes it has taken away as teammates since the pipeline started.
     ModelProfile profile_;                ///< What the detections mean; the model's, or one body class for a colour. Fixed while running.
     ColourBlobFinder colourFinder_;       ///< Pipeline thread only.
     std::atomic<bool> colourMode_{false};

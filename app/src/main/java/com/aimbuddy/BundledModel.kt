@@ -105,6 +105,41 @@ object BundledModel {
         }
     }
 
+    /**
+     * The second model, the one that tells a teammate from an enemy. It is not offered in the models screen: it is
+     * always installed and always used, and its teammate boxes take away the enemy boxes the main model puts on the
+     * player's own squad.
+     *
+     * It is the 320 merged-set model, measured on 534 of his frames: where it called a box a teammate, the 640 model
+     * had called it an enemy 227 times out of 557 teammate boxes. Its own description says class 1 is "ignore"; here it
+     * is read as "teammate", which is what the class is.
+     */
+    fun vetoModel(context: Context): ModelFiles.Tflite? {
+        val folder = File(File(context.filesDir, "veto"), "codm")
+        val model = File(folder, "codm.tflite")
+        val description = File(folder, "codm.json")
+        try {
+            if (!model.isFile || model.length() == 0L) {
+                if (!folder.exists() && !folder.mkdirs()) {
+                    Log.w(TAG, "The teammate model could not be unpacked: the folder could not be made")
+                    return null
+                }
+                if (!copy(context.assets, VETO_MODEL, model)) {
+                    folder.deleteRecursively()
+                    return null
+                }
+            }
+            // Written every start, so a description left by an older build cannot say class 1 is ignored.
+            description.writeText("""{"roles":["body","teammate"],"endToEnd":false}""")
+        } catch (e: Exception) {
+            Log.w(TAG, "The teammate model could not be unpacked", e)
+            return null
+        }
+        return ModelFiles.Tflite(model.absolutePath)
+    }
+
+    private const val VETO_MODEL = "bundled/codm.tflite"
+
     private fun copy(assets: android.content.res.AssetManager, from: String, to: File): Boolean {
         return try {
             assets.open(from).use { input -> to.outputStream().use { output -> input.copyTo(output) } }

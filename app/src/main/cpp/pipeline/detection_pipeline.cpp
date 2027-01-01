@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../core/own_character.h"
+#include "../core/teammate_veto.h"
 #include "../utils/logger.h"
 
 namespace aimbuddy {
@@ -114,6 +115,33 @@ bool DetectionPipeline::loadModel(const ModelFiles& files, const ModelProfile& p
         capture_.setModelSize(detector_->inputSize());
     }
     return true;
+}
+
+bool DetectionPipeline::loadVetoModel(const ModelFiles& files, const ModelProfile& profile) {
+    if (isRunning()) {
+        LOGE("Cannot load the second model while the pipeline is running");
+        return false;
+    }
+    unloadVetoModel();
+    std::unique_ptr<Detector> detector = makeDetector(files.format);
+    if (detector == nullptr || !detector->load(files, profile)) {
+        LOGE("The second model (the one that knows a teammate) could not be loaded");
+        return false;
+    }
+    vetoProfile_ = detector->profile();
+    vetoDetector_ = std::move(detector);
+    LOGI("Teammate model loaded: %s, input %d, %d classes", files.modelPath.c_str(), vetoDetector_->inputSize(),
+         vetoProfile_.declaredClassCount);
+    return true;
+}
+
+void DetectionPipeline::unloadVetoModel() {
+    if (isRunning()) {
+        LOGE("Cannot unload the second model while the pipeline is running");
+        return;
+    }
+    vetoDetector_.reset();
+    vetoProfile_ = ModelProfile();
 }
 
 void DetectionPipeline::setColourDetection(bool on) {
@@ -471,9 +499,11 @@ void DetectionPipeline::recordStats(const DetectionBatch& batch, int64_t finishe
 
     if (finishedNs - lastLogNs_ >= kStatsLogIntervalNs) {
         const Stats snapshot = stats();
-        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, frame age %.1f ms, %llu frames replaced, %s",
+        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, frame age %.1f ms, %llu frames replaced, %llu teammate "
+             "boxes taken, %s",
              snapshot.detectionsPerSecond, snapshot.inferenceMs, snapshot.frameAgeMs,
-             static_cast<unsigned long long>(snapshot.replacedFrames), snapshot.backend);
+             static_cast<unsigned long long>(snapshot.replacedFrames),
+             static_cast<unsigned long long>(vetoedBoxes_.load(std::memory_order_relaxed)), snapshot.backend);
         if (detector_ != nullptr && finishedNs - lastBackendLogNs_ >= kBackendLogIntervalNs) {
             lastBackendLogNs_ = finishedNs;
             const std::string report = detector_->backendReport();
@@ -573,6 +603,19 @@ void DetectionPipeline::run() {
 #else
         const bool detected = byColour ? detectByColour(*frame, batch) : detector_->detect(*frame, batch);
 #endif
+        // A box the second model calls a teammate takes away the enemy box it covers: the 640 model calls his own squad
+        // enemies (227 of 557 teammate boxes on his frames), this one does not.
+        if (detected && !byColour && vetoDetector_ != nullptr) {
+            vetoBatch_.count = 0;
+            if (vetoDetector_->detect(*frame, vetoBatch_)) {
+                const int before = batch.count;
+                batch.count = vetoTeammates(batch.detections, batch.count, vetoBatch_.detections, vetoBatch_.count,
+                                            profile_, vetoProfile_);
+                if (batch.count != before) {
+                    vetoedBoxes_.fetch_add(static_cast<uint64_t>(before - batch.count), std::memory_order_relaxed);
+                }
+            }
+        }
         capture_.mailbox().endRead();  // the pixels are consumed; let the capture thread reuse the slot
         if (!detected) {
             continue;

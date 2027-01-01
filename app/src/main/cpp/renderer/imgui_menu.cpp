@@ -493,7 +493,8 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
     style.color = clearOfTarget(
         ImGui::ColorConvertFloat4ToU32(ImVec4(settings.boxColor[0], settings.boxColor[1], settings.boxColor[2], 1.0f)), settings);
     style.thickness = static_cast<float>(settings.boxThickness);
-    style.showScore = settings.showLabels;
+    // The box alone: he asked for nothing written on it, and the confidence was the only thing ever drawn there.
+    style.showScore = false;
     style.showAimPoint = settings.showAimPoint;
     style.aimZone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     style.lockedTrackId = aimbuddy::aimLoop().stats().lockedTrack;
@@ -1130,7 +1131,7 @@ bool drawColourSection(Settings& s) {
 
 bool drawVisualsTab(Settings& s) {
     bool changed = false;
-    changed |= ImGui::Checkbox(T(Key::ShowLabels), &s.showLabels);
+    // The label on the box is gone (see showScore above), so its switch is gone with it.
     changed |= ImGui::Checkbox(T(Key::ShowSnapLine), &s.showSnapLine);
     if (s.showSnapLine) {
         const char* lineStarts[] = {T(Key::SnapLineCrosshair), T(Key::SnapLineTop), T(Key::SnapLineBottom)};

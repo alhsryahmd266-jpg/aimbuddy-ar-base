@@ -62,8 +62,8 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
             -Paimbuddy.applicationId=com.aimbuddy.g \
             -Paimbuddy.appLabel=G \
-            -Paimbuddy.versionName=G-1.6 \
-            -Paimbuddy.versionCode=7
+            -Paimbuddy.versionName=G-1.7 \
+            -Paimbuddy.versionCode=8
 
       - name: Check the label and the package in the built APK
         run: |
@@ -71,7 +71,7 @@ jobs:
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -E "^package:|^application-label:" | head -3
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'G'" || { echo "label is not G"; exit 1; }
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g'" || { echo "package is not com.aimbuddy.g"; exit 1; }
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='G-1.6'" || { echo "versionName is not G-1.5"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='G-1.7'" || { echo "versionName is not G-1.7"; exit 1; }
 
       - name: Try it on Android 12
         uses: reactivecircus/android-emulator-runner@v2
