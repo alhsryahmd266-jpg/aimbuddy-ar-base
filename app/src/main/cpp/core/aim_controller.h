@@ -257,6 +257,20 @@ private:
     float crosshairX_ = 0.0f;
     float crosshairY_ = 0.0f;
 
+    // The aim point, blended rather than snapped: a new detection corrects it over a short window, so the
+    // finger keeps moving on the path it was on instead of jumping to the new estimate and back.
+    float smoothedX_ = 0.0f;
+    float smoothedY_ = 0.0f;
+    int smoothedTrackId_ = -1;
+    bool hasSmoothed_ = false;
+    int64_t lastPursuitNs_ = 0;
+
+    // The target's velocity last step, so a direction change can be seen and the lead damped through it.
+    float lastVelocityX_ = 0.0f;
+    float lastVelocityY_ = 0.0f;
+    bool hasLastVelocity_ = false;
+    int64_t turnDampUntilNs_ = 0;
+
     // Snapshots of the tracker, kept as members so a step allocates nothing. Pursuit::body points into them.
     std::array<TrackView, kMaxTracks> nowViews_{};
     std::array<TrackView, kMaxTracks> futureViews_{};
