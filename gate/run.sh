@@ -75,6 +75,19 @@ while [ $attempt -lt 3 ]; do
         if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
             echo "GATE: the screen-capture consent is up"
             adb exec-out screencap -p > "gate/consent-$attempt.png"
+            echo "GATE: the windows on screen while the consent is up"
+            adb shell dumpsys window windows | grep -E "Window #|mCurrentFocus|mFocusedApp" | head -20 || true
+            # The keyboard first: the dialog's positive button takes focus, and a tap may land on a window that is
+            # not drawn yet.
+            for key in KEYCODE_DPAD_RIGHT KEYCODE_DPAD_DOWN KEYCODE_TAB KEYCODE_ENTER; do
+                adb shell input keyevent "$key"
+                sleep 1
+                if ! adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
+                    echo "GATE: the consent closed on $key"
+                    break
+                fi
+            done
+            adb exec-out screencap -p > "gate/consent-after-keys-$attempt.png"
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
             adb shell ls -l /sdcard/ui.xml || true
             adb shell head -c 1200 /sdcard/ui.xml || true
