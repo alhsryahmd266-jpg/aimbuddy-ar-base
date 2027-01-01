@@ -25,8 +25,8 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
             -Paimbuddy.applicationId=com.aimbuddy.g \
             -Paimbuddy.appLabel=G \
-            -Paimbuddy.versionName=G-1.0 \
-            -Paimbuddy.versionCode=1
+            -Paimbuddy.versionName=G-1.1 \
+            -Paimbuddy.versionCode=2
       - name: Check the label and the package in the built APK
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
