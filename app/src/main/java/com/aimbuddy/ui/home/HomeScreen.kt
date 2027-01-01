@@ -276,7 +276,7 @@ private fun HomeList(
                 // With a colour to look for there is no model: the row says so and leads to where that is chosen.
                 ListRow(
                     title = stringResource(if (detectsByColour) R.string.row_detection else R.string.row_model),
-                    leading = { IconBadge(Icons.Rounded.Memory, if (modelName != null || detectsByColour) Color(0xFF8E5CF7) else Color(0xFFFF9F0A)) },
+                    leading = { IconBadge(Icons.Rounded.Memory, palette.accent) },
                     trailing = {
                         RowValue(
                             if (detectsByColour) stringResource(R.string.detect_by_colour) else modelName ?: stringResource(R.string.model_none),
@@ -290,7 +290,7 @@ private fun HomeList(
             row {
                 ListRow(
                     title = stringResource(R.string.row_touch_access),
-                    leading = { IconBadge(Icons.Rounded.TouchApp, if (ready) palette.success else Color(0xFFFF9F0A)) },
+                    leading = { IconBadge(Icons.Rounded.TouchApp, if (ready) palette.success else palette.accent) },
                     trailing = {
                         RowValue(touchValue, Modifier.weight(1f, fill = false))
                         Chevron()
