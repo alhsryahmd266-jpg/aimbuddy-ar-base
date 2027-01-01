@@ -61,6 +61,7 @@ jobs:
         run: |
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
             -Paimbuddy.applicationId=com.aimbuddy.g \
+            -Paimbuddy.appLabel=G \
             -Paimbuddy.versionName=G-1.5 \
             -Paimbuddy.versionCode=6
 
