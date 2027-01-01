@@ -68,3 +68,43 @@ TEST(aim_point_handles_degenerate_boxes) {
     const AimPoint aim = chooseAimPoint(sliver, nullptr, AimZone::kHead);
     CHECK(aim.y >= 75.0f && aim.y <= 125.0f);
 }
+
+TEST(a_teammate_standing_in_an_enemy_is_never_taken_for_its_head) {
+    // An enemy body with a friendly box in front of it, the size of a person: it must not become the aim point. Taking
+    // it for the head is what puts the aim on a teammate while the enemy is the target.
+    TrackView enemy = body(500, 400, 80, 260);
+    TrackView friend_ = body(500, 330, 70, 200);
+    friend_.classId = 1;
+    ModelProfile profile;
+    profile.roles[0] = ClassRole::kBody;
+    profile.roles[1] = ClassRole::kHead;   // the worst case: the description calls class 1 a head
+    const TrackView* head = findHeadFor(enemy, &friend_, 1, profile);
+    CHECK(head == nullptr);
+    const AimPoint aim = chooseAimPoint(enemy, &friend_, AimZone::kHead);
+    const float top = enemy.centerY - enemy.height * 0.5f;
+    CHECK_NEAR(aim.y, top + 0.10f * enemy.height, 1e-3);   // the body's own estimated head, not the friendly
+}
+
+TEST(a_real_head_inside_the_body_is_still_used) {
+    TrackView enemy = body(500, 400, 80, 260);
+    TrackView headBox = body(500, 296, 28, 32);   // inside the enemy's box, a small part of its height
+    headBox.classId = 1;
+    ModelProfile profile;
+    profile.roles[0] = ClassRole::kBody;
+    profile.roles[1] = ClassRole::kHead;
+    const TrackView* head = findHeadFor(enemy, &headBox, 1, profile);
+    CHECK(head != nullptr);
+    const AimPoint aim = chooseAimPoint(enemy, head, AimZone::kHead);
+    CHECK_NEAR(aim.x, 500.0, 1e-3);
+    CHECK_NEAR(aim.y, 296.0, 1e-3);
+}
+
+TEST(a_head_class_box_the_size_of_a_person_is_not_a_head) {
+    TrackView enemy = body(500, 400, 80, 260);
+    TrackView tall = body(500, 300, 60, 200);   // class says head, size says person
+    tall.classId = 1;
+    ModelProfile profile;
+    profile.roles[0] = ClassRole::kBody;
+    profile.roles[1] = ClassRole::kHead;
+    CHECK(findHeadFor(enemy, &tall, 1, profile) == nullptr);
+}

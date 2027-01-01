@@ -21,6 +21,12 @@ struct AimPoint {
 };
 
 /**
+ * The most of a body's height a box may take and still be that body's head. A head is a small part of a person; a
+ * teammate, or another player, standing in front of an enemy is not, and must never be taken for one.
+ */
+constexpr float kMaxHeadShareOfBody = 0.45f;
+
+/**
  * Where on a target's visible box to aim, as a fraction of the box height from its top edge.
  *
  * The detector boxes only what is visible. A bot standing in the open shows head to feet (tall and
@@ -57,7 +63,10 @@ inline float aimFractionFromTop(float heightToWidth, AimZone zone) {
 
 /**
  * The most certain head target that sits inside the upper part of `body`, or nullptr.
- * A head belongs to a body when its centre is within the body's width and no lower than the middle of it.
+ *
+ * A head belongs to a body only when its whole box sits inside the body's box and is a small part of it. A teammate, or
+ * another player, standing in the upper half of an enemy is not its head: taken for one, the aim would be put on a
+ * friendly while the enemy is the target. A real head box is inside the body and a fraction of its height.
  */
 inline const TrackView* findHeadFor(const TrackView& body, const TrackView* views, int count,
                                     const ModelProfile& profile) {
@@ -70,9 +79,11 @@ inline const TrackView* findHeadFor(const TrackView& body, const TrackView* view
         if (profile.roleOf(candidate.classId) != ClassRole::kHead) {
             continue;
         }
-        const bool inside = candidate.centerX >= left && candidate.centerX <= right &&
-                            candidate.centerY >= top - candidate.height &&
-                            candidate.centerY <= top + body.height * 0.5f;
+        const bool inside = candidate.centerX - candidate.width * 0.5f >= left &&
+                            candidate.centerX + candidate.width * 0.5f <= right &&
+                            candidate.centerY - candidate.height * 0.5f >= top &&
+                            candidate.centerY + candidate.height * 0.5f <= body.centerY &&
+                            candidate.height <= body.height * kMaxHeadShareOfBody;
         if (inside && (best == nullptr || candidate.score > best->score)) {
             best = &candidate;
         }
@@ -89,11 +100,15 @@ inline const TrackView* findHeadFor(const TrackView& body, const TrackView* view
  */
 inline AimPoint chooseAimPoint(const TrackView& body, const TrackView* head, AimZone zone) {
     if (head != nullptr && zone != AimZone::kCenter) {
-        const float halfW = body.width * 0.5f;
+        const float left = body.centerX - body.width * 0.5f;
+        const float right = body.centerX + body.width * 0.5f;
         const float top = body.centerY - body.height * 0.5f;
-        const bool insideColumn = head->centerX >= body.centerX - halfW && head->centerX <= body.centerX + halfW;
-        const bool inUpperHalf = head->centerY >= top - head->height && head->centerY <= top + body.height * 0.5f;
-        if (insideColumn && inUpperHalf) {
+        const bool inside = head->centerX - head->width * 0.5f >= left &&
+                            head->centerX + head->width * 0.5f <= right &&
+                            head->centerY - head->height * 0.5f >= top &&
+                            head->centerY + head->height * 0.5f <= body.centerY &&
+                            head->height <= body.height * kMaxHeadShareOfBody;
+        if (inside) {
             if (zone == AimZone::kHead) {
                 return {head->centerX, head->centerY};
             }
