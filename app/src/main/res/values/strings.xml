@@ -11,7 +11,7 @@
     <string name="hint_ready">دوس تشغيل، وبعدها روح للعبة.</string>
     <string name="hint_starting">بيجهّز كل حاجة.</string>
     <string name="hint_running_assist">الأهداف متعلَّم عليها. التصويب بيتشغّل من القائمة اللي جوه اللعبة.</string>
-    <string name="hint_running_no_assist">الأهداف متعلَّم عليها. التصويب محتاج Shizuku أو روت.</string>
+    <string name="hint_running_no_assist">الأهداف متعلَّم عليها. التصويب محتاج وصول للمس.</string>
     <string name="hint_touch_denied">الأهداف متعلَّم عليها. التليفون ده مش بيسمح لمساعد اللمس يستخدم الشاشة.</string>
     <string name="hint_touch_busy">الأهداف متعلَّم عليها. فيه برنامج تاني ماسك الشاشة.</string>
     <string name="hint_touch_unreachable">الأهداف متعلَّم عليها. مساعد اللمس مش قادر يبدأ. وقّف ودوس تشغيل تاني.</string>
@@ -31,7 +31,7 @@
     <string name="touch_test_stop_first">وقّف التصويب الأول: هو اللي ماسك الشاشة.</string>
     <string name="touch_test_wait">اختبار اللمس لسه شغال. جرّب بعد لحظة.</string>
     <string name="touch_reach_with">الوصول للشاشة عن طريق</string>
-    <string name="touch_route_footer">عشان يحرّك تصويبك، التطبيق بيضيف صباع تاني على الشاشة. ده محتاج Shizuku أو روت. من غيرهم بيعلّم على الناس بس. «تلقائي» بيجرّب Shizuku الأول وبعدها الروت. الاختيار بيتستخدم لما تدوس تشغيل.</string>
+    <string name="touch_route_footer">عشان يحرّك تصويبك، التطبيق بيضيف صباع تاني على الشاشة. ده محتاج وصول للمس، يعني شيزوكو أو روت. من غيرهم بيعلّم على الناس بس. «تلقائي» بيجرّب شيزوكو الأول وبعدها الروت. الاختيار بيتستخدم لما تدوس تشغيل.</string>
     <string name="touch_phone_group">على التليفون ده</string>
     <string name="touch_phone_footer">الروت بيتطلب لما تدوس تشغيل أو اختبار، فبيبان «متطلبش» لحد ساعتها.</string>
     <string name="touch_shizuku_ready">جاهز</string>
@@ -43,16 +43,16 @@
     <string name="touch_root_unavailable">مش متاح</string>
     <string name="touch_test_button">اختبار الوصول للمس</string>
     <string name="touch_test_footer">بيشغّل مساعد اللمس زي زرار تشغيل وبيوقفه تاني. مفيش حاجة بتفضل شغالة.</string>
-    <string name="touch_test_works_shizuku">بيشتغل عن طريق Shizuku. التطبيق يقدر يحرّك تصويبك.</string>
+    <string name="touch_test_works_shizuku">بيشتغل عن طريق شيزوكو. التطبيق يقدر يحرّك تصويبك.</string>
     <string name="touch_test_works_root">بيشتغل عن طريق الروت. التطبيق يقدر يحرّك تصويبك.</string>
-    <string name="touch_fail_no_route">مفيش طريق متاح. لازم Shizuku يكون شغال ومسموح للتطبيق، أو الروت يكون ممنوح. وبعدها جرّب تاني.</string>
-    <string name="touch_fail_no_shizuku">Shizuku مش متاح. لازم يكون شغال ومسموح للتطبيق. وبعدها جرّب تاني.</string>
+    <string name="touch_fail_no_route">مفيش طريق متاح. لازم شيزوكو يكون شغال ومسموح للتطبيق، أو الروت يكون ممنوح. وبعدها جرّب تاني.</string>
+    <string name="touch_fail_no_shizuku">شيزوكو مش متاح. لازم يكون شغال ومسموح للتطبيق. وبعدها جرّب تاني.</string>
     <string name="touch_fail_no_root">الروت ممنوحش. اسمح للتطبيق من برنامج الروت، وبعدها جرّب تاني.</string>
     <string name="touch_fail_no_touchscreen">مفيش شاشة لمس الصباع الزيادة يقدر يستخدمها. التليفونات اللي بتشتغل على محاكي كمبيوتر أو تليفون سحابي غالبًا ملهاش. السطور اللي تحت بتقول كل جهاز إدخال وليه مش مناسب.</string>
     <string name="touch_fail_denied">التليفون ده مش بيسمح لمساعد اللمس يستخدم الشاشة.</string>
     <string name="touch_fail_busy">فيه برنامج تاني ماسك الشاشة.</string>
     <string name="touch_fail_unreachable">مساعد اللمس مش قادر يبدأ.</string>
-    <string name="touch_allow_in_shizuku">افتح Shizuku واسمح للتطبيق من قائمة التطبيقات.</string>
+    <string name="touch_allow_in_shizuku">افتح شيزوكو واسمح للتطبيق من قائمة التطبيقات.</string>
     <string name="open_source">مجاني ومفتوح المصدر</string>
 
     <!-- Updates -->
@@ -82,8 +82,8 @@
     <string name="start_failed">التطبيق مش قادر يبدأ.</string>
     <string name="capture_ended">تصوير الشاشة خلص. أندرويد بيسمح لتطبيق واحد بس يصوّر الشاشة، فلو بدأت تسجيل شاشة أو بث بيتوقف التطبيق. كمان قفل الشاشة أو إيقاف المشاركة بيوقفه.</string>
     <string name="capture_ended_short">التطبيق وقف: تسجيل شاشة أو بث خد التصوير.</string>
-    <string name="shizuku_ask">اسمح للتطبيق في طلب Shizuku.</string>
-    <string name="shizuku_denied">Shizuku ممنوحش. الأهداف لسه متعلَّم عليها.</string>
+    <string name="shizuku_ask">اسمح للتطبيق في طلب شيزوكو.</string>
+    <string name="shizuku_denied">شيزوكو ممنوحش. الأهداف لسه متعلَّم عليها.</string>
     <string name="dialog_cancel">إلغاء</string>
     <string name="dialog_close">إغلاق</string>
 
@@ -251,7 +251,7 @@
     <!-- First run -->
     <string name="notice_title">مجاني ومفتوح المصدر</string>
     <string name="notice_message">التطبيق مجاني. لو دفعت فيه حاجة، يبقى حد نصب عليك.</string>
-    <string name="notice_shizuku">مطلوب مرة واحدة بس: من تطبيق Shizuku اسمح لـ V بالوصول للمس (Touch access). من غيرها التطبيق يعلّم على الأعداء بس ومش هيقدر يحرّك التصويب.</string>
+    <string name="notice_shizuku">مطلوب مرة واحدة بس: من تطبيق شيزوكو اسمح لـ «V» بالوصول للمس. من غيرها التطبيق يعلّم على الأعداء بس ومش هيقدر يحرّك التصويب.</string>
     <string name="notice_open_github">افتح جيت هب</string>
     <string name="notice_dismiss">تمام</string>
     <string name="no_browser">مفيش متصفح.</string>
