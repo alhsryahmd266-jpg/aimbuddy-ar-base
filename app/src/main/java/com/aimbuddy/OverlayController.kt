@@ -80,9 +80,11 @@ class OverlayController(
     private fun toggleAssist() {
         val bar = icon ?: return
         val on = !bar.running
+        // Written before the switch, not after it: switching the assist off takes the capture and this service down,
+        // and a line written afterwards is a line that never reaches the log.
+        Log.i(TAG, "Assist switched " + (if (on) "on" else "off") + " from the bar")
         bar.running = on
         NativeBridge.setAssistEnabled(on)
-        Log.i(TAG, "Assist switched " + (if (on) "on" else "off") + " from the bar")
     }
 
     // Takes the secure window away once the menu has had time to be cleared from the screen (see releaseTouches).

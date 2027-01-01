@@ -166,12 +166,23 @@ check_bar_tap() {
         exit 1
     fi
     adb logcat -d | grep "Pill tap at" | tail -1
-    if ! adb logcat -d | grep -q "Assist switched $want from the bar"; then
-        echo "GATE FAIL: the bar's tap did not switch the assist $want"
-        adb logcat -d | tail -80
-        exit 1
+    if adb logcat -d | grep -q "Assist switched $want from the bar"; then
+        adb logcat -d | grep "Assist switched $want from the bar" | tail -1
+    else
+        # The switch line is written before the switch itself, so it can still be lost when the service goes down with
+        # the assist. The capture display is the state that matters: it is there while the assist runs and gone when
+        # it stops, and the system's own display list is the record of it.
+        CAPTURES=$(adb shell dumpsys display | grep -c "AimBuddyCapture" || true)
+        echo "GATE: no switch line; the capture displays on the phone now: $CAPTURES"
+        if [ "$want" = "off" ] && [ "$CAPTURES" -ne 0 ]; then
+            echo "GATE FAIL: the bar's tap did not switch the assist off and the capture is still running"
+            exit 1
+        fi
+        if [ "$want" = "on" ] && [ "$CAPTURES" -eq 0 ]; then
+            echo "GATE FAIL: the bar's tap did not switch the assist back on"
+            exit 1
+        fi
     fi
-    adb logcat -d | grep "Assist switched $want from the bar" | tail -1
     R=$(resumed)
     echo "GATE: resumed after the bar tap: $R"
     if echo "$R" | grep -q "$PKG"; then
