@@ -53,7 +53,7 @@ class BarTapSourceTest {
         val touch = bodyOf(controller, "private fun onIconTouch(")
         assertTrue("the tap must ask the bar which part it landed in", touch.contains("isSettingsTap") || touch.contains("actionAt"))
         assertTrue("the settings end opens the in-game menu", touch.contains("toggleMenu()"))
-        assertTrue("the right half toggles the assist", touch.contains("performClick()"))
+        assertTrue("the right half toggles the assist", touch.contains("performClick()") || touch.contains("toggleAssist()"))
         assertTrue("the dot grid is the handle and a tap on it does nothing", touch.contains("BarTap.Handle"))
         assertFalse("a tap on the bar must never start an activity", touch.contains("startActivity"))
         assertFalse("a tap on the bar must never build an Intent", touch.contains("Intent("))

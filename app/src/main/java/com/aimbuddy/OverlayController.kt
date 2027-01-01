@@ -510,14 +510,10 @@ class OverlayController(
                         BarTap.Settings -> toggleMenu()
                         BarTap.Handle -> Unit   // the dot grid is there to be dragged, and a tap on it does nothing
                         BarTap.Toggle -> {
-                            // The click listener is the same switch, and it is the path switch access and voice
-                            // control take. A touch goes through it too, and if the view has no listener to run the
-                            // switch is called here rather than a tap doing nothing.
-                            val clicked = view.performClick()
-                            Log.i(TAG, "Pill toggle: click listener ran=" + clicked)
-                            if (!clicked) {
-                                toggleAssist()
-                            }
+                            // A finger on the start/stop half switches the assist here, directly. The click listener
+                            // stays for switch access and voice control, which press the view without a touch.
+                            Log.i(TAG, "Pill toggle: switching")
+                            toggleAssist()
                         }
                     }
                 } else {
