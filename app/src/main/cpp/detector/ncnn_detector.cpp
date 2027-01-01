@@ -1,5 +1,7 @@
 #include "ncnn_detector.h"
 
+#include "../core/backend_line.h"
+
 #include <ncnn/gpu.h>
 
 #include <chrono>
@@ -248,15 +250,20 @@ std::string NcnnDetector::backendReport() const {
     if (!loaded_) {
         return std::string();
     }
-    char line[320];
-    std::snprintf(line, sizeof(line),
-                  "Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms; GPU allowed %s, ncnn sees %d, software %s, "
-                  "load %s, faster %s, answer %s)",
-                  backendName(), cpuMs_, cpuNet_.opt.num_threads, gpuMs_, gpuAllowed_ ? "yes" : "no", gpuCount_,
-                  gpuIsSoftware_ ? "yes" : "no", gpuLoadTried_ ? (gpuLoadOk_ ? "ok" : "failed") : "not tried",
-                  gpuFaster_ ? "yes" : "no",
-                  gpuAnswerChecked_ ? (gpuAgreed_ ? "matches the CPU" : "differs from the CPU") : "not checked");
-    return std::string(line);
+    BackendFacts facts;
+    facts.backendName = backendName();
+    facts.cpuMs = cpuMs_;
+    facts.threads = cpuNet_.opt.num_threads;
+    facts.gpuMs = gpuMs_;
+    facts.gpuAllowed = gpuAllowed_;
+    facts.gpuCount = gpuCount_;
+    facts.gpuIsSoftware = gpuIsSoftware_;
+    facts.gpuLoadTried = gpuLoadTried_;
+    facts.gpuLoadOk = gpuLoadOk_;
+    facts.gpuFaster = gpuFaster_;
+    facts.gpuAnswerChecked = gpuAnswerChecked_;
+    facts.gpuAgreed = gpuAgreed_;
+    return backendLine(facts);
 }
 
 bool NcnnDetector::gpuAnswersLikeCpu() {
