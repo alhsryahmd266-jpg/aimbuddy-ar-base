@@ -70,7 +70,7 @@ private class UnreadableModelException : IllegalStateException("The detector can
 data class UiMessage(@StringRes val resId: Int, val args: List<Any> = emptyList())
 
 /** How the app's look is set. Kept in the app's preferences. */
-data class Appearance(val mode: ThemeMode = ThemeMode.SYSTEM, val accent: Accent = Accent.BLUE)
+data class Appearance(val mode: ThemeMode = ThemeMode.SYSTEM, val accent: Accent = Accent.GOLD)
 
 /**
  * What the models screens show about the store. `icons` holds the picture file of each model that has one, by id,
@@ -226,7 +226,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun readAppearance(): Appearance = Appearance(
         mode = runCatching { ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
-        accent = runCatching { Accent.valueOf(preferences.getString(KEY_ACCENT, null) ?: "") }.getOrDefault(Accent.BLUE),
+        accent = runCatching { Accent.valueOf(preferences.getString(KEY_ACCENT, null) ?: "") }.getOrDefault(Accent.GOLD),
     )
 
     // ---------------------------------------------------------------------------------------
