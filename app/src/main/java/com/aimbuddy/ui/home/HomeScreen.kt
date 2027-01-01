@@ -270,7 +270,6 @@ private fun HomeList(
         else -> stringResource(R.string.touch_not_set_up)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
-        UpdateBanner(updateStatus, onUpdate)
         Group {
             row {
                 // With a colour to look for there is no model: the row says so and leads to where that is chosen.

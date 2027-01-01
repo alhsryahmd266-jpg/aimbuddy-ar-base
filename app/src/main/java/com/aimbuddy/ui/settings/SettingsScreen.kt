@@ -520,20 +520,6 @@ private fun AboutGroup(updateStatus: UpdateStatus, autoUpdateCheck: Boolean, act
         }
         row {
             ListRow(
-                title = stringResource(R.string.about_updates),
-                trailing = { RowValue(updateText(updateStatus)) },
-                onClick = actions.updateAction,
-            )
-        }
-        row {
-            SwitchRow(
-                title = stringResource(R.string.s_auto_update),
-                checked = autoUpdateCheck,
-                onCheckedChange = actions.setAutoUpdateCheck,
-            )
-        }
-        row {
-            ListRow(
                 title = stringResource(R.string.about_source),
                 leading = {
                     Icon(

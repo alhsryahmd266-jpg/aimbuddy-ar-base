@@ -495,16 +495,12 @@ class OverlayController(
             }
             MotionEvent.ACTION_UP -> {
                 if (!moved) {
-                    val settingsTap = view is ControlBarView && view.isSettingsTap(event.x)
-                    Log.i(
-                        TAG,
-                        "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " +
-                            (if (settingsTap) "settings end" else "start/stop")
-                    )
-                    if (settingsTap) {
-                        toggleMenu()
-                    } else {
-                        view.performClick()
+                    val zone = if (view is ControlBarView) view.actionAt(event.x) else BarTap.Toggle
+                    Log.i(TAG, "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " + zone)
+                    when (zone) {
+                        BarTap.Settings -> toggleMenu()
+                        BarTap.Handle -> Unit   // the dot grid is there to be dragged, and a tap on it does nothing
+                        BarTap.Toggle -> view.performClick()
                     }
                 } else {
                     Log.i(TAG, "Pill drag ended at " + params.x + "," + params.y)
@@ -545,7 +541,7 @@ class OverlayController(
         const val OPACITY_MARGIN = 0.01f
         const val MIN_PASS_THROUGH_ALPHA = 0.05f
         /** The bar is a rectangle: wider than tall, so a thumb finds the button without looking. */
-        const val ICON_WIDTH_DP = 108
+        const val ICON_WIDTH_DP = 196
         const val ICON_HEIGHT_DP = 40
         const val ICON_START_X = 40
         const val ICON_START_Y = 120

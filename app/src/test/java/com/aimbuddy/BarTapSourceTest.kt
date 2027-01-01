@@ -48,13 +48,15 @@ class BarTapSourceTest {
     }
 
     @Test
-    fun aTapOnTheBarRoutesToTheToggleOrTheSettingsAndNothingElse() {
+    fun aTapOnTheBarRoutesToTheToggleTheSettingsOrTheHandleAndNothingElse() {
         val controller = source("OverlayController.kt")
         val touch = bodyOf(controller, "private fun onIconTouch(")
-        assertTrue("the tap must ask the bar which zone it landed in", touch.contains("isSettingsTap") || touch.contains("actionAt"))
-        assertTrue("the settings zone opens the in-game menu", touch.contains("toggleMenu()"))
-        assertTrue("the rest of the bar toggles the assist", touch.contains("performClick()"))
+        assertTrue("the tap must ask the bar which part it landed in", touch.contains("isSettingsTap") || touch.contains("actionAt"))
+        assertTrue("the settings end opens the in-game menu", touch.contains("toggleMenu()"))
+        assertTrue("the right half toggles the assist", touch.contains("performClick()"))
+        assertTrue("the dot grid is the handle and a tap on it does nothing", touch.contains("BarTap.Handle"))
         assertFalse("a tap on the bar must never start an activity", touch.contains("startActivity"))
+        assertFalse("a tap on the bar must never build an Intent", touch.contains("Intent("))
     }
 
     @Test

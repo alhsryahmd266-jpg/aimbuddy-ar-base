@@ -109,8 +109,8 @@ PX=$(echo "$PILL" | sed 's/.* at \([0-9-]*\),.*/\1/')
 PY=$(echo "$PILL" | sed 's/.*,\([0-9-]*\) size.*/\1/')
 PW=$(echo "$PILL" | sed 's/.*size \([0-9]*\)x.*/\1/')
 PH=$(echo "$PILL" | sed 's/.*x\([0-9]*\)$/\1/')
-# The gear is the left 34 dp (102 px at 480 dpi); the rest of the bar starts and stops the assist.
-TOGGLE_X=$((PX + 102 + (PW - 102) / 2))
+# The right half of the strip starts and stops the assist: the dot grid and the gear sit at the left.
+TOGGLE_X=$((PX + PW * 3 / 4))
 TOGGLE_Y=$((PY + PH / 2))
 echo "GATE: bar at $PX,$PY ${PW}x${PH} - tapping the toggle at $TOGGLE_X,$TOGGLE_Y"
 

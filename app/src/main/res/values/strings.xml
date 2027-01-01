@@ -257,4 +257,7 @@
     <string name="notice_open_github">افتح جيت هب</string>
     <string name="notice_dismiss">تمام</string>
     <string name="no_browser">مفيش متصفح.</string>
+    <string name="bar_settings">الإعدادات</string>
+    <string name="bar_start">تشغيل</string>
+    <string name="bar_stop">إيقاف</string>
 </resources>
