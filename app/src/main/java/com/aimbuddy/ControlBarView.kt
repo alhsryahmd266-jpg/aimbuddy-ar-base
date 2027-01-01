@@ -60,8 +60,11 @@ class ControlBarView(context: Context) : View(context) {
         color = 0xFFFFFFFF.toInt()
     }
 
+    /** What a tap at [x] inside the bar does. */
+    fun actionAt(x: Float): BarTap = barTapFor(x, width, settingsWidthPx())
+
     /** True when a tap at [x] inside the bar lands on the settings side. */
-    fun isSettingsTap(x: Float): Boolean = x < width * SETTINGS_FRACTION
+    fun isSettingsTap(x: Float): Boolean = actionAt(x) == BarTap.Settings
 
     private val symbol = Path()
 
@@ -82,13 +85,13 @@ class ControlBarView(context: Context) : View(context) {
         canvas.clipPath(clip)
         canvas.drawRect(corners, grain)
         // The settings end is its own button: a shade darker than the rest of the bar, so it reads as one.
-        canvas.drawRect(0f, 0f, width * SETTINGS_FRACTION, height.toFloat(), shade)
+        canvas.drawRect(0f, 0f, settingsWidthPx().toFloat(), height.toFloat(), shade)
         canvas.restore()
         canvas.drawRoundRect(corners, radius, radius, edge)
 
         // Two halves: settings on the left, start and stop on the right, so the way into the
         // settings is visible rather than something to discover by holding the bar down.
-        val split = width * SETTINGS_FRACTION
+        val split = settingsWidthPx().toFloat()
         canvas.drawLine(split, height * 0.16f, split, height * 0.84f, divider)
         drawGear(canvas, split * 0.5f, height / 2f, minOf(width, height) * 0.24f)
 
@@ -126,6 +129,9 @@ class ControlBarView(context: Context) : View(context) {
     }
 
     /** A small picture of static, one pixel to a grain, the same kind as the app's icon. */
+    /** The width of the settings end: a thumb's worth of bar at the left, and no more. */
+    private fun settingsWidthPx(): Int = minOf((SETTINGS_WIDTH_DP * resources.displayMetrics.density).toInt(), width / 2)
+
     private fun makeNoise(): Bitmap {
         val levels = staticLevels(Random(System.nanoTime()), GRAINS * GRAINS)
         val pixels = IntArray(levels.size) { index ->
@@ -139,7 +145,10 @@ class ControlBarView(context: Context) : View(context) {
         /** Grains across the bar: its width (88 dp) over the size of a grain (2 dp). */
         const val GRAINS = 52
 
-        /** The share of the bar's width that opens the settings instead of starting the assist. */
-        const val SETTINGS_FRACTION = 0.40f
+        /**
+         * How much of the bar's left end opens the settings. A fixed width, not a share of the bar: a share made the
+         * settings end most of the bar on a wide one, so a tap meant for start/stop opened the menu instead.
+         */
+        const val SETTINGS_WIDTH_DP = 34f
     }
 }
