@@ -16,6 +16,9 @@ namespace aimbuddy {
 /// Gap between a parked zone and the bottom edge of the display, in pixels.
 constexpr float kParkedEdgePx = 12.0f;
 
+/// The layout of the settings file this build writes and expects.
+constexpr int kSettingsVersion = 2;
+
 namespace {
 
 int64_t steadyNowNs() {
@@ -88,6 +91,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("touchBackend", s.touchBackend);
     visit("streamerMode", s.streamerMode);
     visit("language", s.language);
+    visit("settingsVersion", s.settingsVersion);
 }
 
 /// Appends `name=value` for each field it is given.
@@ -363,6 +367,14 @@ bool SettingsStore::load(const std::string& path) {
         dirty_ = true;
     }
     settings_.clamp();
+    // Version 2: the two zones start the same small size, and a size stored by an older build is thrown away once,
+    // so a new default actually reaches the screen.
+    if (settings_.settingsVersion < kSettingsVersion) {
+        settings_.detectionZoneRadius = Settings().detectionZoneRadius;
+        settings_.aimFovRadius = Settings().aimFovRadius;
+        settings_.settingsVersion = kSettingsVersion;
+        dirty_ = true;
+    }
     beforeLoad_.clear();
     loaded_ = true;
     return read;

@@ -369,3 +369,42 @@ TEST(what_was_learned_about_the_camera_is_kept_and_kept_in_range) {
     CHECK_NEAR(wild.learnedGainY, 0.15, 1e-6);
     CHECK_NEAR(wild.learnedConfidence, 1.0, 1e-6);
 }
+
+TEST(a_size_stored_by_an_older_build_is_reset_once) {
+    const std::string path = std::string(std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp") +
+                             "/aimbuddy-settings-zone-reset.cfg";
+    std::remove(path.c_str());
+    {
+        // What an older build left behind: both zones wide, and no version line at all.
+        std::ofstream file(path);
+        file << "detectionZoneRadius=500\n";
+        file << "aimFovRadius=500\n";
+    }
+    SettingsStore store;
+    CHECK(store.load(path));
+    const Settings defaults;
+    CHECK_NEAR(store.get().detectionZoneRadius, static_cast<double>(defaults.detectionZoneRadius), 1e-4);
+    CHECK_NEAR(store.get().aimFovRadius, static_cast<double>(defaults.aimFovRadius), 1e-4);
+    CHECK(store.get().settingsVersion == 2);
+    CHECK(store.hasUnsavedChanges());   // the reset is written, so it stays reset
+    CHECK(store.saveIfChanged(path));
+
+    // A size the player sets afterwards is kept: the reset happens once, not on every start.
+    store.update([](Settings& s) {
+        s.detectionZoneRadius = 400.0f;
+        s.aimFovRadius = 300.0f;
+    });
+    CHECK(store.saveIfChanged(path));
+    SettingsStore again;
+    CHECK(again.load(path));
+    CHECK_NEAR(again.get().detectionZoneRadius, 400.0, 1e-4);
+    CHECK_NEAR(again.get().aimFovRadius, 300.0, 1e-4);
+    std::remove(path.c_str());
+}
+
+TEST(the_two_zones_start_the_same_size) {
+    const Settings defaults;
+    CHECK_NEAR(defaults.detectionZoneRadius, static_cast<double>(defaults.aimFovRadius), 1e-4);
+    // 120 px radius: a box 240 px across, on the player's 1080 wide screen a fifth of it, not the whole width.
+    CHECK_NEAR(defaults.detectionZoneRadius, 120.0, 1e-4);
+}

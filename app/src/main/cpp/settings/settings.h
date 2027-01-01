@@ -89,6 +89,13 @@ struct Settings {
     bool streamerMode = false;            ///< Hide the overlay from screenshots and recordings.
     int language = 3;                     ///< 0 English, 1 Chinese, 2 Russian, 3 Arabic. This build starts in Arabic.
 
+    /**
+     * Which layout of the file this is. It lets a version change something stored in an older one: the vision
+     * box and the aim circle are reset once, in version 2, because a size dragged or defaulted in an older build
+     * stayed enormous on the player's screen and no new default could reach it.
+     */
+    int settingsVersion = 0;
+
     /// Brings every value into its allowed range.
     void clamp();
 
