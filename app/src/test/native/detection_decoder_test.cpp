@@ -303,8 +303,12 @@ TEST(roi_is_centred_and_clamped) {
     geometry.captureWidth = 1600;
     geometry.captureHeight = 720;
 
-    const RoiRect small = computeRoi(geometry, 50.0f, 256);      // asks for less than the model input
-    CHECK(small.side == 256);
+    // A small vision area stays small: 50 screen px radius = 100 px across, upscaled to the model input, not pinned at
+    // the model's own size - that pinning is what made the size slider look fake on a 1080 wide screen.
+    const RoiRect small = computeRoi(geometry, 50.0f, 256);
+    CHECK(small.side == 66);      // 100 screen px at 1.5 screen px per capture px
+    const RoiRect tiny = computeRoi(geometry, 10.0f, 256);       // below the floor, kept at a 32 px square
+    CHECK(tiny.side == 64);
     const RoiRect big = computeRoi(geometry, 600.0f, 256);       // asks for more than 1.75 x the model input
     CHECK(big.side == 448);
     CHECK(big.x + big.side / 2 == geometry.captureWidth / 2);    // centred horizontally
@@ -315,7 +319,7 @@ TEST(roi_is_centred_and_clamped) {
     CHECK(computeRoi(geometry, 200.0f, 0).side == 0);
 
     // A larger model sees a larger region, but never more than the capture's short edge.
-    CHECK(computeRoi(geometry, 100.0f, 416).side == 416);
+    CHECK(computeRoi(geometry, 100.0f, 416).side == 132);
     CHECK(computeRoi(geometry, 600.0f, 640).side == 720);
 }
 
@@ -366,4 +370,29 @@ TEST(input_size_follows_from_the_anchor_count) {
     CHECK(inferInputSize(8400) == 640);
     CHECK(inferInputSize(100) == 0);
     CHECK(inferInputSize(0) == 0);
+}
+
+TEST(the_size_slider_changes_the_drawn_box) {
+    // The player's phone: 1080 x 2072, captured at the same size, model input 640. The box drawn on the screen is the
+    // region the detector reads, converted back to screen pixels - the same number the overlay draws.
+    CaptureGeometry phone;
+    phone.screenWidth = 1080;
+    phone.screenHeight = 2072;
+    phone.captureWidth = 1080;
+    phone.captureHeight = 2072;
+
+    const auto drawnSide = [&phone](float radiusPx) {
+        const RoiRect roi = computeRoi(phone, radiusPx, 640);
+        return static_cast<float>(roi.side) * phone.screenPerCapture();
+    };
+
+    // The smallest the slider goes: a small box in the middle of a big screen.
+    CHECK_NEAR(drawnSide(40.0f), 80.0, 1.0);
+    // The default: the same size as the aim circle, a fifth of the screen's width.
+    CHECK_NEAR(drawnSide(120.0f), 240.0, 1.0);
+    // Moving the slider moves the box: three values give three different sizes, in order.
+    CHECK(drawnSide(200.0f) > drawnSide(120.0f));
+    CHECK(drawnSide(400.0f) > drawnSide(200.0f));
+    // The largest: the whole short edge, and no more.
+    CHECK_NEAR(drawnSide(650.0f), 1080.0, 1.0);
 }

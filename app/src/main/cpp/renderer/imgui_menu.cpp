@@ -1154,7 +1154,15 @@ bool drawVisualsTab(Settings& s) {
         changed |= ImGui::Checkbox(T(Key::IgnoreOwnCharacter), &s.ignoreOwnCharacter);
         menu::Footnote(T(Key::IgnoreOwnCharacterHint));
     }
-    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px");
+    // The two zones, one under the other: the vision box, then the aim circle. Both are read by the overlay and the
+    // detector on the next frame, so the shape on the game changes while the slider moves, not when the menu closes.
+    if (menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px")) {
+        changed = true;
+        aimbuddy::pipeline().capture().setZoneRadius(s.detectionZoneRadius);   // live, even with the assist stopped
+    }
+    if (menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px")) {
+        changed = true;
+    }
     if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
                          menu::PillStyle::kTinted)) {
         openZoneEditor(EditedZone::kDetection);
@@ -1222,7 +1230,7 @@ bool drawAimTab(Settings& s) {
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 5.0f, "%.2f");
     changed |= menu::Slider(T(Key::AimCorrection), &s.aimCorrection, 0.0f, 2.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px");
+    // The aim circle's size slider sits with the vision box's, in the detector section, so the two are set together.
     if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
                          menu::PillStyle::kTinted)) {
         openZoneEditor(EditedZone::kAimCircle);
