@@ -297,6 +297,7 @@ class MainActivity : AppCompatActivity() {
                         },
                         onOpenProject = { openUrl(Project.URL) },
                         onUpdate = { updateAction() },
+                        onShutdown = { shutdownEverything() },
                     )
                     Screen.MODELS -> ModelsScreen(
                         state = models,
@@ -515,6 +516,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
         startActivity(launch)
+    }
+
+    /**
+     * Ends the session: the assist stops, the floating bar and the guides come off the screen, and the service that
+     * runs them stops, so nothing of the app is left working in the background. The toggle in the bar only pauses the
+     * aiming; this leaves the phone clean.
+     */
+    private fun shutdownEverything() {
+        NativeBridge.setAssistEnabled(false)
+        AssistService.stop(this)
+        viewModel.refreshSettings()
     }
 
     private fun refreshTouchAccess() {

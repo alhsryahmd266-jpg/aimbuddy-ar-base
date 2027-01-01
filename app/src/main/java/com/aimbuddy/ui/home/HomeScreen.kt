@@ -124,12 +124,13 @@ fun HomeScreen(
     onTouchAccess: () -> Unit,
     onOpenProject: () -> Unit,
     onUpdate: () -> Unit,
+    onShutdown: () -> Unit,
 ) {
     val status = statusFor(snapshot)
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AppTheme.palette.background)) {
         val sideBySide = maxWidth > maxHeight && maxWidth >= 600.dp
         val list: @Composable () -> Unit = {
-            HomeList(snapshot, modelName, detectsByColour, touchAccess, updateStatus, onOpenModels, onOpenSettings, onTouchAccess, onOpenProject, onUpdate)
+            HomeList(snapshot, modelName, detectsByColour, touchAccess, updateStatus, onOpenModels, onOpenSettings, onTouchAccess, onOpenProject, onUpdate, onShutdown)
         }
         val padding = screenPadding()
         if (sideBySide) {
@@ -255,6 +256,7 @@ private fun HomeList(
     onTouchAccess: () -> Unit,
     onOpenProject: () -> Unit,
     onUpdate: () -> Unit,
+    onShutdown: () -> Unit,
 ) {
     val palette = AppTheme.palette
     val route = (snapshot.touch as? AssistState.Touch.Connected)?.route
@@ -304,6 +306,19 @@ private fun HomeList(
                 )
             }
         }
+        // Ends the session for real: the assist stops, the bar and the guides leave the screen, and the service that
+        // keeps them there stops too. The button above pauses the aiming; this one leaves the phone clean.
+        PillButton(
+            text = stringResource(R.string.shutdown_all),
+            onClick = onShutdown,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(R.string.shutdown_all_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textDim,
+            modifier = Modifier.padding(horizontal = Space.m),
+        )
         ProjectLink(onOpenProject)
     }
 }

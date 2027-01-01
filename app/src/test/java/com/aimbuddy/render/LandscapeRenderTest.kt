@@ -73,6 +73,7 @@ class LandscapeRenderTest {
                     onTouchAccess = {},
                     onOpenProject = {},
                     onUpdate = {},
+                    onShutdown = {},
                 )
             }
         }
@@ -98,6 +99,7 @@ class LandscapeRenderTest {
                     onTouchAccess = {},
                     onOpenProject = {},
                     onUpdate = {},
+                    onShutdown = {},
                 )
             }
         }

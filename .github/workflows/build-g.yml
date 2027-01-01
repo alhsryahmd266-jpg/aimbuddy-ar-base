@@ -21,16 +21,14 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;36.0.0" "cmake;3.22.1"
           sdkmanager --channel=3 "ndk;29.0.13113456 rc1" || sdkmanager "ndk;28.2.13676358"
       - name: Test the bar's tap routing
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace \
-          --tests 'com.aimbuddy.BarTapTest' \
-          --tests 'com.aimbuddy.BarTapSourceTest'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace --tests 'com.aimbuddy.BarTapTest' --tests 'com.aimbuddy.BarTapSourceTest'
       - name: Build G
         run: |
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
             -Paimbuddy.applicationId=com.aimbuddy.g \
             -Paimbuddy.appLabel=G \
-            -Paimbuddy.versionName=G-1.1 \
-            -Paimbuddy.versionCode=2
+            -Paimbuddy.versionName=G-1.2 \
+            -Paimbuddy.versionCode=3
       - name: Check the label and the package in the built APK
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
