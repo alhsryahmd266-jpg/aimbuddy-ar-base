@@ -49,11 +49,43 @@ echo "GATE: resumed after launch: $(resumed)"
 
 echo "GATE: start the assist from the app's own button"
 adb shell input tap "$START_X" "$START_Y"
-sleep 6
+sleep 4
 adb exec-out screencap -p > gate/02-after-start-tap.png
-# The system's screen-capture consent, if the platform still shows it.
-adb shell input tap "$CONSENT_X" "$CONSENT_Y" || true
-sleep 8
+
+# The system's screen-capture consent. It arrives a few seconds after the tap, in the phone's own language, so its
+# button is found by reading the dialog's own view tree instead of guessing where it sits.
+press_consent() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
+    if [ ! -s /tmp/ui.xml ]; then return 1; fi
+    LINE=$(tr '>' '\n' < /tmp/ui.xml | grep -i 'text="Start now"' | head -1)
+    if [ -z "$LINE" ]; then
+        LINE=$(tr '>' '\n' < /tmp/ui.xml | grep -iE 'resource-id="android:id/button1"' | head -1)
+    fi
+    B=$(echo "$LINE" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+    if [ -z "$B" ]; then return 1; fi
+    echo "$B" | sed 's/[^0-9]/ /g' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+}
+
+i=0
+while [ $i -lt 10 ]; do
+    if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
+        echo "GATE: the screen-capture consent is up"
+        CO=$(press_consent || true)
+        if [ -n "$CO" ]; then
+            set -- $CO
+            echo "GATE: pressing the consent at $1,$2"
+            adb shell input tap "$1" "$2"
+        else
+            echo "GATE: could not read the consent button, tapping where it usually is"
+            adb shell input tap "$CONSENT_X" "$CONSENT_Y"
+        fi
+        sleep 8
+        break
+    fi
+    sleep 2
+    i=$((i + 1))
+done
 adb exec-out screencap -p > gate/03-started.png
 if ! adb logcat -d | grep -q "Pill window added"; then
     echo "GATE: no bar yet, one more tap on the start button"
