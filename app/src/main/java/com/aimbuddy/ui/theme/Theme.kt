@@ -26,8 +26,6 @@ enum class ThemeMode { SYSTEM, DARK, LIGHT }
  * dark theme and a deeper form for the light theme, so text and marks on it stay readable in both.
  */
 enum class Accent(@StringRes val label: Int, val dark: Color, val light: Color) {
-    /** The app's own gold: the default look is black and gold. */
-    GOLD(R.string.color_gold, Color(0xFFD4AF37), Color(0xFF8A6A00)),
     BLUE(R.string.color_blue, Color(0xFF0A84FF), Color(0xFF007AFF)),
     INDIGO(R.string.color_indigo, Color(0xFF5E5CE6), Color(0xFF5856D6)),
     PURPLE(R.string.color_purple, Color(0xFFBF5AF2), Color(0xFF8944AB)),
@@ -65,11 +63,11 @@ data class Palette(
 private fun paletteFor(accent: Accent, dark: Boolean): Palette = if (dark) {
     Palette(
         background = Color(0xFF000000),
-        surface = Color(0xFF121212),
-        raised = Color(0xFF1E1C17),
-        separator = Color(0xFF2E2A20),
-        text = Color(0xFFF5F1E6),
-        textDim = Color(0xFF9A927E),
+        surface = Color(0xFF1C1C1E),
+        raised = Color(0xFF2C2C2E),
+        separator = Color(0xFF38383A),
+        text = Color(0xFFFFFFFF),
+        textDim = Color(0xFF8E8E93),
         accent = accent.dark,
         onAccent = contentOn(accent.dark),
         danger = Color(0xFFFF453A),
