@@ -160,8 +160,23 @@ class OverlayController(
         }
         params.alpha = if (foreground) 0f else passThroughAlpha()
         update(surface, params)
-        if (foreground) {
-            removeIcon()
+        // The bar stays in the window manager while our own screens are in front: it is made invisible and
+        // untouchable instead of being taken out and put back. A window that is not there lets the touch through to
+        // whatever is behind it, so a tap that lands in the gap between taking the bar out and putting it back lands
+        // on the launcher, and a tap there opens whatever icon is under the finger.
+        val bar = iconParams
+        if (bar != null) {
+            bar.alpha = if (foreground || streamerMode) 0f else 1f
+            bar.flags = if (foreground) {
+                bar.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                bar.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            }
+            update(icon, bar)
+            Log.i(
+                TAG,
+                "Pill " + (if (foreground) "invisible and untouchable, window kept" else "visible and touchable again")
+            )
         } else {
             runCatching { addIcon() }
         }
@@ -439,10 +454,14 @@ class OverlayController(
         icon = view
         iconParams = params
         OverlayNative.setIconPosition(params.x.toFloat(), params.y.toFloat())
+        Log.i(TAG, "Pill window added at " + params.x + "," + params.y + " size " + widthPx + "x" + heightPx)
     }
 
     /** Takes the icon off the screen, keeping where it was. */
     private fun removeIcon() {
+        if (icon != null) {
+            Log.i(TAG, "Pill window removed")
+        }
         icon?.let { removeQuietly(it, "icon") }
         icon = null
         iconParams = null
@@ -456,6 +475,7 @@ class OverlayController(
                 startX = params.x
                 startY = params.y
                 moved = false
+                Log.i(TAG, "Pill touch down at " + event.rawX.toInt() + "," + event.rawY.toInt())
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (event.rawX - downRawX).toInt()
@@ -475,11 +495,19 @@ class OverlayController(
             }
             MotionEvent.ACTION_UP -> {
                 if (!moved) {
-                    if (view is ControlBarView && view.isSettingsTap(event.x)) {
+                    val settingsTap = view is ControlBarView && view.isSettingsTap(event.x)
+                    Log.i(
+                        TAG,
+                        "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " +
+                            (if (settingsTap) "settings end" else "start/stop")
+                    )
+                    if (settingsTap) {
                         toggleMenu()
                     } else {
                         view.performClick()
                     }
+                } else {
+                    Log.i(TAG, "Pill drag ended at " + params.x + "," + params.y)
                 }
             }
             MotionEvent.ACTION_CANCEL -> Unit
