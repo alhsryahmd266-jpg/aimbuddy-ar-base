@@ -243,6 +243,7 @@ android {
         compose = true
         prefab = true
         buildConfig = true
+        resValues = true   // the app's name comes from a gradle property, so one tree builds V and G
     }
 
     packaging {
