@@ -34,9 +34,17 @@ adb logcat -c
 # The pill's real frame, read from the window manager: the small window the app owns. Its place can change when the
 # app goes to the background, so it is read again before every tap instead of trusted from the add-time log line.
 pill_frame() {
-    adb shell dumpsys window windows 2>/dev/null | grep -o 'mFrame=\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' |
-        sed 's/[^0-9]/ /g' |
-        awk '{w=$3-$1; h=$4-$2; if (w>200 && w<1200 && h>40 && h<300) {print $1, $2, w, h; exit}}'
+    adb shell dumpsys window windows 2>/dev/null | awk '
+        /Window #/ { app = ($0 ~ /com\.aimbuddy\.g/) }
+        app && /mFrame=\[/ {
+            match($0, /mFrame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]/)
+            s = substr($0, RSTART + 7, RLENGTH - 7)
+            gsub(/[^0-9]/, " ", s)
+            split(s, a, " ")
+            w = a[3] - a[1]
+            h = a[4] - a[2]
+            if (w > 200 && w < 1200 && h > 40 && h < 300) { print a[1], a[2], w, h; exit }
+        }'
 }
 
 resumed() {
