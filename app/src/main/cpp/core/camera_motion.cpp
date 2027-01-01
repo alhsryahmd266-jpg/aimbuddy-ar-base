@@ -135,6 +135,13 @@ void CameraMotion::modelShift(int64_t fromNs, int64_t toNs, float* dx, float* dy
     current_.sceneShift(fingerX, fingerY, dx, dy);
 }
 
+void CameraMotion::predictedShiftBetween(int64_t fromNs, int64_t toNs, float* dx, float* dy) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (dx != nullptr && dy != nullptr) {
+        modelShift(fromNs, toNs, dx, dy);
+    }
+}
+
 void CameraMotion::addMeasurement(int64_t fromNs, int64_t toNs, float dx, float dy, float quality) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (toNs <= fromNs || toNs <= measured_.latestNs()) {

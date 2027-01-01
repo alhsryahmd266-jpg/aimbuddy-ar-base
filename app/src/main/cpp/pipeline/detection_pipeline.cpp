@@ -220,13 +220,14 @@ void DetectionPipeline::measureCameraMotion(const RoiFrame& frame) {
         const float scale = frame.geometry.screenPerCapture();
         cameraMotion_->addMeasurement(lastFrameNs_, frame.captureTimeNs, shift.dx * scale, shift.dy * scale, shift.quality);
         if (recoil_ != nullptr) {
-            // What is left of the slide once the app's own finger is accounted for. When the finger explains the slide
-            // (fingerAnswered says so), it is the player's own aim moving, not the weapon climbing, and nothing is fed.
-            float fingerPx = 0.0f;
-            float slidePx = 0.0f;
-            const CameraMotion::Answer answer =
-                cameraMotion_->fingerAnswered(lastFrameNs_, frame.captureTimeNs, &fingerPx, &slidePx);
-            const float residual = answer == CameraMotion::Answer::kAnswered ? 0.0f : shift.dy * scale;
+            // What is left of the slide once the app's own finger is taken off it. This used to throw the whole
+            // measurement away whenever the finger explained the slide, and during a burst the aim finger is moving
+            // almost every frame: the climb went uncorrected exactly when it was needed. Taking the finger's own
+            // predicted part off the slide keeps the rest, which is the weapon climbing.
+            float predictedX = 0.0f;
+            float predictedY = 0.0f;
+            cameraMotion_->predictedShiftBetween(lastFrameNs_, frame.captureTimeNs, &predictedX, &predictedY);
+            const float residual = shift.dy * scale - predictedY;
             recoil_->addSlide(lastFrameNs_, frame.captureTimeNs, residual, shift.quality);
         }
 #ifdef AIMBUDDY_DEBUG_HOOKS

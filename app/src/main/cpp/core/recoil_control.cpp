@@ -45,7 +45,7 @@ void RecoilControl::setFiringKnown(bool known, bool firing, int64_t nowNs) {
         lastStepNs_ = nowNs;
     }
     stats_.firing = firing;
-    stats_.onFallback = enabled_ && !known;
+    stats_.onFallback = enabled_ && !(known && firing);
 }
 
 void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, float quality) {
@@ -61,10 +61,11 @@ void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, f
     if (climbPxPerSecond < kMinClimbPxPerSecond) {
         return;
     }
-    if (firingKnown_) {
-        if (!firing_) {
-            return;
-        }
+    // The fire finger's word is trusted only while it says he is firing. When the app's fire button is on and its
+    // finger is not down he is firing with the game's own button, and that used to measure nothing at all: the slide
+    // has to say it, exactly as when nobody is telling us.
+    trusted_ = firingKnown_ && firing_;
+    if (trusted_) {
         climbPxPerSecond_ = climbPxPerSecond_ * (1.0f - kMeasurementWeight) + climbPxPerSecond * kMeasurementWeight;
     } else {
         // Nobody says whether the player is firing, so the slide alone has to say it. That can be his own hand
@@ -78,7 +79,7 @@ void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, f
 
 float RecoilControl::step(int64_t nowNs) {
     stats_.appliedPx = 0.0f;
-    stats_.onFallback = enabled_ && !firingKnown_;
+    stats_.onFallback = enabled_ && !trusted_;
     if (!enabled_ || nowNs <= 0) {
         lastStepNs_ = nowNs;
         return 0.0f;
@@ -102,7 +103,7 @@ float RecoilControl::step(int64_t nowNs) {
     }
     // Full strength cancels the whole climb. On the fallback the slide might be his own hand, so half of it is left
     // in: under-correcting is a little climb, over-correcting is the aim fighting him.
-    const float strength = firingKnown_ ? kFullStrength : kAmbiguousStrength;
+    const float strength = trusted_ ? kFullStrength : kAmbiguousStrength;
     const float applied = climbPxPerSecond_ * seconds * strength;
     stats_.appliedPx = applied;
     stats_.climbPxPerSecond = climbPxPerSecond_;

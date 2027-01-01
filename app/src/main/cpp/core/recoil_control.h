@@ -76,6 +76,8 @@ private:
     static constexpr float kMaxStepSeconds = 0.05f;        ///< A long gap between steps is not one big jump.
 
     bool enabled_ = false;
+    /// True when the last measurement came from the fire finger saying he is firing, so the whole climb may be taken.
+    bool trusted_ = false;
     bool firingKnown_ = false;
     bool firing_ = false;
     int64_t lastStepNs_ = 0;
