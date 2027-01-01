@@ -89,7 +89,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gate-shots
-          path: gate/*.png
+          path: |
+            gate/*.png
+            gate/*.txt
           if-no-files-found: warn
 
       - name: Keep the log

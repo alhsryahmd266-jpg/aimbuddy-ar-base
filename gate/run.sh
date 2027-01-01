@@ -154,15 +154,20 @@ TOGGLE_X=$((PX + PW * 3 / 4))
 TOGGLE_Y=$((PY + PH / 2))
 echo "GATE: bar at $PX,$PY ${PW}x${PH} - tapping the toggle at $TOGGLE_X,$TOGGLE_Y"
 
+dump_log() {
+    adb logcat -d > "gate/logcat-$1.txt" 2>/dev/null || true
+    grep -E "OverlayController|AssistService|AimBuddy" "gate/logcat-$1.txt" | tail -40 || true
+}
+
 check_bar_tap() {
     want=$1
     adb logcat -c
     adb shell input tap "$TOGGLE_X" "$TOGGLE_Y"
-    sleep 4
+    sleep 6
     adb exec-out screencap -p > "gate/04-bar-tap-$want.png"
     if ! adb logcat -d | grep -q "Pill tap at"; then
         echo "GATE FAIL: the touch never reached the bar (no 'Pill tap at' line)"
-        adb logcat -d | tail -80
+        dump_log "fail-$want"
         exit 1
     fi
     adb logcat -d | grep "Pill tap at" | tail -1
@@ -172,14 +177,16 @@ check_bar_tap() {
         # The switch line is written before the switch itself, so it can still be lost when the service goes down with
         # the assist. The capture display is the state that matters: it is there while the assist runs and gone when
         # it stops, and the system's own display list is the record of it.
-        CAPTURES=$(adb shell dumpsys display | grep -c "AimBuddyCapture" || true)
+        CAPTURES=$(adb shell dumpsys display | grep -c "DisplayDeviceInfo.*AimBuddyCapture" || true)
         echo "GATE: no switch line; the capture displays on the phone now: $CAPTURES"
         if [ "$want" = "off" ] && [ "$CAPTURES" -ne 0 ]; then
             echo "GATE FAIL: the bar's tap did not switch the assist off and the capture is still running"
+            dump_log "fail-$want"
             exit 1
         fi
         if [ "$want" = "on" ] && [ "$CAPTURES" -eq 0 ]; then
             echo "GATE FAIL: the bar's tap did not switch the assist back on"
+            dump_log "fail-$want"
             exit 1
         fi
     fi
@@ -196,4 +203,5 @@ check_bar_tap off
 echo "GATE: tap the bar to start again"
 check_bar_tap on
 
+dump_log final
 echo "GATE: PASS - start, stop from the bar, start again from the bar, and the app never came to the front"
