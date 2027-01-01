@@ -11,7 +11,6 @@
 
 #include "../core/frame_mailbox.h"
 #include "../core/geometry.h"
-#include "../core/letterbox.h"
 
 namespace aimbuddy {
 
@@ -68,14 +67,6 @@ private:
     CaptureGeometry geometry_;
     std::atomic<float> zoneRadius_{200.0f};
     std::atomic<int> modelSize_{256};
-    PictureRect measurePicture(AHardwareBuffer* buffer, const AHardwareBuffer_Desc& desc) const;
-
-    /// The picture found on the newest frame, so the drawn outline matches the region really read between frames.
-    std::atomic<int> pictureLeft_{0};
-    std::atomic<int> pictureTop_{0};
-    std::atomic<int> pictureRight_{0};
-    std::atomic<int> pictureBottom_{0};
-
     LatestMailbox<RoiFrame> mailbox_;
     FrameObserver observer_;
     bool loggedBadFormat_ = false;
