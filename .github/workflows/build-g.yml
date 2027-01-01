@@ -27,6 +27,13 @@ jobs:
             -Paimbuddy.appLabel=G \
             -Paimbuddy.versionName=G-1.0 \
             -Paimbuddy.versionCode=1
+      - name: Check the label and the package in the built APK
+        run: |
+          export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -E "^package:|^application-label|^application:" || true
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'G'" || { echo "label is not G"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g'" || { echo "package is not com.aimbuddy.g"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: apk-g
