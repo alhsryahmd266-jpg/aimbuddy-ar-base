@@ -6,7 +6,7 @@
 # are uploaded only so a human can see what the run looked like when a check fails.
 set -eu
 
-PKG=com.aimbuddy.g
+PKG=com.aimbuddy.g17
 APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
 START_X=${START_X:-556}
 START_Y=${START_Y:-360}
