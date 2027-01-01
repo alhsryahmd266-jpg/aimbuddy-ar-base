@@ -78,16 +78,14 @@ class OverlayController(
 
     /** Turns the aim assist on or off from the bar, without opening the app or the menu. */
     private fun toggleAssist() {
-        val bar = icon
-        if (bar == null) {
-            Log.w(TAG, "Bar click but there is no bar to switch")
-            return
-        }
-        val on = !bar.running
+        // The switch never depends on the view being in hand: a tap that reached the bar switches, whatever else has
+        // happened to the window. When the bar is gone the assist's own state says which way to go.
+        val running = icon?.running ?: NativeBridge.isAssistEnabled()
+        val on = !running
         // Written before the switch, not after it: switching the assist off takes the capture and this service down,
         // and a line written afterwards is a line that never reaches the log.
         Log.i(TAG, "Assist switched " + (if (on) "on" else "off") + " from the bar")
-        bar.running = on
+        icon?.running = on
         NativeBridge.setAssistEnabled(on)
     }
 
