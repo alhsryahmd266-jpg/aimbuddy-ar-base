@@ -109,8 +109,9 @@ jobs:
 
           col = [0] * W
           row = [0] * H
-          for y in range(H):
-              for x in range(W):
+          # Only the middle of the screen: the app's own blue controls sit at the edges.
+          for y in range(H // 5, H * 4 // 5):
+              for x in range(W // 5, W * 4 // 5):
                   if blue(px[x, y]):
                       col[x] += 1
                       row[y] += 1
