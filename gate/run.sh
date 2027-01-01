@@ -31,6 +31,14 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell dumpsys power | grep -E "mWakefulness=|Display Power" | head -3 || true
 adb logcat -c
 
+# The pill's real frame, read from the window manager: the small window the app owns. Its place can change when the
+# app goes to the background, so it is read again before every tap instead of trusted from the add-time log line.
+pill_frame() {
+    adb shell dumpsys window windows 2>/dev/null | grep -o 'mFrame=\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' |
+        sed 's/[^0-9]/ /g' |
+        awk '{w=$3-$1; h=$4-$2; if (w>200 && w<1200 && h>40 && h<300) {print $1, $2, w, h; exit}}'
+}
+
 resumed() {
     adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1
 }
@@ -161,6 +169,16 @@ dump_log() {
 
 check_bar_tap() {
     want=$1
+    FRAME=$(pill_frame)
+    if [ -z "$FRAME" ]; then
+        echo "GATE FAIL: the bar is not in the window list, so there is nothing to tap"
+        dump_log "fail-$want"
+        exit 1
+    fi
+    set -- $FRAME
+    TOGGLE_X=$(( $1 + $3 * 3 / 4 ))
+    TOGGLE_Y=$(( $2 + $4 / 2 ))
+    echo "GATE: bar frame $FRAME - tapping the toggle at $TOGGLE_X,$TOGGLE_Y"
     adb logcat -c
     adb shell input tap "$TOGGLE_X" "$TOGGLE_Y"
     sleep 6
