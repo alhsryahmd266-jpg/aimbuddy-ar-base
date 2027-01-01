@@ -48,13 +48,25 @@ class BarTapSourceTest {
     }
 
     @Test
-    fun aTapOnTheBarRoutesToTheToggleOrTheSettingsAndNothingElse() {
+    fun aTapOnTheBarRoutesToTheToggleTheSettingsOrTheHomeScreenAndNothingElse() {
         val controller = source("OverlayController.kt")
         val touch = bodyOf(controller, "private fun onIconTouch(")
         assertTrue("the tap must ask the bar which zone it landed in", touch.contains("isSettingsTap") || touch.contains("actionAt"))
         assertTrue("the settings zone opens the in-game menu", touch.contains("toggleMenu()"))
-        assertTrue("the rest of the bar toggles the assist", touch.contains("performClick()"))
+        assertTrue("the middle of the bar toggles the assist", touch.contains("performClick()"))
+        assertTrue("the house zone goes down to the phone", touch.contains("BarTap.Home") && touch.contains("homeDrop()"))
         assertFalse("a tap on the bar must never start an activity", touch.contains("startActivity"))
+        assertFalse("a tap on the bar must never build an Intent", touch.contains("Intent("))
+    }
+
+    @Test
+    fun theHouseEndGoesToTheLauncherAndNeverToOurApp() {
+        val drop = source("HomeDrop.kt")
+        assertTrue("the drop must be the launcher's own home action", drop.contains("CATEGORY_HOME"))
+        assertFalse("the drop must not name our own screen", drop.contains("MainActivity"))
+        assertFalse("the drop must not name a component", drop.contains("setComponent") || drop.contains("setClassName"))
+        assertFalse("the drop must not name our package", drop.contains("com.aimbuddy"))
+        assertFalse("the drop must not stop the assist", drop.contains("setAssistEnabled") || drop.contains("stopService"))
     }
 
     @Test

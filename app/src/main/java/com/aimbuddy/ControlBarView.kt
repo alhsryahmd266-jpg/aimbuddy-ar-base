@@ -61,10 +61,13 @@ class ControlBarView(context: Context) : View(context) {
     }
 
     /** What a tap at [x] inside the bar does. */
-    fun actionAt(x: Float): BarTap = barTapFor(x, width, settingsWidthPx())
+    fun actionAt(x: Float): BarTap = barTapFor(x, width, settingsWidthPx(), homeWidthPx())
 
     /** True when a tap at [x] inside the bar lands on the settings side. */
     fun isSettingsTap(x: Float): Boolean = actionAt(x) == BarTap.Settings
+
+    /** True when a tap at [x] inside the bar lands on the house at the right end. */
+    fun isHomeTap(x: Float): Boolean = actionAt(x) == BarTap.Home
 
     private val symbol = Path()
 
@@ -86,18 +89,23 @@ class ControlBarView(context: Context) : View(context) {
         canvas.drawRect(corners, grain)
         // The settings end is its own button: a shade darker than the rest of the bar, so it reads as one.
         canvas.drawRect(0f, 0f, settingsWidthPx().toFloat(), height.toFloat(), shade)
+        // So is the house end at the other side.
+        canvas.drawRect(width - homeWidthPx().toFloat(), 0f, width.toFloat(), height.toFloat(), shade)
         canvas.restore()
         canvas.drawRoundRect(corners, radius, radius, edge)
 
-        // Two halves: settings on the left, start and stop on the right, so the way into the
-        // settings is visible rather than something to discover by holding the bar down.
+        // Three parts: settings on the left, start and stop in the middle, the way down to the phone on the right, so
+        // each one is visible rather than something to discover by holding the bar down.
         val split = settingsWidthPx().toFloat()
+        val homeSplit = width - homeWidthPx().toFloat()
         canvas.drawLine(split, height * 0.16f, split, height * 0.84f, divider)
+        canvas.drawLine(homeSplit, height * 0.16f, homeSplit, height * 0.84f, divider)
         drawGear(canvas, split * 0.5f, height / 2f, minOf(width, height) * 0.24f)
+        drawHouse(canvas, homeSplit + (width - homeSplit) * 0.5f, height / 2f, minOf(width, height) * 0.26f)
 
         // The symbol: a triangle that starts the assist, a square that stops it.
         symbol.reset()
-        val cx = split + (width - split) * 0.5f
+        val cx = split + (homeSplit - split) * 0.5f
         val cy = height / 2f
         val size = minOf(width, height) * 0.34f
         if (running) {
@@ -129,8 +137,21 @@ class ControlBarView(context: Context) : View(context) {
     }
 
     /** A small picture of static, one pixel to a grain, the same kind as the app's icon. */
+    /** A house: a roof over a body, the usual sign for going to the phone's home screen. */
+    private fun drawHouse(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        val roof = Path()
+        roof.moveTo(cx - radius, cy - radius * 0.1f)
+        roof.lineTo(cx, cy - radius * 0.85f)
+        roof.lineTo(cx + radius, cy - radius * 0.1f)
+        canvas.drawPath(roof, gear)
+        canvas.drawRect(cx - radius * 0.62f, cy - radius * 0.1f, cx + radius * 0.62f, cy + radius * 0.8f, gear)
+    }
+
     /** The width of the settings end: a thumb's worth of bar at the left, and no more. */
     private fun settingsWidthPx(): Int = minOf((SETTINGS_WIDTH_DP * resources.displayMetrics.density).toInt(), width / 2)
+
+    /** The width of the house end: the same idea at the right, kept narrow so the toggle keeps the middle. */
+    private fun homeWidthPx(): Int = minOf((HOME_WIDTH_DP * resources.displayMetrics.density).toInt(), width / 3)
 
     private fun makeNoise(): Bitmap {
         val levels = staticLevels(Random(System.nanoTime()), GRAINS * GRAINS)
@@ -150,5 +171,9 @@ class ControlBarView(context: Context) : View(context) {
          * settings end most of the bar on a wide one, so a tap meant for start/stop opened the menu instead.
          */
         const val SETTINGS_WIDTH_DP = 34f
+
+        /** How much of the bar's right end goes down to the phone. Narrower than the gear, so start and stop keep the
+         * middle of a 108 dp bar (44 dp between the two ends). */
+        const val HOME_WIDTH_DP = 30f
     }
 }

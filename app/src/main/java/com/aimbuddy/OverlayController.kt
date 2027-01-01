@@ -495,16 +495,12 @@ class OverlayController(
             }
             MotionEvent.ACTION_UP -> {
                 if (!moved) {
-                    val settingsTap = view is ControlBarView && view.isSettingsTap(event.x)
-                    Log.i(
-                        TAG,
-                        "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " +
-                            (if (settingsTap) "settings end" else "start/stop")
-                    )
-                    if (settingsTap) {
-                        toggleMenu()
-                    } else {
-                        view.performClick()
+                    val zone = if (view is ControlBarView) view.actionAt(event.x) else BarTap.Toggle
+                    Log.i(TAG, "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " + zone)
+                    when (zone) {
+                        BarTap.Settings -> toggleMenu()
+                        BarTap.Home -> homeDrop()
+                        BarTap.Toggle -> view.performClick()
                     }
                 } else {
                     Log.i(TAG, "Pill drag ended at " + params.x + "," + params.y)
@@ -513,6 +509,15 @@ class OverlayController(
             MotionEvent.ACTION_CANCEL -> Unit
         }
         return true
+    }
+
+    /**
+     * The house end of the bar: down to the phone's home screen, with the assist and the bar left exactly as they are.
+     * Nothing of AimBuddy is opened, and nothing is stopped.
+     */
+    private fun homeDrop() {
+        val asked = HomeDrop.go(context)
+        Log.i(TAG, "Pill home tap: " + (if (asked) "launcher asked, assist untouched" else "no home screen answered"))
     }
 
     private fun update(view: View?, params: WindowManager.LayoutParams) {
