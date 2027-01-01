@@ -30,7 +30,7 @@ jobs:
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;36.0.0" "cmake;3.22.1" "platform-tools"
+          sdkmanager "platforms;android-35" "build-tools;36.0.0" "cmake;3.22.1"
           sdkmanager --channel=3 "ndk;29.0.13113456 rc1" || sdkmanager "ndk;28.2.13676358"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           adb version
@@ -43,7 +43,19 @@ jobs:
           ls -l /dev/kvm
 
       - name: Test the bar's tap routing
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace --tests 'com.aimbuddy.BarTapTest' --tests 'com.aimbuddy.BarTapSourceTest'
+        run: |
+          df -h /
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace --tests 'com.aimbuddy.BarTapTest' --tests 'com.aimbuddy.BarTapSourceTest' 2>&1 | tee gate/unit-tests.log
+
+      - name: Keep the unit test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests
+          path: |
+            gate/unit-tests.log
+            app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: warn
 
       - name: Build G
         run: |
@@ -81,7 +93,9 @@ jobs:
 
       - name: Keep the log
         if: always()
-        run: adb logcat -d > gate/logcat.txt || true
+        continue-on-error: true
+        timeout-minutes: 2
+        run: timeout 60 adb logcat -d > gate/logcat.txt || true
 
       - name: Keep the APK
         uses: actions/upload-artifact@v4
