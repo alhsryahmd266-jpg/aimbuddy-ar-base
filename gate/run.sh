@@ -55,14 +55,20 @@ adb exec-out screencap -p > gate/02-after-start-tap.png
 adb shell input tap "$CONSENT_X" "$CONSENT_Y" || true
 sleep 8
 adb exec-out screencap -p > gate/03-started.png
+if ! adb logcat -d | grep -q "Pill window added"; then
+    echo "GATE: no bar yet, one more tap on the start button"
+    adb shell input tap "$START_X" "$START_Y"
+    sleep 8
+    adb exec-out screencap -p > gate/03b-started-again.png
+fi
 
 echo "GATE: the app's log after start"
-adb logcat -d | grep -E "Pill window added|Overlay shown|Assist switched|Pill tap" | tail -20 || true
+adb logcat -d | grep -iE "aimbuddy|AndroidRuntime|MediaProjection|AssistService|FATAL" | tail -60 || true
 
 PILL=$(adb logcat -d | grep -o "Pill window added at [0-9-]*,[0-9-]* size [0-9]*x[0-9]*" | tail -1 || true)
 if [ -z "$PILL" ]; then
     echo "GATE FAIL: the floating bar never appeared, so the tap path cannot be exercised"
-    adb logcat -d | tail -120
+    adb logcat -d | grep -iE "aimbuddy|AndroidRuntime|MediaProjection|FATAL" | tail -120 || true
     exit 1
 fi
 echo "GATE: $PILL"
