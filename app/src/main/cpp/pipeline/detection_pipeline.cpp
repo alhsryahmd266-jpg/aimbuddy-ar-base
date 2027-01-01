@@ -29,6 +29,10 @@ constexpr int64_t kCameraLookIntervalNs = 30'000'000;
 /// How often debug builds print the statistics to the log.
 constexpr int64_t kStatsLogIntervalNs = 5'000'000'000;
 
+/// The confidence the teammate model's boxes are read at. The veto was measured at this one (227 teammate errors down
+/// to 37 on 534 of his frames), so it does not follow the player's confidence slider.
+constexpr float kVetoModelConfidence = 0.50f;
+
 /// How often the backend choice is written to the log again. Once at startup was not enough: a player's log starts
 /// long after the app did, and the phone that was stuck on the CPU showed nothing about why.
 constexpr int64_t kBackendLogIntervalNs = 30'000'000'000;
@@ -128,6 +132,9 @@ bool DetectionPipeline::loadVetoModel(const ModelFiles& files, const ModelProfil
         LOGE("The second model (the one that knows a teammate) could not be loaded");
         return false;
     }
+    // The veto was measured with this model's teammate boxes at 0.50 confidence, so it is fixed there and not tied to
+    // the player's own confidence slider: a veto that moves with the slider is not the rule that was measured.
+    detector->setMinScore(kVetoModelConfidence);
     vetoProfile_ = detector->profile();
     vetoDetector_ = std::move(detector);
     LOGI("Teammate model loaded: %s, input %d, %d classes", files.modelPath.c_str(), vetoDetector_->inputSize(),
