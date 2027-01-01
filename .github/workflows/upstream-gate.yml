@@ -27,7 +27,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build upstream as it comes
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: chmod +x gradlew && ./gradlew :app:assembleRelease --no-daemon --stacktrace
       - name: Show the APK identity
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
