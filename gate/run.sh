@@ -198,6 +198,18 @@ check_bar_tap() {
     fi
 }
 
+# The player taps the bar from the game, not from the app: put the phone on the home screen first, so the check below
+# really means "the app did not come to the front".
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+BEFORE=$(resumed)
+echo "GATE: in front before the tap: $BEFORE"
+if echo "$BEFORE" | grep -q "$PKG"; then
+    echo "GATE FAIL: the app is still in front, so a tap on the bar cannot prove anything"
+    dump_log "fail-in-front"
+    exit 1
+fi
+
 echo "GATE: tap the bar to stop"
 check_bar_tap off
 echo "GATE: tap the bar to start again"
