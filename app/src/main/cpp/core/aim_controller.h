@@ -49,7 +49,10 @@ struct AimSettings {
     float maxFingerSpeedPxS = 3200.0f;  ///< Ceiling on finger speed at full strength.
     float deadzoneMinPx = 2.0f;         ///< No movement when this close to the aim point...
     float deadzoneBoxFraction = 0.04f;  ///< ...or this fraction of the target's height, whichever is larger.
-    float lockLossSeconds = 0.15f;      ///< How long a lost target is waited for before letting go.
+    float lockLossSeconds = 0.45f;      ///< How long a lost target is waited for before letting go. The tracker
+                                        ///< drops a missed target after 3.5 detection gaps and recalls it within a
+                                        ///< second, so waiting under that window only makes the aim jump to a
+                                        ///< rival and back when the target is briefly missed.
     float switchRatio = 0.7f;           ///< A rival must be this much closer to take over the lock...
     float switchHoldSeconds = 0.15f;    ///< ...for this long. (Set both together with setSwitching.)
 };
