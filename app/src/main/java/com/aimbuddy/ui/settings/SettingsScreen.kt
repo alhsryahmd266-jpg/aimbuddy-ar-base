@@ -274,7 +274,7 @@ private fun DetectionGroup(settings: SettingsView, actions: SettingsActions) {
             SliderRow(
                 title = stringResource(R.string.s_zone),
                 value = zone,
-                range = 100f..650f,
+                range = 40f..650f,
                 valueText = "${zone.roundToInt()} px",
                 onValueChange = { actions.set("detectionZoneRadius", it.roundToInt().toString()) },
             )
@@ -323,7 +323,7 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             SliderRow(
                 title = stringResource(R.string.s_reach),
                 value = reach,
-                range = 50f..650f,
+                range = 40f..650f,
                 valueText = "${reach.roundToInt()} px",
                 onValueChange = { actions.set("aimFovRadius", it.roundToInt().toString()) },
             )

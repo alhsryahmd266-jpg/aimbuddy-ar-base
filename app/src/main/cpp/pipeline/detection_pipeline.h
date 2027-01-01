@@ -3,6 +3,7 @@
 
 #include <array>
 #include <atomic>
+#include <condition_variable>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -48,6 +49,12 @@ public:
         float detectionsPerSecond = 0.0f;
         uint64_t replacedFrames = 0;        ///< Frames skipped because a newer one arrived first.
         const char* backend = "";
+        float copyMs = 0.0f;                ///< Capture: locking the frame and copying the region out.
+        float queueMs = 0.0f;               ///< From that copy finishing to the detector starting on it.
+        float vetoMs = 0.0f;                ///< What the teammate model costs a frame (it runs alongside the main one).
+        float trackMs = 0.0f;               ///< Tracking and the post-model filters.
+        float drawAgeMs = 0.0f;             ///< From the frame being on screen to the box being drawn, as the overlay last saw it.
+        float sinceResultMs = 0.0f;         ///< Time since the newest result arrived.
     };
 
     DetectionPipeline();
@@ -149,6 +156,9 @@ public:
     /// Whether to leave out the player's own character when the model has no class for it (see removeOwnCharacter()). Thread safe.
     void setIgnoreOwnCharacter(bool ignore) { ignoreOwnCharacter_.store(ignore, std::memory_order_relaxed); }
 
+    /// Called by the overlay with the age (from the frame being on screen) of what it just drew. Thread safe.
+    void noteDrawAgeMs(float ms) { drawAgeMs_.store(ms, std::memory_order_relaxed); }
+
     /// The most detections a second to run, for when the phone is getting hot. Zero or less lifts the limit. Thread safe.
     /// The camera is looked at no more often than that either.
     void setMaxRate(float perSecond) {
@@ -193,6 +203,9 @@ private:
     void dumpFrameIfAsked(const RoiFrame& frame);
 #endif
     void recordStats(const DetectionBatch& batch, int64_t finishedNs);
+    void startVeto(const RoiFrame& frame);
+    bool finishVeto();
+    void vetoLoop();
 
     RoiCapture capture_;
     FrameThinner thinner_;
@@ -202,6 +215,18 @@ private:
     DetectionBatch vetoBatch_;            ///< Its last answer, reused so a frame does not allocate.
     std::atomic<uint64_t> vetoedBoxes_{0};  ///< Boxes it has taken away as teammates since the pipeline started.
     std::atomic<float> vetoMs_{0.0f};     ///< What that model costs a frame, so the delay it adds is not a mystery.
+    // The teammate model runs on its own thread alongside the main model, so its time overlaps the main model's.
+    std::thread vetoWorker_;
+    std::mutex vetoMutex_;
+    std::condition_variable vetoCv_;
+    bool vetoStop_ = false;
+    bool vetoPending_ = false;            ///< Handed to the worker, not yet picked up.
+    bool vetoRunning_ = false;            ///< The worker is running the teammate model now.
+    bool vetoResult_ = false;
+    const RoiFrame* vetoFrame_ = nullptr;
+    std::atomic<float> queueMs_{0.0f};
+    std::atomic<float> trackMs_{0.0f};
+    std::atomic<float> drawAgeMs_{0.0f};
     ModelProfile profile_;                ///< What the detections mean; the model's, or one body class for a colour. Fixed while running.
     ColourBlobFinder colourFinder_;       ///< Pipeline thread only.
     std::atomic<bool> colourMode_{false};

@@ -80,7 +80,6 @@ struct Settings {
     float anchorY = 0.45f;                ///< ...and height.
     float anchorRadius = 250.0f;          ///< The finger never travels further than this from its resting place.
     bool showAnchor = true;               ///< Draw that resting area on screen.
-    bool landscapePark = false;           ///< In landscape, rest the assist finger at the bottom and draw the vision box there.
     float anchorOpacity = 0.3f;
 
     // --- Fire finger (experimental) ---

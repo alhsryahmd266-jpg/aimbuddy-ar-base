@@ -62,6 +62,7 @@ bool RoiCapture::ingest(AHardwareBuffer* buffer, int64_t imageTimestampNs) {
         return false;
     }
 
+    const auto copyStart = std::chrono::steady_clock::now();
     ARect lockRect;
     lockRect.left = roi.x;
     lockRect.top = roi.y;
@@ -85,6 +86,8 @@ bool RoiCapture::ingest(AHardwareBuffer* buffer, int64_t imageTimestampNs) {
         std::memcpy(target + row * sideBytes, source + row * strideBytes, sideBytes);
     }
     AHardwareBuffer_unlock(buffer, nullptr);
+    const float copyMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - copyStart).count();
+    copyMs_.store(copyMs, std::memory_order_relaxed);
 
     const int64_t now = steadyNowNs();
     const bool timestampUsable = imageTimestampNs > 0 && imageTimestampNs <= now &&
@@ -92,6 +95,7 @@ bool RoiCapture::ingest(AHardwareBuffer* buffer, int64_t imageTimestampNs) {
     frame.roi = roi;
     frame.geometry = geometry;
     frame.captureTimeNs = timestampUsable ? imageTimestampNs : now;
+    frame.publishedNs = now;
     mailbox_.publish();
     // The detector starts on the frame now, and what the observer does with it (the camera look, which can take
     // several milliseconds) runs alongside, not in front. The slot is not written again before this thread asks for

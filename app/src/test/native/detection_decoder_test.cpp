@@ -323,6 +323,52 @@ TEST(roi_is_centred_and_clamped) {
     CHECK(computeRoi(geometry, 600.0f, 640).side == 720);
 }
 
+TEST(roi_is_centred_on_the_real_screen_in_landscape_and_portrait) {
+    // His phone in landscape: a 2400x1080 screen captured at 1600x720. The square the detector reads and the outline
+    // the overlay draws must both sit on the middle of the screen, whatever size the player picks.
+    CaptureGeometry landscape;
+    landscape.screenWidth = 2400;
+    landscape.screenHeight = 1080;
+    landscape.captureWidth = 1600;
+    landscape.captureHeight = 720;
+    for (int model : {320, 640}) {
+        for (float radius : {40.0f, 120.0f, 320.0f, 650.0f}) {
+            const RoiRect roi = computeRoi(landscape, radius, model);
+            CHECK(roi.side > 0);
+            CHECK(roi.x >= 0 && roi.y >= 0);
+            CHECK(roi.x + roi.side <= landscape.captureWidth);
+            CHECK(roi.y + roi.side <= landscape.captureHeight);
+            // Centred in the capture image, to the pixel.
+            CHECK(std::abs(roi.x + roi.side / 2 - landscape.captureWidth / 2) <= 1);
+            CHECK(std::abs(roi.y + roi.side / 2 - landscape.captureHeight / 2) <= 1);
+            // And the outline drawn on the screen (the region converted back to screen pixels, as the overlay does)
+            // is centred on the screen's middle, not parked at an edge.
+            const float scale = landscape.screenPerCapture();
+            const float left = static_cast<float>(roi.x) * scale;
+            const float top = static_cast<float>(roi.y) * scale;
+            const float right = static_cast<float>(roi.x + roi.side) * scale;
+            const float bottom = static_cast<float>(roi.y + roi.side) * scale;
+            CHECK_NEAR((left + right) * 0.5f, 1200.0, 1.5);
+            CHECK_NEAR((top + bottom) * 0.5f, 540.0, 1.5);
+            if (radius == 120.0f) {
+                CHECK_NEAR(right - left, 2.0f * radius, 2.0);   // the default is exactly the size asked for
+            }
+        }
+    }
+    // The same screen held upright: still centred on the middle of the display.
+    CaptureGeometry portrait;
+    portrait.screenWidth = 1080;
+    portrait.screenHeight = 2400;
+    portrait.captureWidth = 720;
+    portrait.captureHeight = 1600;
+    const RoiRect upright = computeRoi(portrait, 120.0f, 640);
+    const float uprightScale = portrait.screenPerCapture();
+    CHECK_NEAR((upright.x + upright.side * 0.5f) * uprightScale, 540.0, 1.5);
+    CHECK_NEAR((upright.y + upright.side * 0.5f) * uprightScale, 1200.0, 1.5);
+    // The default (120 px radius) is a small square: a tenth of the screen width, well inside the display.
+    CHECK_NEAR((upright.side) * uprightScale, 240.0, 1.5);
+}
+
 TEST(roi_is_empty_while_the_capture_has_another_shape_than_the_screen) {
     // The display turned from portrait to landscape: frames of the new landscape size came while the screen was
     // still known as portrait, and each of their boxes was scaled by 0.675 where it should have been 1.5.

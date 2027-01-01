@@ -13,9 +13,6 @@
 
 namespace aimbuddy {
 
-/// Gap between a parked zone and the bottom edge of the display, in pixels.
-constexpr float kParkedEdgePx = 12.0f;
-
 /// The layout of the settings file this build writes and expects.
 constexpr int kSettingsVersion = 2;
 
@@ -81,7 +78,6 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("anchorY", s.anchorY);
     visit("anchorRadius", s.anchorRadius);
     visit("showAnchor", s.showAnchor);
-    visit("landscapePark", s.landscapePark);
     visit("anchorOpacity", s.anchorOpacity);
     visit("fireEnabled", s.fireEnabled);
     visit("fireMode", s.fireMode);
@@ -255,14 +251,6 @@ Settings Settings::resetKeepingLanguage() const {
 
 TouchArea Settings::touchAreaOn(float displayWidth, float displayHeight) const {
     TouchArea area;
-    if (landscapePark && displayWidth > displayHeight && displayWidth > 0.0f && displayHeight > 0.0f) {
-        // Parked for landscape: the finger rests at the bottom centre, where a thumb reaches in landscape,
-        // instead of at the place it was set in portrait.
-        area.radiusPx = std::min(anchorRadius, displayHeight * 0.25f);
-        area.centerX = displayWidth * 0.5f;
-        area.centerY = displayHeight - area.radiusPx - kParkedEdgePx;
-        return area;
-    }
     area.centerX = anchorX * displayWidth;
     area.centerY = anchorY * displayHeight;
     area.radiusPx = anchorRadius;

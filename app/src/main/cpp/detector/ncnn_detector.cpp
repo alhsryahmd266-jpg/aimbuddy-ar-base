@@ -123,6 +123,10 @@ bool NcnnDetector::load(const ModelFiles& files, const ModelProfile& profile) {
     paramPath_ = files.modelPath;
     binPath_ = files.weightsPath;
 
+    // Bind this thread to the fast cores before the network is probed: the CPU workers are started by the first
+    // parallel run (the probe below) and keep the cores they were started on, so pinning only later, in
+    // chooseBackend, left them free to sit on the little cores.
+    pinToFastCores();
     applyCommonOptions(cpuNet_.opt);
     cpuNet_.opt.use_vulkan_compute = false;
     cpuNet_.opt.num_threads = fastCoreThreadCount();

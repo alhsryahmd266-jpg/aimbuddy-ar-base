@@ -60,22 +60,22 @@ jobs:
       - name: Build G
         run: |
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
-            -Paimbuddy.applicationId=com.aimbuddy.g17 \
-            -Paimbuddy.appLabel=G17 \
-            -Paimbuddy.versionName=G-1.7 \
-            -Paimbuddy.versionCode=8
+            -Paimbuddy.applicationId=com.aimbuddy.g18 \
+            -Paimbuddy.appLabel=G18 \
+            -Paimbuddy.versionName=G-1.8 \
+            -Paimbuddy.versionCode=9
 
       - name: Check the label and the package in the built APK
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -E "^package:|^application-label:" | head -3
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'G17'" || { echo "label is not G17"; exit 1; }
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g17'" || { echo "package is not com.aimbuddy.g17"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'G18'" || { echo "label is not G18"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g18'" || { echo "package is not com.aimbuddy.g18"; exit 1; }
           # It must be impossible for this APK to replace the aim app he already has: a different package is a different app.
           if "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g'"; then
             echo "this APK carries the old package name and could replace the installed app"; exit 1
           fi
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='G-1.7'" || { echo "versionName is not G-1.7"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='G-1.8'" || { echo "versionName is not G-1.8"; exit 1; }
 
       - name: Try it on Android 12
         uses: reactivecircus/android-emulator-runner@v2
@@ -87,6 +87,65 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: sh gate/run.sh
+
+      - name: Check the vision square and aim circle are centred and small in landscape
+        if: always()
+        run: |
+          if [ ! -f gate/05-overlay.png ]; then echo "GATE FAIL: no overlay picture to check"; exit 1; fi
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open("gate/05-overlay.png").convert("RGB")
+          W, H = im.size
+          px = im.load()
+
+          def blue(p):
+              r, g, b = p
+              return b > 140 and b - r > 70 and 60 < g < 210
+
+          def red(p):
+              r, g, b = p
+              return r > 120 and g < 90 and b < 90
+
+          col = [0] * W
+          row = [0] * H
+          for y in range(H):
+              for x in range(W):
+                  if blue(px[x, y]):
+                      col[x] += 1
+                      row[y] += 1
+          cols = [x for x in range(W) if col[x] > 200]
+          rows = [y for y in range(H) if row[y] > 200]
+          if not cols or not rows:
+              raise SystemExit("GATE FAIL: the vision square outline was not found in the overlay picture")
+          cx = (cols[0] + cols[-1]) / 2.0
+          cy = (rows[0] + rows[-1]) / 2.0
+          side = cols[-1] - cols[0]
+          print(f"GATE: vision square centre {cx:.1f},{cy:.1f} on {W}x{H}; side {side} px ({side / W:.3f} of width)")
+          if abs(cx - W / 2.0) > W * 0.02 or abs(cy - H / 2.0) > H * 0.02:
+              raise SystemExit("GATE FAIL: the vision square is not centred on the screen in landscape")
+          if side > W * 0.2:
+              raise SystemExit("GATE FAIL: the default vision square is too large")
+
+          xs = []
+          ys = []
+          for y in range(max(0, int(cy) - 300), min(H, int(cy) + 300)):
+              for x in range(max(0, int(cx) - 300), min(W, int(cx) + 300)):
+                  if red(px[x, y]):
+                      xs.append(x)
+                      ys.append(y)
+          if not xs:
+              raise SystemExit("GATE FAIL: the aim circle was not found near the centre")
+          rcx = (min(xs) + max(xs)) / 2.0
+          rcy = (min(ys) + max(ys)) / 2.0
+          diameter = max(xs) - min(xs)
+          print(f"GATE: aim circle centre {rcx:.1f},{rcy:.1f}; diameter {diameter} px")
+          if abs(rcx - W / 2.0) > W * 0.02 or abs(rcy - H / 2.0) > H * 0.02:
+              raise SystemExit("GATE FAIL: the aim circle is not centred on the screen in landscape")
+          if diameter > W * 0.2:
+              raise SystemExit("GATE FAIL: the default aim circle is too large")
+          print("GATE: vision square and aim circle are centred and small in landscape")
+          PY
 
       - name: Keep the screenshots
         if: always()

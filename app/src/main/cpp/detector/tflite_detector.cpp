@@ -128,6 +128,8 @@ TfLiteDelegate* createXnnpackDelegate(const LiteRtApi& api) {
 
 bool TfliteDetector::load(const ModelFiles& files, const ModelProfile& profile) {
     unload();
+    // XNNPACK's workers are started when the delegate is made below and keep the cores they started on.
+    pinToFastCores();
     api_ = liteRt();
     if (api_ == nullptr) {
         LOGE("LiteRT could not be opened, so a .tflite model cannot be used");
