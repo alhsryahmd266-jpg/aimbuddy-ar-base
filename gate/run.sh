@@ -74,6 +74,10 @@ while [ $attempt -lt 3 ]; do
     while [ $i -lt 12 ]; do
         if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
             echo "GATE: the screen-capture consent is up"
+            adb exec-out screencap -p > "gate/consent-$attempt.png"
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb shell ls -l /sdcard/ui.xml || true
+            adb shell head -c 1200 /sdcard/ui.xml || true
             CO=$(press_consent || true)
             if [ -n "$CO" ]; then
                 set -- $CO
@@ -93,6 +97,11 @@ while [ $attempt -lt 3 ]; do
     adb exec-out screencap -p > "gate/03-started-$attempt.png"
     if adb logcat -d | grep -q "Pill window added"; then break; fi
 done
+
+if adb logcat -d | grep -q "Pill window added"; then
+    adb exec-out screencap -p > gate/05-overlay.png
+    echo "GATE: the bar is up, the overlay picture is gate/05-overlay.png"
+fi
 
 echo "GATE: the app's log after start"
 adb logcat -d | grep -iE "aimbuddy|AndroidRuntime|MediaProjection|AssistService|FATAL" | tail -60 || true
