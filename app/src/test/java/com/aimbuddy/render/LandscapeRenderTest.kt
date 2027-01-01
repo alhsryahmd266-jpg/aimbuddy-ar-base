@@ -59,7 +59,7 @@ class LandscapeRenderTest {
     @Test
     fun homeScreenLandscape() {
         compose.setContent {
-            AimBuddyTheme(ThemeMode.DARK, Accent.BLUE) {
+            AimBuddyTheme(ThemeMode.DARK, Accent.GOLD) {
                 HomeScreen(
                     snapshot = AssistState.Snapshot(phase = AssistState.Phase.IDLE),
                     modelName = "rneg",
@@ -85,7 +85,7 @@ class LandscapeRenderTest {
     @Test
     fun homeScreenLandscapeRunning() {
         compose.setContent {
-            AimBuddyTheme(ThemeMode.DARK, Accent.BLUE) {
+            AimBuddyTheme(ThemeMode.DARK, Accent.GOLD) {
                 HomeScreen(
                     snapshot = AssistState.Snapshot(phase = AssistState.Phase.RUNNING),
                     modelName = "rneg",
