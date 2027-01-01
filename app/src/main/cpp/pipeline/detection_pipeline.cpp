@@ -499,10 +499,10 @@ void DetectionPipeline::recordStats(const DetectionBatch& batch, int64_t finishe
 
     if (finishedNs - lastLogNs_ >= kStatsLogIntervalNs) {
         const Stats snapshot = stats();
-        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, frame age %.1f ms, %llu frames replaced, %llu teammate "
-             "boxes taken, %s",
-             snapshot.detectionsPerSecond, snapshot.inferenceMs, snapshot.frameAgeMs,
-             static_cast<unsigned long long>(snapshot.replacedFrames),
+        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, teammate model %.1f ms, frame age %.1f ms, %llu frames "
+             "replaced, %llu teammate boxes taken, %s",
+             snapshot.detectionsPerSecond, snapshot.inferenceMs, vetoMs_.load(std::memory_order_relaxed),
+             snapshot.frameAgeMs, static_cast<unsigned long long>(snapshot.replacedFrames),
              static_cast<unsigned long long>(vetoedBoxes_.load(std::memory_order_relaxed)), snapshot.backend);
         if (detector_ != nullptr && finishedNs - lastBackendLogNs_ >= kBackendLogIntervalNs) {
             lastBackendLogNs_ = finishedNs;
@@ -607,7 +607,10 @@ void DetectionPipeline::run() {
         // enemies (227 of 557 teammate boxes on his frames), this one does not.
         if (detected && !byColour && vetoDetector_ != nullptr) {
             vetoBatch_.count = 0;
+            const int64_t vetoStartNs = steadyNowNs();
             if (vetoDetector_->detect(*frame, vetoBatch_)) {
+                const float vetoMs = static_cast<float>(steadyNowNs() - vetoStartNs) * 1e-6f;
+                vetoMs_.store(smooth(vetoMs_.load(std::memory_order_relaxed), vetoMs), std::memory_order_relaxed);
                 const int before = batch.count;
                 batch.count = vetoTeammates(batch.detections, batch.count, vetoBatch_.detections, vetoBatch_.count,
                                             profile_, vetoProfile_);

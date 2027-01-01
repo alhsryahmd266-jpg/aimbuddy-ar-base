@@ -201,6 +201,7 @@ private:
     ModelProfile vetoProfile_;            ///< What each class of that model means.
     DetectionBatch vetoBatch_;            ///< Its last answer, reused so a frame does not allocate.
     std::atomic<uint64_t> vetoedBoxes_{0};  ///< Boxes it has taken away as teammates since the pipeline started.
+    std::atomic<float> vetoMs_{0.0f};     ///< What that model costs a frame, so the delay it adds is not a mystery.
     ModelProfile profile_;                ///< What the detections mean; the model's, or one body class for a colour. Fixed while running.
     ColourBlobFinder colourFinder_;       ///< Pipeline thread only.
     std::atomic<bool> colourMode_{false};
