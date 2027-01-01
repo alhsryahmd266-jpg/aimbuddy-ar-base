@@ -23,6 +23,12 @@ adb shell wm density 480
 adb install -r -g "$APK"
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell appops set $PKG PROJECT_MEDIA allow
+# Keep the phone awake and unlocked: a sleeping display is why a system dialog can be in the stack with no window.
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell settings put system screen_off_timeout 1800000
+adb shell dumpsys power | grep -E "mWakefulness=|Display Power" | head -3 || true
 adb logcat -c
 
 resumed() {
