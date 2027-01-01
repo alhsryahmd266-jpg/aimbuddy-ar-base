@@ -13,6 +13,7 @@
 #include "../core/fire_control.h"
 #include "../core/look_watch.h"
 #include "../core/model_profile.h"
+#include "../core/recoil_control.h"
 #include "../core/tracker.h"
 #include "../touch/touch_link.h"
 
@@ -28,6 +29,7 @@ struct AimLoopConfig {
     CameraResponse learned;
     float learnedConfidence = 0.0f;
     FireSettings fire;             ///< The fire finger: whether it is on, how it presses, and where the button is.
+    bool recoil = false;           ///< Take the weapon's measured climb off the aim.
 };
 
 /**
@@ -132,6 +134,7 @@ private:
 
     AimController controller_;
     FireControl fire_;
+    RecoilControl recoil_;
     LookWatch lookWatch_;        ///< Tells from the helper's reports whether the player is steering the camera.
     AimLoopConfig config_;
     std::thread thread_;

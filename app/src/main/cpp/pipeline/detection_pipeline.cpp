@@ -219,6 +219,16 @@ void DetectionPipeline::measureCameraMotion(const RoiFrame& frame) {
         // The measurement is in capture pixels; everything else works in screen pixels.
         const float scale = frame.geometry.screenPerCapture();
         cameraMotion_->addMeasurement(lastFrameNs_, frame.captureTimeNs, shift.dx * scale, shift.dy * scale, shift.quality);
+        if (recoil_ != nullptr) {
+            // What is left of the slide once the app's own finger is accounted for. When the finger explains the slide
+            // (fingerAnswered says so), it is the player's own aim moving, not the weapon climbing, and nothing is fed.
+            float fingerPx = 0.0f;
+            float slidePx = 0.0f;
+            const CameraMotion::Answer answer =
+                cameraMotion_->fingerAnswered(lastFrameNs_, frame.captureTimeNs, &fingerPx, &slidePx);
+            const float residual = answer == CameraMotion::Answer::kAnswered ? 0.0f : shift.dy * scale;
+            recoil_->addSlide(lastFrameNs_, frame.captureTimeNs, residual, shift.quality);
+        }
 #ifdef AIMBUDDY_DEBUG_HOOKS
         if (tracingMotion_.load(std::memory_order_acquire)) {
             std::lock_guard<std::mutex> lock(motionTraceMutex_);

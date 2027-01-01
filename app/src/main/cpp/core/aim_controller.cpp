@@ -31,6 +31,9 @@ constexpr float kMaxStrength = 5.0f;
 
 /// The shortest time constant allowed however high the strength goes: below a few frames the approach
 /// overshoots the target instead of closing on it.
+/// The hardest the correction pull goes: five times the app's own pull, the top of the six steps.
+constexpr float kMaxCorrection = 5.0f;
+
 constexpr float kMinTimeConstantS = 0.004f;
 
 /// Finger speed limit at strength 0, as a fraction of the limit at strength 1.
@@ -711,10 +714,15 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         // pull the app has always had; below 1 the aim barely corrects and the player does the rest,
         // above 1 it pulls harder and keeps correcting. It scales the closing, not the time constant,
         // so it changes how much of the remaining error is taken each cycle and nothing else.
-        const float pull = std::clamp(settings_.correction, 0.0f, 2.0f);
+        const float pull = std::clamp(settings_.correction, 0.0f, kMaxCorrection);
         const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness) * pull;
         step.x += pursuit.errorX * shrink / gainX * closing;
         step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
+    }
+
+    // The weapon's climb, taken off the aim: the scene has to go back down by what it climbed this step.
+    if (player.recoilPx != 0.0f) {
+        step.y += player.recoilPx / gainY * yDirection;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.

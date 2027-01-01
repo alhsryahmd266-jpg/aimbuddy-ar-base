@@ -59,7 +59,12 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("ignoreOwnCharacter", s.ignoreOwnCharacter);
     visit("aimZone", s.aimZone);
     visit("aimStrength", s.aimStrength);
-    visit("aimCorrection", s.aimCorrection);
+    // The correction is five steps now. A file from an older build holds a multiplier instead (0 to 2, 1 being the
+    // app's own pull); it is read and turned into the nearest step, so a player keeps the strength they had.
+    float legacyCorrection = correctionForLevel(s.aimCorrectionLevel);
+    visit("aimCorrection", legacyCorrection);
+    visit("aimCorrectionLevel", s.aimCorrectionLevel);
+    visit("recoilControl", s.recoilControl);
     visit("aimFovRadius", s.aimFovRadius);
     visit("aimPriority", s.aimPriority);
     visit("aimAfterLanding", s.aimAfterLanding);
@@ -216,7 +221,7 @@ void Settings::clamp() {
     colourMinHeight = clampTo(colourMinHeight, 10.0f, 300.0f);
     aimZone = std::clamp(aimZone, 0, 2);
     aimStrength = clampTo(aimStrength, 0.0f, 5.0f);
-    aimCorrection = clampTo(aimCorrection, 0.0f, 2.0f);
+    aimCorrectionLevel = std::clamp(aimCorrectionLevel, 0, 5);
     aimFovRadius = clampTo(aimFovRadius, 40.0f, 650.0f);
     aimPriority = std::clamp(aimPriority, 0, 2);
     aimAfterLanding = std::clamp(aimAfterLanding, 0, 1);

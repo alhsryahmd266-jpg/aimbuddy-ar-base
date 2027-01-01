@@ -13,6 +13,7 @@
 
 #include "../capture/roi_capture.h"
 #include "../core/camera_motion.h"
+#include "../core/recoil_control.h"
 #include "../core/colour_blobs.h"
 #include "../core/detection_batch.h"
 #include "../core/frame_thinner.h"
@@ -129,6 +130,9 @@ public:
     /// Sets where the camera's movement between frames is recorded. Must be called while stopped.
     void setCameraMotion(CameraMotion* motion) { cameraMotion_ = motion; }
 
+    /// The weapon's climb is measured here: it needs the slide between frames and what the app's own finger explains.
+    void setRecoilControl(RecoilControl* recoil) { recoil_ = recoil; }
+
     /// The player's "minimum confidence" setting; retunes the detector and the tracker. Thread safe.
     void setConfidenceThreshold(float threshold) { confidence_.store(threshold, std::memory_order_relaxed); }
 
@@ -198,6 +202,7 @@ private:
     Tracker tracker_;
     BatchObserver observer_;
     CameraMotion* cameraMotion_ = nullptr;
+    RecoilControl* recoil_ = nullptr;
     std::mutex motionMutex_;              ///< Guards everything about reading the picture's slide: it runs on the capture thread, the log line on the pipeline's.
     GlobalMotionEstimator sceneMotion_;   ///< Reads how the picture slid between frames.
     int64_t lastFrameNs_ = 0;             ///< The last frame it was read on.

@@ -52,7 +52,18 @@ struct Settings {
     bool assistEnabled = false;
     int aimZone = 0;                      ///< Part of a target to steer towards: 0 head, 1 chest, 2 centre.
     float aimStrength = 1.0f;             ///< 0 to 5: how quickly the aim closes on a target. 1 is the original maximum, 5 is five times it.
-    float aimCorrection = 1.0f;           ///< 0 to 2: how hard each cycle pulls the aim onto a locked target. 1 is the app's own pull.
+    /**
+     * How hard each cycle pulls the aim onto a locked target, as five steps of strength the player picks:
+     * 0 leaves the aim alone, 1 is the app's own pull (what every earlier build did), 5 is five times that.
+     */
+    int aimCorrectionLevel = 1;
+
+    /**
+     * Takes the weapon's climb off the aim. The climb is measured from the frames - no pattern is assumed - and the
+     * whole of it is cancelled. It works with the fire finger off too, on the slide alone, and corrects less then,
+     * because a slide the player's own hand could have caused must not be fought.
+     */
+    bool recoilControl = false;
     float aimFovRadius = 120.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
     int aimPriority = 0;                  ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     int aimAfterLanding = 0;              ///< Once on a target: 0 keep following it, 1 one correction and then leave it to the player.
@@ -113,6 +124,21 @@ struct Settings {
     /// Where the fire button is on a display of this size, in display pixels, its centre kept on the display.
     TouchArea fireButtonOn(float displayWidth, float displayHeight) const;
 };
+
+/**
+ * The correction multiplier for a level: 0 leaves the aim alone, 1 is the app's own pull, and the
+ * steps above it pull harder, up to five times at 5.
+ */
+inline float correctionForLevel(int level) {
+    switch (level) {
+        case 0: return 0.0f;
+        case 1: return 1.0f;
+        case 2: return 1.75f;
+        case 3: return 2.75f;
+        case 4: return 3.8f;
+        default: return 5.0f;
+    }
+}
 
 }  // namespace aimbuddy
 

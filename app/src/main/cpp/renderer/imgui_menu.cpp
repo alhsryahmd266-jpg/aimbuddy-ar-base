@@ -1229,7 +1229,15 @@ bool drawAimTab(Settings& s) {
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 5.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimCorrection), &s.aimCorrection, 0.0f, 2.0f, "%.2f");
+    // The corrections: six steps, 0 off, 1 exactly what the app has always done, 5 five times that.
+    const char* corrections[] = {T(Key::Correction0), T(Key::Correction1), T(Key::Correction2),
+                                 T(Key::Correction3), T(Key::Correction4), T(Key::Correction5)};
+    changed |= menu::Choice(T(Key::AimCorrection), &s.aimCorrectionLevel, corrections, 6);
+    // The recoil: a switch, and a line that says how it is measuring when the fire finger is off.
+    changed |= ImGui::Checkbox(T(Key::RecoilControl), &s.recoilControl);
+    if (s.recoilControl && aimbuddy::aimLoop().recoil().stats().onFallback) {
+        menu::Footnote(T(Key::RecoilFallback));
+    }
     // The aim circle's size slider sits with the vision box's, in the detector section, so the two are set together.
     if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
                          menu::PillStyle::kTinted)) {

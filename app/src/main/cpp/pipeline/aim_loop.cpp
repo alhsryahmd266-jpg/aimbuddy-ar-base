@@ -204,6 +204,11 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
     PlayerInput player;
     player.steering = lookWatch_.update(nowNs, report.activity, report.atNs, config_.aim.anchorX,
                                         static_cast<float>(display.width), static_cast<float>(display.height));
+    // The weapon's climb for this step, measured from the frames (see RecoilControl). The fire finger, when it is on,
+    // says when the player is firing; without it the control falls back to the slide alone.
+    recoil_.setEnabled(config_.recoil);
+    recoil_.setFiringKnown(config_.fire.enabled, fire_.isDown(), nowNs);
+    player.recoilPx = recoil_.step(nowNs);
     // The log says when the player starts and stops steering (with some slack, so it does not flicker).
     if (player.steering > kLoggedSteering && !loggedSteering_) {
         LOGI("The player is steering the camera");

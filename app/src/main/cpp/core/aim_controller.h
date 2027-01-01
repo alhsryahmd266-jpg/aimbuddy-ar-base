@@ -71,6 +71,9 @@ struct AimOutput {
 /// What the player is doing with their own hands, when it is known.
 struct PlayerInput {
     float steering = 0.0f;  ///< 0 to 1: how much the player's own finger is steering the camera (0 when it is still, or not known).
+    /// How far the scene must be pushed back down this step to take the weapon's climb off the aim, in screen pixels.
+    /// Added to the finger's own move before the speed limit, so a big climb is still a smooth move.
+    float recoilPx = 0.0f;
 };
 
 /// What the controller saw and did on its latest step. For diagnostics, tests and the overlay.
