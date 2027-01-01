@@ -1,0 +1,98 @@
+#!/bin/sh
+# The gate: install the release APK on a running emulator, start the assist, stop it from the floating bar, start it
+# again from the bar, and fail loudly if the app ever comes to the front on a tap meant for the bar.
+#
+# Every check reads the app's own log or the system's resumed activity. Nothing here trusts a screenshot: the pictures
+# are uploaded only so a human can see what the run looked like when a check fails.
+set -eu
+
+PKG=com.aimbuddy.g
+APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+START_X=${START_X:-556}
+START_Y=${START_Y:-360}
+CONSENT_X=${CONSENT_X:-1770}
+CONSENT_Y=${CONSENT_Y:-690}
+mkdir -p gate
+
+echo "GATE: apk $APK"
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+# The render the layout was measured against: 800 x 360 dp, so 2400 x 1080 px landscape at 480 dpi.
+adb shell wm density 480
+adb install -r -g "$APK"
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+adb shell appops set $PKG PROJECT_MEDIA allow
+adb logcat -c
+
+resumed() {
+    adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -1
+}
+
+echo "GATE: launch the app"
+adb shell am start -W -n $PKG/com.aimbuddy.MainActivity
+sleep 8
+adb exec-out screencap -p > gate/01-home.png
+echo "GATE: resumed after launch: $(resumed)"
+
+echo "GATE: start the assist from the app's own button"
+adb shell input tap "$START_X" "$START_Y"
+sleep 6
+adb exec-out screencap -p > gate/02-after-start-tap.png
+# The system's screen-capture consent, if the platform still shows it.
+adb shell input tap "$CONSENT_X" "$CONSENT_Y" || true
+sleep 8
+adb exec-out screencap -p > gate/03-started.png
+
+echo "GATE: the app's log after start"
+adb logcat -d | grep -E "Pill window added|Overlay shown|Assist switched|Pill tap" | tail -20 || true
+
+PILL=$(adb logcat -d | grep -o "Pill window added at [0-9-]*,[0-9-]* size [0-9]*x[0-9]*" | tail -1 || true)
+if [ -z "$PILL" ]; then
+    echo "GATE FAIL: the floating bar never appeared, so the tap path cannot be exercised"
+    adb logcat -d | tail -120
+    exit 1
+fi
+echo "GATE: $PILL"
+
+PX=$(echo "$PILL" | sed 's/.* at \([0-9-]*\),.*/\1/')
+PY=$(echo "$PILL" | sed 's/.*,\([0-9-]*\) size.*/\1/')
+PW=$(echo "$PILL" | sed 's/.*size \([0-9]*\)x.*/\1/')
+PH=$(echo "$PILL" | sed 's/.*x\([0-9]*\)$/\1/')
+# The gear is the left 34 dp (102 px at 480 dpi); the rest of the bar starts and stops the assist.
+TOGGLE_X=$((PX + 102 + (PW - 102) / 2))
+TOGGLE_Y=$((PY + PH / 2))
+echo "GATE: bar at $PX,$PY ${PW}x${PH} - tapping the toggle at $TOGGLE_X,$TOGGLE_Y"
+
+check_bar_tap() {
+    want=$1
+    adb logcat -c
+    adb shell input tap "$TOGGLE_X" "$TOGGLE_Y"
+    sleep 4
+    adb exec-out screencap -p > "gate/04-bar-tap-$want.png"
+    if ! adb logcat -d | grep -q "Pill tap at"; then
+        echo "GATE FAIL: the touch never reached the bar (no 'Pill tap at' line)"
+        adb logcat -d | tail -80
+        exit 1
+    fi
+    adb logcat -d | grep "Pill tap at" | tail -1
+    if ! adb logcat -d | grep -q "Assist switched $want from the bar"; then
+        echo "GATE FAIL: the bar's tap did not switch the assist $want"
+        adb logcat -d | tail -80
+        exit 1
+    fi
+    adb logcat -d | grep "Assist switched $want from the bar" | tail -1
+    R=$(resumed)
+    echo "GATE: resumed after the bar tap: $R"
+    if echo "$R" | grep -q "$PKG"; then
+        echo "GATE FAIL: the app came to the front on a tap meant for the bar"
+        exit 1
+    fi
+}
+
+echo "GATE: tap the bar to stop"
+check_bar_tap off
+echo "GATE: tap the bar to start again"
+check_bar_tap on
+
+echo "GATE: PASS - start, stop from the bar, start again from the bar, and the app never came to the front"
