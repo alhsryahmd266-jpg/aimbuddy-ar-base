@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "letterbox.h"
+
 namespace aimbuddy {
 
 /// The capture is the screen shrunk with its shape kept and both sides rounded to even pixels: two grids whose
@@ -81,6 +83,25 @@ inline RoiRect computeRoi(const CaptureGeometry& geometry, float zoneRadiusScree
     roi.side = side;
     roi.x = std::max(0, (geometry.captureWidth - side) / 2);
     roi.y = std::max(0, (geometry.captureHeight - side) / 2);
+    return roi;
+}
+
+/**
+ * The same, inside the game's picture rather than the whole captured frame: a letterboxed game leaves black bars at
+ * the sides, and the region is placed inside the picture and centred on it, so none of the bars reach the detector.
+ * The region is never bigger than the picture, and a frame with no bars gives exactly what computeRoi gives.
+ */
+inline RoiRect computeRoiInPicture(const CaptureGeometry& geometry, float zoneRadiusScreenPx, int modelSize,
+                                   const PictureRect& picture) {
+    RoiRect roi = computeRoi(geometry, zoneRadiusScreenPx, modelSize);
+    if (roi.side <= 0 || !picture.valid()) {
+        return roi;
+    }
+    const int pictureSide = std::min(picture.width(), picture.height());
+    const int side = std::min(roi.side, pictureSide);
+    roi.side = side;
+    roi.x = picture.left + (picture.width() - side) / 2;
+    roi.y = picture.top + (picture.height() - side) / 2;
     return roi;
 }
 
