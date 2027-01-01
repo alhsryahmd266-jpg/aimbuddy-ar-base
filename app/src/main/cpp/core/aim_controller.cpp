@@ -36,7 +36,9 @@ constexpr float kMaxCorrection = 5.0f;
 
 /// How long a new detection takes to pull the aim point all the way to itself. Short on purpose: a longer blend is
 /// smoother and later, and late is the complaint.
-constexpr float kAimBlendS = 0.030f;
+/// The fastest the aim point may be corrected toward a new detection, in screen pixels per second. High on purpose:
+/// ordinary movement is under it and is taken whole, so this only ever softens a jump.
+constexpr float kAimCorrectionPxPerSecond = 12000.0f;
 
 /// After the target reverses, the lead is held back this share for kTurnDampS, so the aim does not shoot past a
 /// turning target and come back. A little lag through a sharp turn is invisible; a bounce is not.
@@ -655,15 +657,25 @@ bool AimController::beginPursuit(int64_t nowNs, const CameraResponse& response, 
 
     pursuit->body = body;
 
-    // The aim point is taken where the tracker says it will be, every step: the tracker already moves a target along
-    // its own speed between detections, so the aim moves with it instead of stepping once per detection.
-    smoothedX_ = aim.x;
-    smoothedY_ = aim.y;
-    smoothedTrackId_ = body->id;
-    hasSmoothed_ = true;
+    // The aim point follows the tracker every step, so it moves between detections with the target. A correction is
+    // taken whole unless it is a jump: only a step bigger than kAimCorrectionPxPerSecond * dt is spread over the next
+    // few steps, which softens a snap without ever adding lag to ordinary movement.
+    const float dt = lastPursuitNs_ > 0 && nowNs > lastPursuitNs_
+                         ? std::min(static_cast<float>(nowNs - lastPursuitNs_) / 1.0e9f, 0.1f)
+                         : 0.0f;
+    if (!hasSmoothed_ || body->id != smoothedTrackId_) {
+        smoothedX_ = aim.x;   // a new target is taken where it is
+        smoothedY_ = aim.y;
+        smoothedTrackId_ = body->id;
+        hasSmoothed_ = true;
+    } else if (dt > 0.0f) {
+        const float maxStep = kAimCorrectionPxPerSecond * dt;
+        smoothedX_ += std::clamp(aim.x - smoothedX_, -maxStep, maxStep);
+        smoothedY_ += std::clamp(aim.y - smoothedY_, -maxStep, maxStep);
+    }
     lastPursuitNs_ = nowNs;
-    pursuit->errorX = aim.x - crosshairX_;
-    pursuit->errorY = aim.y - crosshairY_;
+    pursuit->errorX = smoothedX_ - crosshairX_;
+    pursuit->errorY = smoothedY_ - crosshairY_;
     pursuit->distance = std::hypot(pursuit->errorX, pursuit->errorY);
 
     // A target that turns round has been led the wrong way until the next detection. Notice the turn and hold the

@@ -1306,6 +1306,9 @@ bool drawInfoTab(Settings& s, int bodyCount) {
     ImGui::Text("%s: %.0f", T(Key::InfoDetectionsPerSecond), stats.detectionsPerSecond);
     ImGui::Text("%s: %.0f ms (%s)", T(Key::InfoDelay), stats.frameAgeMs, stats.backend);
     ImGui::Text("%s: %.1f ms", T(Key::InfoInference), stats.inferenceMs);
+    // What the recoil control is measuring right now, so the player can tell a weak correction from a strong one.
+    const aimbuddy::RecoilControl::Stats recoil = aimbuddy::aimLoop().recoil().stats();
+    ImGui::Text("%s: %.0f px/s", T(Key::InfoRecoil), recoil.climbPxPerSecond);
     ImGui::Text("%s: %d", T(Key::InfoTargets), bodyCount);
     ImGui::Text("%s: %dx%d", T(Key::InfoScreen), g_windowWidth, g_windowHeight);
     ImGui::TextDisabled("github.com/1337XCode/AimBuddy");
