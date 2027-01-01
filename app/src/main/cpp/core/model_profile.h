@@ -14,6 +14,7 @@ enum class ClassRole : unsigned char {
     kIgnore = 0,  ///< Detected but never highlighted or aimed at (teammates, the player's own character).
     kBody = 1,    ///< An enemy, or the visible part of one: the box that is outlined and tracked.
     kHead = 2,    ///< An enemy's head; when present it is preferred as the aim point.
+    kTeammate = 3, ///< Not an enemy: drawn so the player can see it, in green, and never aimed at.
 };
 
 /// How the detector's output tensor is arranged.
@@ -72,7 +73,7 @@ struct ModelProfile {
 
     /**
      * Reads roles from a comma separated list such as "body,head,ignore", one entry per class
-     * in class order. Unknown words count as "ignore". An empty list gives defaultsFor(classCount).
+     * in class order. "teammate" (or ally, friend) is drawn in green and never aimed at; unknown words count as "ignore". An empty list gives defaultsFor(classCount).
      */
     static ModelProfile parseRoles(const std::string& list, int classCount) {
         if (list.empty()) {
@@ -94,6 +95,8 @@ struct ModelProfile {
                 profile.roles[index] = ClassRole::kBody;
             } else if (word == "head") {
                 profile.roles[index] = ClassRole::kHead;
+            } else if (word == "teammate" || word == "ally" || word == "friend") {
+                profile.roles[index] = ClassRole::kTeammate;
             } else if (word == "ignore") {
                 profile.declaresIgnore = true;
             }

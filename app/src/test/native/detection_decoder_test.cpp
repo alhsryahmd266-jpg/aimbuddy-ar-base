@@ -355,7 +355,8 @@ TEST(profile_parses_role_lists) {
     const ModelProfile custom = ModelProfile::parseRoles(" head , body,teammate ,ignore", 4);
     CHECK(custom.roleOf(0) == ClassRole::kHead);
     CHECK(custom.roleOf(1) == ClassRole::kBody);
-    CHECK(custom.roleOf(2) == ClassRole::kIgnore);
+    CHECK(custom.roleOf(2) == ClassRole::kTeammate);   // drawn in green, never aimed at
+    CHECK(custom.roleOf(3) == ClassRole::kIgnore);
     CHECK(custom.declaredClassCount == 4);
     CHECK(custom.roleOf(-1) == ClassRole::kIgnore);
     CHECK(custom.roleOf(99) == ClassRole::kIgnore);

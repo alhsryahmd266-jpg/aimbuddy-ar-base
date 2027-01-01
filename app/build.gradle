@@ -9,6 +9,9 @@ plugins {
 // all read those two values.
 def aimbuddyVersionName = providers.gradleProperty('aimbuddy.versionName').getOrElse('0.0.0-dev')
 def aimbuddyVersionCode = providers.gradleProperty('aimbuddy.versionCode').getOrElse('1').toInteger()
+// The same tree builds more than one app: V and G install beside each other and never replace one another.
+def aimbuddyApplicationId = providers.gradleProperty('aimbuddy.applicationId').getOrElse('com.aimbuddy.v')
+def aimbuddyAppLabel = providers.gradleProperty('aimbuddy.appLabel').getOrElse('V')
 
 // The launcher icon is made at build time.
 apply from: 'static-icon.gradle'
@@ -117,7 +120,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aimbuddy.v"
+        applicationId = aimbuddyApplicationId
+        // The name under the icon: one letter, the same as the version series.
+        resValue "string", "app_name", aimbuddyAppLabel
         minSdk = 30  // Android 11+ for HardwareBuffer support
         targetSdk = 35
         versionCode = aimbuddyVersionCode

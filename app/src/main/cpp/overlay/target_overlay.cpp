@@ -70,12 +70,15 @@ void TargetOverlay::draw(ImDrawList* list, const TrackView* views, int count, co
                          const TargetStyle& style) {
     for (int i = 0; i < count; ++i) {
         const TrackView& body = views[i];
-        if (profile.roleOf(body.classId) != ClassRole::kBody || body.opacity <= 0.0f) {
+        const ClassRole role = profile.roleOf(body.classId);
+        // An enemy, and anything that is not one: the second is drawn so the player can see it, in green, and the aim
+        // never goes near it (the controller only ever picks a kBody).
+        if ((role != ClassRole::kBody && role != ClassRole::kTeammate) || body.opacity <= 0.0f) {
             continue;
         }
-        const bool locked = body.id == style.lockedTrackId;
+        const bool locked = role == ClassRole::kBody && body.id == style.lockedTrackId;
         const float thickness = locked ? style.thickness * kLockedThicknessScale : style.thickness;
-        const ImU32 color = withOpacity(style.color, body.opacity);
+        const ImU32 color = withOpacity(role == ClassRole::kTeammate ? style.teammateColor : style.color, body.opacity);
         const float inset = style.gap + thickness * 0.5f;
 
         // Targets are in display pixels; the overlay window may start a few pixels in from the display corner.
