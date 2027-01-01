@@ -32,6 +32,19 @@ resumed() {
 echo "GATE: launch the app"
 adb shell am start -W -n $PKG/com.aimbuddy.MainActivity
 sleep 8
+ROT=$(adb shell dumpsys input | grep -i -m1 SurfaceOrientation || true)
+echo "GATE: orientation $ROT"
+case "$ROT" in
+    *SurfaceOrientation:\ 1*|*SurfaceOrientation:\ 3*) ;;
+    *)
+        echo "GATE FAIL: the app is not in landscape ($ROT)"
+        adb exec-out screencap -p > gate/00-not-landscape.png
+        exit 1
+        ;;
+esac
+# The app opens on the models screen; back goes to the home screen, where the start button is.
+adb shell input keyevent 4
+sleep 3
 adb exec-out screencap -p > gate/01-home.png
 echo "GATE: resumed after launch: $(resumed)"
 
