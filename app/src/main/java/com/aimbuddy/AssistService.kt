@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import kotlinx.coroutines.runBlocking
 import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
@@ -184,8 +185,19 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
      */
     private fun loadTeammateModel() {
         val files = BundledModel.vetoModel(this) ?: return
+        // Loaded once in the check's own process first: a model the native code cannot handle ends that process, not
+        // this one, and the assist then runs without the veto instead of not starting at all.
+        val size = runBlocking { ModelCheck.readInputSize(this@AssistService, files, 0) }
+        if (size <= 0) {
+            Log.w(TAG, "The teammate model could not be run, so the assist goes without it")
+            return
+        }
         val loaded = NativeBridge.loadVetoModel(files, ModelProfileSpec.readFor(files.modelPath))
-        Log.i(TAG, if (loaded) "The teammate model is in use" else "The teammate model could not be loaded")
+        Log.i(
+            TAG,
+            if (loaded) "The teammate model is in use, it reads ${size}px"
+            else "The teammate model passed its check but could not be loaded"
+        )
     }
 
     private fun beginCapture(resultCode: Int, resultData: Intent) {
