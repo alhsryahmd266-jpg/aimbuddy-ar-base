@@ -45,13 +45,11 @@
 # Allow R8 to widen member visibility for better inlining opportunities
 -allowaccessmodification
 
-# Remove Android logging in release builds (saves size and avoids info leaks)
+# Remove the chatty logging in release builds, and keep the lines that are the only way to see what the floating bar
+# did on a phone: a tap that reaches it, and a bar window being added or taken away.
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);
-    public static int i(...);
-    public static int w(...);
-    public static int e(...);
 }
 
 # ---------------------------------------------------------------------------
