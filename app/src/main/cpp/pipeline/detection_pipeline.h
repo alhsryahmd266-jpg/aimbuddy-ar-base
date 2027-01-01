@@ -252,6 +252,7 @@ private:
     std::atomic<float> detectionsPerSecond_{0.0f};
     std::atomic<const char*> backend_{""};
     std::atomic<int64_t> lastBatchNs_{0};   ///< When the newest result came; read by stats() from another thread.
+    int64_t lastBackendLogNs_ = 0;          ///< When the backend choice was last written to the log (inference thread).
     int64_t lastLogNs_ = 0;
 };
 

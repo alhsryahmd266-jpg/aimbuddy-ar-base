@@ -153,6 +153,23 @@ fi
 echo "GATE: the app's log after start"
 adb logcat -d | grep -iE "aimbuddy|AndroidRuntime|MediaProjection|AssistService|FATAL" | tail -60 || true
 
+# The backend choice has to reach the log on its own: it is the line that explains a phone stuck on the CPU, and once
+# at startup was not enough because a player's log starts long after the app did. Read it before the log buffer is
+# cleared for the bar taps below.
+BACKEND=""
+for _ in $(seq 1 18); do
+    BACKEND=$(adb logcat -d | grep "Backend:" | tail -1 || true)
+    if [ -n "$BACKEND" ]; then
+        break
+    fi
+    sleep 5
+done
+if [ -z "$BACKEND" ]; then
+    echo "GATE FAIL: the app never wrote its backend choice to the log"
+    exit 1
+fi
+echo "GATE: backend line: $BACKEND"
+
 PILL=$(adb logcat -d | grep -o "Pill window added at [0-9-]*,[0-9-]* size [0-9]*x[0-9]*" | tail -1 || true)
 if [ -z "$PILL" ]; then
     echo "GATE FAIL: the floating bar never appeared, so the tap path cannot be exercised"
@@ -242,4 +259,4 @@ echo "GATE: tap the bar to start again"
 check_bar_tap on
 
 dump_log final
-echo "GATE: PASS - start, stop from the bar, start again from the bar, and the app never came to the front"
+echo "GATE: PASS - start, stop from the bar, start again from the bar, the app never came to the front, and the backend choice reached the log: $BACKEND"

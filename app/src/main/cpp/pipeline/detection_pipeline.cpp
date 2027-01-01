@@ -28,6 +28,10 @@ constexpr int64_t kCameraLookIntervalNs = 30'000'000;
 /// How often debug builds print the statistics to the log.
 constexpr int64_t kStatsLogIntervalNs = 5'000'000'000;
 
+/// How often the backend choice is written to the log again. Once at startup was not enough: a player's log starts
+/// long after the app did, and the phone that was stuck on the CPU showed nothing about why.
+constexpr int64_t kBackendLogIntervalNs = 30'000'000'000;
+
 /// No result for this long means the screen is not changing (the capture delivers a frame only when it does): the
 /// rate is shown as 0 then, not the last one, and the average starts again with the next results.
 constexpr int64_t kIdleAfterNs = 1'000'000'000;
@@ -470,6 +474,13 @@ void DetectionPipeline::recordStats(const DetectionBatch& batch, int64_t finishe
         LOGI("Pipeline: %.1f detections/s, inference %.1f ms, frame age %.1f ms, %llu frames replaced, %s",
              snapshot.detectionsPerSecond, snapshot.inferenceMs, snapshot.frameAgeMs,
              static_cast<unsigned long long>(snapshot.replacedFrames), snapshot.backend);
+        if (detector_ != nullptr && finishedNs - lastBackendLogNs_ >= kBackendLogIntervalNs) {
+            lastBackendLogNs_ = finishedNs;
+            const std::string report = detector_->backendReport();
+            if (!report.empty()) {
+                LOGI("%s", report.c_str());
+            }
+        }
         float bestScore = 0.0f;
         for (int i = 0; i < batch.count; ++i) {
             bestScore = std::max(bestScore, batch.detections[i].score);

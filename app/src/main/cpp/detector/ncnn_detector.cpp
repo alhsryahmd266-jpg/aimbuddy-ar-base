@@ -188,11 +188,21 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         return;
     }
     float gpuMs = -1.0f;
-    if (mayUseGpu && ncnn::get_gpu_count() > 0 && ncnn::get_gpu_info().type() != kGpuTypeCpu && !gpuLoaded_) {
+    gpuAllowed_ = mayUseGpu;
+    gpuCount_ = ncnn::get_gpu_count();
+    gpuIsSoftware_ = gpuCount_ > 0 && ncnn::get_gpu_info().type() == kGpuTypeCpu;
+    gpuLoadTried_ = gpuLoaded_;
+    gpuLoadOk_ = gpuLoaded_;
+    gpuFaster_ = false;
+    gpuAnswerChecked_ = false;
+    gpuAgreed_ = false;
+    if (mayUseGpu && gpuCount_ > 0 && !gpuIsSoftware_ && !gpuLoaded_) {
+        gpuLoadTried_ = true;
         applyCommonOptions(gpuNet_.opt);
         gpuNet_.opt.use_vulkan_compute = true;
         gpuNet_.set_vulkan_device(ncnn::get_default_gpu_index());
         gpuLoaded_ = loadNet(gpuNet_, paramPath_.c_str(), binPath_.c_str());
+        gpuLoadOk_ = gpuLoaded_;
         if (!gpuLoaded_) {
             gpuNet_.clear();
         }
@@ -213,15 +223,40 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
     }
 
     bool useGpu = gpuLoaded_ && gpuIsFastEnough(cpuMs, gpuMs);
-    if (useGpu && !gpuAnswersLikeCpu()) {
-        // Fast and wrong is no use: the detector would see nobody, with nothing to say why.
-        useGpu = false;
-        gpuNet_.clear();
-        gpuLoaded_ = false;
+    gpuFaster_ = useGpu;
+    if (useGpu) {
+        gpuAnswerChecked_ = true;
+        gpuAgreed_ = gpuAnswersLikeCpu();
+        if (!gpuAgreed_) {
+            // Fast and wrong is no use: the detector would see nobody, with nothing to say why.
+            useGpu = false;
+            gpuNet_.clear();
+            gpuLoaded_ = false;
+        }
     }
     useBackend(useGpu ? Backend::kVulkan : Backend::kCpu);
-    LOGI("Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms)", backendName(), cpuMs,
-         cpuNet_.opt.num_threads, gpuMs);
+    cpuMs_ = cpuMs;
+    gpuMs_ = gpuMs;
+    LOGI("%s", backendReport().c_str());
+}
+
+/**
+ * The choice in one line, so it can be logged again long after startup: the line a player's log starts with has
+ * rotated out of the log by the time the log is sent, which is how a phone stuck on the CPU stayed unexplained.
+ */
+std::string NcnnDetector::backendReport() const {
+    if (!loaded_) {
+        return std::string();
+    }
+    char line[320];
+    std::snprintf(line, sizeof(line),
+                  "Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms; GPU allowed %s, ncnn sees %d, software %s, "
+                  "load %s, faster %s, answer %s)",
+                  backendName(), cpuMs_, cpuNet_.opt.num_threads, gpuMs_, gpuAllowed_ ? "yes" : "no", gpuCount_,
+                  gpuIsSoftware_ ? "yes" : "no", gpuLoadTried_ ? (gpuLoadOk_ ? "ok" : "failed") : "not tried",
+                  gpuFaster_ ? "yes" : "no",
+                  gpuAnswerChecked_ ? (gpuAgreed_ ? "matches the CPU" : "differs from the CPU") : "not checked");
+    return std::string(line);
 }
 
 bool NcnnDetector::gpuAnswersLikeCpu() {
