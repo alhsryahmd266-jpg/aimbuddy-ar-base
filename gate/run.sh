@@ -156,8 +156,9 @@ adb logcat -d | grep -iE "aimbuddy|AndroidRuntime|MediaProjection|AssistService|
 # The backend choice has to reach the log on its own: it is the line that explains a phone stuck on the CPU, and once
 # at startup was not enough because a player's log starts long after the app did. Read it before the log buffer is
 # cleared for the bar taps below.
-# The emulator has no Shizuku and no root, so the touch helper never comes up and the detector never starts here: the
-# line is checked when the pipeline did start, and its absence is reported plainly when it did not.
+# The emulator has no Shizuku and no root, so the touch helper never comes up and the detector never starts here, even
+# though the screen capture does: the line is checked when the detector's own statistics line shows it ran, and its
+# absence is reported plainly when it did not.
 BACKEND=""
 for _ in $(seq 1 18); do
     BACKEND=$(adb logcat -d | grep "Backend:" | tail -1 || true)
@@ -168,7 +169,7 @@ for _ in $(seq 1 18); do
 done
 if [ -n "$BACKEND" ]; then
     echo "GATE: backend line: $BACKEND"
-elif adb logcat -d | grep -q "Capturing at"; then
+elif adb logcat -d | grep -q "Pipeline:"; then
     echo "GATE FAIL: the pipeline started but never wrote its backend choice to the log"
     exit 1
 else
