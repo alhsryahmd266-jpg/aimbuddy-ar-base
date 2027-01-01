@@ -83,11 +83,23 @@ while [ $attempt -lt 3 ]; do
                 set -- $CO
                 echo "GATE: pressing the consent at $1,$2"
                 adb shell input tap "$1" "$2"
-            else
-                echo "GATE: could not read the consent button, tapping where it usually is"
-                adb shell input tap "$CONSENT_X" "$CONSENT_Y"
+                sleep 6
             fi
-            sleep 8
+            if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
+                # The dialog is still up: try the places its button sits on a landscape phone, and stop at the first
+                # one that closes it. Each is checked, so a wrong one costs a second and nothing else.
+                for spot in "$CONSENT_X $CONSENT_Y" "1750 820" "1600 860" "1200 900" "1900 900"; do
+                    set -- $spot
+                    echo "GATE: trying the consent button at $1,$2"
+                    adb shell input tap "$1" "$2"
+                    sleep 3
+                    if ! adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
+                        echo "GATE: the consent closed at $1,$2"
+                        break
+                    fi
+                done
+            fi
+            sleep 5
             break
         fi
         if adb logcat -d | grep -q "Pill window added"; then break; fi
