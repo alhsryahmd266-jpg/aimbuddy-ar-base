@@ -9,6 +9,53 @@ namespace aimbuddy {
 /// Most classes a model may declare.
 constexpr int kMaxModelClasses = 16;
 
+/**
+ * What kind of detector the model is: which head it writes, and so which decoder reads it.
+ *
+ * YOLO is the app's own: one tensor of rows of [4 + classes]. The others write a score tensor and a box tensor for
+ * each stride instead, and each has its own way of turning those into boxes.
+ */
+enum class ModelKind : unsigned char {
+    kYolo = 0,      ///< Ultralytics exports, the app's own models: one tensor, [4 + classes] rows.
+    kScrfd = 1,     ///< InsightFace's face detector: three strides, two anchors a cell, boxes as distances.
+    kNanodet = 2,   ///< NanoDet-Plus: per-level GFL distributions.
+    kPicodet = 3,   ///< PP-PicoDet: per-level classification and distance-to-box heads.
+    kBlazeface = 4, ///< MediaPipe's face detector: per-layer regressors and classifiers.
+};
+
+/// The kind named by `name` ("scrfd", "nanodet", "picodet", "blazeface"), or YOLO for anything else.
+inline ModelKind modelKindFromName(const char* name) {
+    if (name == nullptr) {
+        return ModelKind::kYolo;
+    }
+    const std::string text(name);
+    if (text == "scrfd") {
+        return ModelKind::kScrfd;
+    }
+    if (text == "nanodet") {
+        return ModelKind::kNanodet;
+    }
+    if (text == "picodet") {
+        return ModelKind::kPicodet;
+    }
+    if (text == "blazeface") {
+        return ModelKind::kBlazeface;
+    }
+    return ModelKind::kYolo;
+}
+
+/// The name of a kind, for the log.
+inline const char* kindName(ModelKind kind) {
+    switch (kind) {
+        case ModelKind::kScrfd: return "scrfd";
+        case ModelKind::kNanodet: return "nanodet";
+        case ModelKind::kPicodet: return "picodet";
+        case ModelKind::kBlazeface: return "blazeface";
+        case ModelKind::kYolo:
+        default: return "yolo";
+    }
+}
+
 /// What a detected class means to the app.
 enum class ClassRole : unsigned char {
     kIgnore = 0,  ///< Detected but never highlighted or aimed at (teammates, the player's own character).
@@ -33,6 +80,7 @@ struct ModelProfile {
     int declaredClassCount = 0;               ///< Classes the description lists; 0 means unknown.
     bool endToEndOutput = false;              ///< The model emits final detections (no NMS needed).
     int inputSize = 0;                        ///< Width and height of the network input; 0 means work it out.
+    ModelKind kind = ModelKind::kYolo;        ///< Which head the model writes; YOLO unless its description says otherwise.
     bool declaresIgnore = false;              ///< The description names a class "ignore": the model leaves out the player
                                               ///< and teammates itself (see removeOwnCharacter()).
 

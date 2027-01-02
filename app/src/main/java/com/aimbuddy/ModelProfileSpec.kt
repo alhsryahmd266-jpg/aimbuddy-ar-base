@@ -27,7 +27,9 @@ import java.io.IOException
 data class ModelProfileSpec(
     val roles: String?,
     val endToEnd: Boolean,
-    val inputSize: Int
+    val inputSize: Int,
+    /** Which head the model writes: "scrfd", "nanodet", "picodet", "blazeface"; null for a YOLO export. */
+    val kind: String? = null
 ) {
     companion object {
         private const val TAG = "ModelProfileSpec"
@@ -74,7 +76,8 @@ data class ModelProfileSpec(
                 roles = roles?.takeIf { it.isNotBlank() },
                 endToEnd = root.optBoolean("endToEnd", false),
                 // A number no network input has is not a size: the detector works it out instead of allocating it.
-                inputSize = root.optInt("inputSize", 0).takeIf { it in MIN_INPUT_SIZE..MAX_INPUT_SIZE } ?: 0
+                inputSize = root.optInt("inputSize", 0).takeIf { it in MIN_INPUT_SIZE..MAX_INPUT_SIZE } ?: 0,
+                kind = root.optString("kind", "").takeIf { it.isNotBlank() }
             )
         }
     }

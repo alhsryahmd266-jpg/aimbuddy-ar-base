@@ -102,7 +102,7 @@ object NativeBridge {
 
     /** Loads the detection model, with what its description says about it (see [ModelProfileSpec]). */
     fun loadModel(files: ModelFiles, spec: ModelProfileSpec): Boolean =
-        loadModelFiles(files.formatCode, files.modelPath, files.weightsPath, spec.roles, spec.endToEnd, spec.inputSize)
+        loadModelFiles(files.formatCode, files.modelPath, files.weightsPath, spec.roles, spec.endToEnd, spec.inputSize, spec.kind)
 
     /**
      * The picture size a model reads, after loading it and running it once on a blank picture at [inputSize] (0 for a
@@ -121,6 +121,7 @@ object NativeBridge {
         roles: String?,
         endToEnd: Boolean,
         inputSize: Int,
+        kind: String?,
     ): Boolean
 
     @JvmStatic

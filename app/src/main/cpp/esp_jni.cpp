@@ -371,7 +371,8 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_resetSettings(JNIEnv* /* e
  */
 JNIEXPORT jboolean JNICALL
 Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, jint format, jstring modelPath,
-                                              jstring weightsPath, jstring roles, jboolean endToEnd, jint inputSize) {
+                                              jstring weightsPath, jstring roles, jboolean endToEnd, jint inputSize,
+                                              jstring kind) {
     std::lock_guard<std::mutex> lock(g_loadMutex);
     if (g_pipeline.isRunning()) {
         LOGE("Cannot load a model while running");
@@ -390,7 +391,10 @@ Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, j
         roleList.empty() ? aimbuddy::ModelProfile() : aimbuddy::ModelProfile::parseRoles(roleList, 0);
     profile.endToEndOutput = endToEnd == JNI_TRUE;
     profile.inputSize = inputSize > 0 ? inputSize : 0;
-    LOGI("Model profile: roles='%s' endToEnd=%d inputSize=%d", roleList.c_str(), endToEnd == JNI_TRUE, inputSize);
+    const std::string kindName = toStdString(env, kind);
+    profile.kind = aimbuddy::modelKindFromName(kindName.c_str());
+    LOGI("Model profile: roles='%s' endToEnd=%d inputSize=%d kind='%s'", roleList.c_str(), endToEnd == JNI_TRUE,
+         inputSize, kindName.c_str());
 
     g_modelLoaded = g_pipeline.loadModel(files, profile);
     if (!g_modelLoaded) {

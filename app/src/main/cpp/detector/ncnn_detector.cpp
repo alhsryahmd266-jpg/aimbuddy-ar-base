@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../core/output_agreement.h"
+#include "../core/scrfd_decode.h"
 #include "../settings.h"
 #include "../utils/logger.h"
 #include "backend_timing.h"
@@ -131,6 +132,17 @@ bool NcnnDetector::load(const ModelFiles& files, const ModelProfile& profile) {
     }
     inputIndex_ = cpuNet_.input_indexes()[0];
     outputIndex_ = cpuNet_.output_indexes()[0];
+
+    kind_ = profile.kind;
+    if (kind_ != ModelKind::kYolo) {
+        // A head that is not YOLO's writes a score tensor and a box tensor for each stride, so there is no single
+        // tensor to probe. The description states the input size, and every output is kept for its decoder.
+        outputIndexes_ = cpuNet_.output_indexes();
+        inputSize_ = profile.inputSize > 0 ? profile.inputSize : 320;
+        LOGI("Loaded a %s model with %zu outputs at %d px", kindName(kind_), outputIndexes_.size(), inputSize_);
+        return true;
+    }
+    outputIndexes_.clear();
 
     if (!probeOutput(cpuNet_, profile)) {
         unload();
@@ -270,6 +282,10 @@ bool NcnnDetector::detect(const RoiFrame& frame, DetectionBatch& batch) {
     static const float kScale[3] = {1.0f / 255.0f, 1.0f / 255.0f, 1.0f / 255.0f};
     input.substract_mean_normalize(kMean, kScale);
 
+    if (kind_ != ModelKind::kYolo) {
+        return detectByKind(input, frame, start, batch);
+    }
+
     ncnn::Mat output;
     if (!runOnce(*active_, input, output) || output.empty() || output.elempack != 1 ||
         output.elemsize != sizeof(float)) {
@@ -277,6 +293,94 @@ bool NcnnDetector::detect(const RoiFrame& frame, DetectionBatch& batch) {
     }
 
     decodeOutput(tensorData(output), output.h, output.w, frame, start, batch);
+    return true;
+}
+
+bool NcnnDetector::detectByKind(const ncnn::Mat& input, const RoiFrame& frame,
+                                std::chrono::steady_clock::time_point start, DetectionBatch& batch) {
+    ncnn::Extractor extractor = active_->create_extractor();
+    if (extractor.input(inputIndex_, input) != 0) {
+        return false;
+    }
+    std::vector<ncnn::Mat> outputs;
+    outputs.reserve(outputIndexes_.size());
+    for (const int index : outputIndexes_) {
+        ncnn::Mat tensor;
+        if (extractor.extract(index, tensor) != 0 || tensor.empty() || tensor.elempack != 1 ||
+            tensor.elemsize != sizeof(float)) {
+            return false;
+        }
+        outputs.push_back(tensor);
+    }
+    switch (kind_) {
+        case ModelKind::kScrfd:
+            return decodeScrfd(outputs, frame, start, batch);
+        case ModelKind::kYolo:
+        case ModelKind::kNanodet:
+        case ModelKind::kPicodet:
+        case ModelKind::kBlazeface:
+        default:
+            // The other kinds are named in the profile but not decoded by this build yet: a model of one of them is
+            // refused at load time rather than run and silently find nothing.
+            return false;
+    }
+}
+
+bool NcnnDetector::decodeScrfd(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
+                               std::chrono::steady_clock::time_point start, DetectionBatch& batch) const {
+    // The tensors arrive in whatever order the network wrote them, so they are sorted by what they hold: a box tensor
+    // has four values a row, a score tensor one, and within each the largest row count is the finest stride.
+    struct Part {
+        const float* data;
+        int rows;
+    };
+    std::vector<Part> scores;
+    std::vector<Part> boxes;
+    for (const ncnn::Mat& tensor : outputs) {
+        const int cols = tensor.w;
+        const int rows = tensor.h;
+        if (rows <= 0 || cols <= 0) {
+            continue;
+        }
+        if (cols == 4) {
+            boxes.push_back({tensorData(tensor), rows});
+        } else if (cols == 1) {
+            scores.push_back({tensorData(tensor), rows});
+        }
+    }
+    if (scores.size() != 3 || boxes.size() != 3) {
+        LOGE("The SCRFD model did not give three strides of scores and boxes");
+        return false;
+    }
+    const auto byRows = [](const Part& a, const Part& b) { return a.rows > b.rows; };
+    std::sort(scores.begin(), scores.end(), byRows);
+    std::sort(boxes.begin(), boxes.end(), byRows);
+
+    const float minScore = minScore_.load(std::memory_order_relaxed);
+    ModelBox found[kMaxDetections];
+    int count = 0;
+    for (size_t strideIndex = 0; strideIndex < 3; ++strideIndex) {
+        const int stride = kScrfdStrides[strideIndex];
+        if (boxes[strideIndex].rows != scores[strideIndex].rows) {
+            LOGE("The SCRFD model's scores and boxes disagree at stride %d", stride);
+            return false;
+        }
+        count += decodeScrfdStride(scores[strideIndex].data, boxes[strideIndex].data, scores[strideIndex].rows, stride,
+                                   inputSize_, minScore, found + count, kMaxDetections - count);
+    }
+    count = scrfdSuppress(found, count, 0.45f);
+
+    batch.count = count;
+    for (int i = 0; i < count; ++i) {
+        batch.detections[i] = mapToScreen(found[i], frame.roi, frame.geometry, inputSize_);
+    }
+    const float screenPerCapture = frame.geometry.screenPerCapture();
+    batch.scanned.left = static_cast<float>(frame.roi.x) * screenPerCapture;
+    batch.scanned.top = static_cast<float>(frame.roi.y) * screenPerCapture;
+    batch.scanned.right = static_cast<float>(frame.roi.x + frame.roi.side) * screenPerCapture;
+    batch.scanned.bottom = static_cast<float>(frame.roi.y + frame.roi.side) * screenPerCapture;
+    batch.captureNs = frame.captureTimeNs;
+    batch.inferenceMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     return true;
 }
 

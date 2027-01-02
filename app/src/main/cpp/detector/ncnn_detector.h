@@ -4,8 +4,10 @@
 #include <ncnn/allocator.h>
 #include <ncnn/net.h>
 
+#include <chrono>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "detector.h"
 
@@ -40,6 +42,15 @@ private:
     bool loadNet(ncnn::Net& net, const char* paramPath, const char* binPath) const;
     bool runOnce(ncnn::Net& net, const ncnn::Mat& input, ncnn::Mat& output) const;
     bool probeOutput(ncnn::Net& net, const ModelProfile& declared);
+    /**
+     * Runs a model whose head is not YOLO's: every output tensor is taken, and the one the model's kind names reads
+     * them. Returns false when the model's kind is not one this build decodes.
+     */
+    bool detectByKind(const ncnn::Mat& input, const RoiFrame& frame, std::chrono::steady_clock::time_point start,
+                      DetectionBatch& batch);
+    /// SCRFD's head: three strides of scores and boxes, read into boxes and put on the screen.
+    bool decodeScrfd(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
+                     std::chrono::steady_clock::time_point start, DetectionBatch& batch) const;
     float medianLatencyMs(ncnn::Net& net, const std::function<bool()>& shouldStop);
     /// Runs one picture through both networks and says whether the GPU gave the CPU's answer (see outputsAgree).
     bool gpuAnswersLikeCpu();
@@ -53,6 +64,8 @@ private:
     Backend backend_ = Backend::kCpu;
     int inputIndex_ = 0;
     int outputIndex_ = 0;
+    ModelKind kind_ = ModelKind::kYolo;   ///< Which head the loaded model writes.
+    std::vector<int> outputIndexes_;      ///< Every output of a model that is not YOLO's.
     std::string paramPath_;
     std::string binPath_;
 };
