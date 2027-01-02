@@ -29,11 +29,6 @@ constexpr int kGpuTypeCpu = 3;
 constexpr float kProbeGrey = 0.45f;
 
 /// Options that suit both backends: low memory, half precision where the hardware allows it.
-std::string& detectorBackendNote() {
-    static std::string note = "cpu";
-    return note;
-}
-
 void applyCommonOptions(ncnn::Option& opt) {
     opt.lightmode = true;
     opt.use_packing_layout = true;
