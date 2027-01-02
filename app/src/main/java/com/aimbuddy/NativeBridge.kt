@@ -77,6 +77,10 @@ object NativeBridge {
     @JvmStatic
     external fun saveSettings()
 
+    /** Asks the overlay to open the fire button's placement editor. It works while the assist is running. */
+    @JvmStatic
+    external fun openFireButtonEditor()
+
     /** Whether the app's accessibility service is connected, so the aim may move without the touch helper. */
     @JvmStatic
     external fun setAccessibilityAvailable(available: Boolean)

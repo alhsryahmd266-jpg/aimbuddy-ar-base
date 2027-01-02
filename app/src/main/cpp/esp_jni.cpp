@@ -47,6 +47,7 @@ namespace std {
  */
 
 extern "C" bool IsZoneEditorOpen();   // renderer/imgui_menu.cpp
+extern "C" void RequestFireButtonEditor();   // renderer/imgui_menu.cpp
 
 namespace {
 
@@ -649,6 +650,11 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_touchDisconnect(JNIEnv* /*
  * @brief What the touch helper last reported
  * @return state in the low byte (touch::protocol::State), reason in the next 16 bits; 1 << 24 is set while connected
  */
+/// Opens the fire button's placement editor in the overlay, for the row in the app's own settings.
+JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_openFireButtonEditor(JNIEnv* /* env */, jclass /* clazz */) {
+    RequestFireButtonEditor();
+}
+
 /// Whether the app's accessibility service is connected, so the aim may run without the touch helper.
 JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_setAccessibilityAvailable(JNIEnv* /* env */, jclass /* clazz */,
                                                                                jboolean available) {

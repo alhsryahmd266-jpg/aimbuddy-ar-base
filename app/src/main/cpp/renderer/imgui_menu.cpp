@@ -69,6 +69,9 @@ constexpr ImU32 kFireButtonColor = IM_COL32(255, 170, 40, 230);   // the fire bu
 
 
 bool g_contextCreated = false;      ///< The ImGui context, fonts and theme exist (made once, kept for the process's life).
+/// Set by the app when the player asks for the fire button's placement editor from the app's own settings screen.
+std::atomic<bool> g_fireEditorRequested{false};
+
 /// Whether the Arabic font was added to the atlas. Without it Arabic would be drawn as boxes, so the menu stays in
 /// English instead.
 bool g_arabicFont = false;
@@ -1552,6 +1555,9 @@ Java_com_aimbuddy_OverlayNative_drawFrame(JNIEnv* /* env */, jclass /* clazz */)
 
         const Settings settings = aimbuddy::settingsStore().get();
         aimbuddy::i18n::SetLanguage(spokenLanguage(settings.language));
+        if (g_fireEditorRequested.exchange(false, std::memory_order_acq_rel)) {
+            openZoneEditor(EditedZone::kFireButton);
+        }
 
         const ImVec2 origin(static_cast<float>(g_overlayOriginX.load(std::memory_order_relaxed)),
                             static_cast<float>(g_overlayOriginY.load(std::memory_order_relaxed)));
@@ -1686,6 +1692,10 @@ Java_com_aimbuddy_OverlayNative_showMenu(JNIEnv* /* env */, jclass /* clazz */, 
 
 /// Whether the touch area editor is open, so the assist can be paused while the player moves the area.
 extern "C" bool IsZoneEditorOpen() { return g_zoneEditing.load(std::memory_order_relaxed); }
+
+/// Asks for the fire button's placement editor at the next frame: the app's settings screen has a row for it, and the
+/// editor only exists in this overlay, which has to be running.
+extern "C" void RequestFireButtonEditor() { g_fireEditorRequested.store(true, std::memory_order_release); }
 
 /// How many frames the overlay has drawn, so Kotlin can tell a stuck renderer from a working one.
 extern "C" JNIEXPORT jlong JNICALL

@@ -236,6 +236,8 @@
     <string name="s_fire_burst_taps">دوسات في الرشقة</string>
     <string name="s_fire_delay">استنى على الهدف</string>
     <string name="s_fire_vary">غيّر الدوسات شوية</string>
+    <string name="s_fire_place">حطّه على زرار الضرب في اللعبة</string>
+    <string name="s_fire_place_hint">افتح التصويب الأول، وبعدين دوس هنا: دايرة برتقالي هتظهر فوق اللعبة، اسحبها على زرار الضرب.</string>
     <string name="s_fire_footer">صباع تاني بيدوس زرار الضرب في اللعبة والتصويب فاضل على الهدف، مع صوابعك والصباع اللي بيوجّه. بيشتغل بس والتصويب شغال. حطّه على زرار الضرب من القائمة اللي جوه اللعبة، التصويب. الألعاب ممكن تلاحظه.</string>
     <string name="about_share_log">ابعت سجل لبلاغ عطل</string>
     <string name="about_share_log_hint">اللي عمله التطبيق من أول ما بدأ، مع تليفونك وإعداداتك. مفيش حاجة بتتبعت لحد ما تختار فين.</string>

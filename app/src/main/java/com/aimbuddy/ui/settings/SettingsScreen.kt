@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aimbuddy.BuildConfig
+import com.aimbuddy.NativeBridge
 import com.aimbuddy.Project
 import com.aimbuddy.R
 import com.aimbuddy.ui.Appearance
@@ -357,6 +358,15 @@ private fun FireGroup(settings: SettingsView, actions: SettingsActions) {
                 title = stringResource(R.string.s_fire_enable),
                 checked = enabled,
                 onCheckedChange = { actions.set("fireEnabled", if (it) "1" else "0") },
+            )
+        }
+        // The placement itself is drawn over the game, so this row asks the overlay to open it: it works while the
+        // assist is running, which is what the row says.
+        row {
+            ListRow(
+                title = stringResource(R.string.s_fire_place),
+                subtitle = stringResource(R.string.s_fire_place_hint),
+                onClick = { NativeBridge.openFireButtonEditor() },
             )
         }
         if (!enabled) {
