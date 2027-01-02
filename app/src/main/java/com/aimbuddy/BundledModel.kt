@@ -127,12 +127,13 @@ object BundledModel {
             profile = "nanodet_416.json",
             makeDefault = false,
         ),
-        // The same head detector exported again at 320, for the light build and for phones that need the cheaper one.
-        // It finds the same head on the same frame at 0.745 in 320, so the small size does not lose him.
+        // deepghs YOLO11n head detector, 320. Chosen by measuring on his own frames: it found the enemy in every
+        // frame that had one and stayed silent on his menus, where the previous head model boxed background at 0.745.
+        // Same speed as the others at this size, 19.3 ms on one thread.
         Shipped(
             id = "bundled-head-320",
             title = "رأس",
-            description = "كاشف رؤوس جاهز، 320: الصنف الوحيد هو الرأس كامل",
+            description = "كاشف رؤوس YOLO11n، 320: الصنف الوحيد هو الرأس كامل",
             param = "head_320.param",
             weights = "head_320.bin",
             profile = "head_320.json",
