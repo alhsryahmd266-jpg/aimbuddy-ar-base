@@ -41,6 +41,8 @@ import kotlin.math.abs
 class OverlayController(
     private val context: Context,
     private val onStopRequested: () -> Unit,
+    /** Ends the app altogether: the service stops and nothing of it is left running. */
+    private val onCloseApp: (() -> Unit)? = null,
 ) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -416,6 +418,10 @@ class OverlayController(
                         bar.isSettingsTap(event.x) -> {
                             Log.i(TAG, "Bar tap: settings")
                             toggleMenu()
+                        }
+                        bar.isCloseTap(event.x) -> {
+                            Log.i(TAG, "Bar tap: close the app")
+                            onCloseApp?.invoke()
                         }
                         bar.isToggleTap(event.x) -> {
                             Log.i(TAG, "Bar tap: toggle")

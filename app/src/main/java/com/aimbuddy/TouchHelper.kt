@@ -92,6 +92,7 @@ class TouchHelper(private val context: Context) {
             val available = when (route) {
                 Route.SHIZUKU -> isShizukuReady()
                 Route.ROOT -> RootShell.requestRoot(ROOT_PROMPT_SECONDS)
+                Route.ACCESSIBILITY -> false   // not a helper: the accessibility service is started by the system
             }
             if (!available) {
                 continue
@@ -156,6 +157,7 @@ class TouchHelper(private val context: Context) {
             when (route) {
                 Route.SHIZUKU -> ShizukuProcess.start(command)
                 Route.ROOT -> RootShell.start(command)
+                Route.ACCESSIBILITY -> 0   // nothing to launch: the system starts that service
             }
         } catch (e: Exception) {
             // Shown to the player under the failure: Shizuku refused, or the program could not be run.

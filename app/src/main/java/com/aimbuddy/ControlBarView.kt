@@ -12,8 +12,9 @@ import android.view.View
  * The floating control: the rectangular bar the player drew.
  *
  * From the left: the dot-grid grip, the gear with «الإعدادات» which opens the settings in one tap, a thin divider,
- * then the white dot, «تشغيل / إيقاف» with «مساعد اللعب بالذكاء الاصطناعي» under it, and the big red round power
- * button at the right, which starts and stops the assist. There is no long press, and nothing here ever opens the app.
+ * then the white dot, «تشغيل / إيقاف» with «مساعد اللعب بالذكاء الاصطناعي» under it, the big red round power button,
+ * which starts and stops the aim, and beside it a smaller one that closes the app completely. There is no long press,
+ * and nothing here ever opens the app.
  */
 class ControlBarView(context: Context) : View(context) {
 
@@ -84,6 +85,21 @@ class ControlBarView(context: Context) : View(context) {
         strokeCap = Paint.Cap.ROUND
     }
 
+    private val closeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2B3340.toInt() }
+
+    private val closeEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.1f)
+        color = 0x66FFFFFF
+    }
+
+    private val closeGlyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.9f)
+        color = 0xFFE9EDF5.toInt()
+        strokeCap = Paint.Cap.ROUND
+    }
+
     private val corners = RectF()
 
     /** Where the settings side ends and the start/stop side begins, in view pixels. */
@@ -99,9 +115,18 @@ class ControlBarView(context: Context) : View(context) {
     /** True when a tap at [x] lands on the start/stop side. */
     fun isToggleTap(x: Float): Boolean = x >= splitX()
 
-    private fun rightEdge(): Float = width - dp(28f) - powerRadius() - dp(12f)
+    /** True when a tap at [x] lands on the small button that closes the app completely. */
+    fun isCloseTap(x: Float): Boolean =
+        x >= closeCx() - closeRadius() - dp(7f) && x <= closeCx() + closeRadius() + dp(7f)
+
+    private fun rightEdge(): Float = closeCx() - closeRadius() - dp(12f)
 
     private fun powerRadius(): Float = minOf(height * 0.31f, dp(15f))
+
+    private fun closeRadius(): Float = powerRadius() * 0.74f
+
+    /// Left of the power button: a tap here ends the whole app, not only the aim.
+    private fun closeCx(): Float = width - dp(28f) - powerRadius() * 2f - dp(12f) - closeRadius()
 
     override fun onDraw(canvas: Canvas) {
         val radius = height * 0.30f
@@ -132,6 +157,16 @@ class ControlBarView(context: Context) : View(context) {
         canvas.drawText(subtitleLabel(), rightEdge(), cy + dp(11f), subtitle)
 
         drawPower(canvas, powerCx, cy, powerR)
+        drawClose(canvas, closeCx(), cy, closeRadius())
+    }
+
+    /** The small button that closes the app: a ring with a cross in it, quieter than the power button. */
+    private fun drawClose(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        canvas.drawCircle(cx, cy, radius, closeBody)
+        canvas.drawCircle(cx, cy, radius, closeEdge)
+        val arm = radius * 0.42f
+        canvas.drawLine(cx - arm, cy - arm, cx + arm, cy + arm, closeGlyph)
+        canvas.drawLine(cx + arm, cy - arm, cx - arm, cy + arm, closeGlyph)
     }
 
     /** The dot grid the player drags the strip by: two columns of three. */

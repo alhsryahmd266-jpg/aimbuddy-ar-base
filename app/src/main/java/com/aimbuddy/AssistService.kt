@@ -201,7 +201,7 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             throw IllegalStateException("The detector would not start")
         }
 
-        val controller = OverlayController(this) { mainHandler.post { shutdown() } }
+        val controller = OverlayController(this, { mainHandler.post { shutdown() } }, { mainHandler.post { closeApp() } })
         overlay = controller
         // Streamer mode set in an earlier run holds from the start, so the button is never on the screen even for a moment.
         val streamerWas = streamerMode
@@ -218,6 +218,17 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         AssistState.set(AssistState.Phase.RUNNING)
         startTouchHelper()
         mainHandler.postDelayed(touchWatch, TOUCH_WATCH_MS)
+    }
+
+    /**
+     * Ends the app completely, from the bar's close button: the assist stops, the overlay goes, and the app is not left
+     * running in the background. It is the player's own button; nothing else calls it.
+     */
+    private fun closeApp() {
+        Log.i(TAG, "The player closed the app from the bar")
+        shutdown()
+        stopSelf()
+        mainHandler.postDelayed({ Runtime.getRuntime().exit(0) }, CLOSE_GRACE_MS)
     }
 
     /**
@@ -440,6 +451,9 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         private const val CHANNEL_ID = "aimbuddy_assist"
         private const val NOTIFICATION_ID = 12345
         private const val SETTINGS_FILE = "settings.cfg"
+
+        /// Time the service is given to finish stopping before the process is taken down by the bar's close button.
+        private const val CLOSE_GRACE_MS = 400L
 
         /** How often the touch helper is asked for, and how many times it is started again before the player is told. */
         private const val TOUCH_WATCH_MS = 500L
