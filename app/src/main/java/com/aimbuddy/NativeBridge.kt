@@ -53,6 +53,9 @@ object NativeBridge {
     @JvmStatic
     external fun loadSettings(settingsPath: String)
 
+    /** Why the last model load failed, in words for the screen; empty when it worked. */
+    external fun lastModelError(): String
+
     /** The session log as UTF-8: the lines logged since the app started, oldest first (see SessionLogShare). */
     @JvmStatic
     external fun sessionLog(): ByteArray

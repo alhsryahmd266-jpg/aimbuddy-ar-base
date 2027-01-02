@@ -372,18 +372,28 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_resetSettings(JNIEnv* /* e
  * @param inputSize Width and height of the network input, or 0 to work it out
  * @return false if the model could not be used
  */
+/// Why the last model load failed, in words the player can read on the screen. Empty when it worked.
+static std::string g_lastModelError;
+
+JNIEXPORT jstring JNICALL Java_com_aimbuddy_NativeBridge_lastModelError(JNIEnv* env, jclass /* clazz */) {
+    return env->NewStringUTF(g_lastModelError.c_str());
+}
+
 JNIEXPORT jboolean JNICALL
 Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, jint format, jstring modelPath,
                                               jstring weightsPath, jstring roles, jboolean endToEnd, jint inputSize,
                                               jstring kind) {
     std::lock_guard<std::mutex> lock(g_loadMutex);
+    g_lastModelError.clear();
     if (g_pipeline.isRunning()) {
         LOGE("Cannot load a model while running");
+        g_lastModelError = "the detector was still running";
         return JNI_FALSE;
     }
     aimbuddy::ModelFiles files;
     if (!toModelFiles(env, format, modelPath, weightsPath, &files)) {
         // A load that fails leaves no model, whatever was loaded before.
+        g_lastModelError = "the model's files could not be opened: " + toStdString(env, modelPath);
         g_pipeline.unloadModel();
         g_modelLoaded = false;
         return JNI_FALSE;
@@ -402,6 +412,7 @@ Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, j
     g_modelLoaded = g_pipeline.loadModel(files, profile);
     if (!g_modelLoaded) {
         LOGE("Failed to load the detection model");
+        g_lastModelError = "the detector could not read " + toStdString(env, modelPath);
     }
     return g_modelLoaded ? JNI_TRUE : JNI_FALSE;
 }
