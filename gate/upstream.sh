@@ -10,8 +10,9 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell wm density 480
 adb install -r -g "$APK"
-adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
-adb shell appops set $PKG PROJECT_MEDIA allow
+sleep 4
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow || true
+adb shell appops set $PKG PROJECT_MEDIA allow || true
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
