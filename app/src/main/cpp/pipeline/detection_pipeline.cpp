@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../core/own_character.h"
+#include "../core/screen_filters.h"
 #include "../core/teammate_veto.h"
 #include "../utils/logger.h"
 
@@ -705,6 +706,10 @@ void DetectionPipeline::run() {
         const int64_t trackStartNs = steadyNowNs();
         if (!byColour && ignoreOwnCharacter_.load(std::memory_order_relaxed)) {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
+        }
+        if (!byColour) {
+            batch.count = filterScreenDecor(batch.detections, batch.count, frame->rgba.data(), frame->roi.side, frame->roi.x,
+                                            frame->roi.y, frame->geometry.screenPerCapture(), frame->geometry.screenHeight);
         }
         const int64_t arrivedNs = steadyNowNs();
         tracker_.update(batch.detections, batch.count, batch.captureNs, &batch.scanned, arrivedNs);

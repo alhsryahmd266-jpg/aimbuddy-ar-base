@@ -167,6 +167,7 @@ set(ESP_SOURCES
     core/model_tensors.cpp
     core/output_agreement.cpp
     core/own_character.cpp
+    core/screen_filters.cpp
     core/response_estimator.cpp
     core/session_log.cpp
     detector/backend_timing.cpp
