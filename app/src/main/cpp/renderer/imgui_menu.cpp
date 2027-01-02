@@ -1233,7 +1233,7 @@ bool drawAimTab(Settings& s) {
                                  T(Key::Correction3), T(Key::Correction4), T(Key::Correction5)};
     changed |= menu::Choice(T(Key::AimCorrection), &s.aimCorrectionLevel, corrections, 6);
     // The recoil: a switch, and a line that says how it is measuring when the fire finger is off.
-    changed |= ImGui::Checkbox(T(Key::RecoilControl), &s.recoilControl);
+    changed |= menu::SliderInt(T(Key::RecoilControl), &s.recoilLevel, 0, 5, "%d");
     if (s.recoilControl && aimbuddy::aimLoop().recoil().stats().onFallback) {
         menu::Footnote(T(Key::RecoilFallback));
     }

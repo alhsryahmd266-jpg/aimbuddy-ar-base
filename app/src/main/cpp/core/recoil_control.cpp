@@ -22,11 +22,12 @@ float secondsBetween(int64_t fromNs, int64_t toNs) {
 
 }  // namespace
 
-void RecoilControl::setEnabled(bool enabled) {
-    if (enabled_ == enabled) {
+void RecoilControl::setLevel(int level) {
+    const int clamped = std::clamp(level, 0, 5);
+    if (level_ == clamped) {
         return;
     }
-    enabled_ = enabled;
+    level_ = clamped;
     reset();
 }
 
@@ -35,6 +36,7 @@ void RecoilControl::reset() {
     firing_ = false;
     lastStepNs_ = 0;
     climbPxPerSecond_ = 0.0f;
+    climbingLooks_ = 0;
     stats_ = Stats{};
 }
 
@@ -45,11 +47,11 @@ void RecoilControl::setFiringKnown(bool known, bool firing, int64_t nowNs) {
         lastStepNs_ = nowNs;
     }
     stats_.firing = firing;
-    stats_.onFallback = enabled_ && !(known && firing);
+    stats_.onFallback = level_ > 0 && !(known && firing);
 }
 
 void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, float quality) {
-    if (!enabled_ || quality <= 0.05f) {
+    if (level_ <= 0 || quality <= 0.05f) {
         return;
     }
     const float seconds = secondsBetween(fromNs, toNs);
@@ -59,8 +61,13 @@ void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, f
     // Only a climb is of interest: the scene sliding down the screen, which is the camera going up.
     const float climbPxPerSecond = residualDyPx / seconds;
     if (climbPxPerSecond < kMinClimbPxPerSecond) {
+        climbingLooks_ = 0;   // the picture is still: whatever was climbing has stopped
+        climbPxPerSecond_ = 0.0f;
+        stats_.climbPxPerSecond = 0.0f;
+        stats_.measuring = false;
         return;
     }
+    ++climbingLooks_;
     // The fire finger's word is trusted only while it says he is firing. When the app's fire button is on and its
     // finger is not down he is firing with the game's own button, and that used to measure nothing at all: the slide
     // has to say it, exactly as when nobody is telling us.
@@ -79,8 +86,8 @@ void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, f
 
 float RecoilControl::step(int64_t nowNs) {
     stats_.appliedPx = 0.0f;
-    stats_.onFallback = enabled_ && !trusted_;
-    if (!enabled_ || nowNs <= 0) {
+    stats_.onFallback = level_ > 0 && !trusted_;
+    if (level_ <= 0 || nowNs <= 0) {
         lastStepNs_ = nowNs;
         return 0.0f;
     }
@@ -101,9 +108,15 @@ float RecoilControl::step(int64_t nowNs) {
         stats_.measuring = false;
         return 0.0f;
     }
-    // Full strength cancels the whole climb. On the fallback the slide might be his own hand, so half of it is left
-    // in: under-correcting is a little climb, over-correcting is the aim fighting him.
-    const float strength = trusted_ ? kFullStrength : kAmbiguousStrength;
+    // Not firing: an isolated upward slide is his own thumb turning the camera, not recoil. Only a climb seen on
+    // several looks in a row, or the fire finger saying he is firing, moves the aim.
+    if (!trusted_ && climbingLooks_ < kClimbingLooksToTrust) {
+        stats_.appliedPx = 0.0f;
+        stats_.measuring = false;
+        return 0.0f;
+    }
+    // The slider: 0 off, 5 takes the whole measured climb off.
+    const float strength = static_cast<float>(level_) / 5.0f;
     const float applied = climbPxPerSecond_ * seconds * strength;
     stats_.appliedPx = applied;
     stats_.climbPxPerSecond = climbPxPerSecond_;

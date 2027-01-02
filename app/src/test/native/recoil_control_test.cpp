@@ -19,7 +19,7 @@ void climb(RecoilControl& recoil, float pxPerSecond, int64_t startNs) {
 
 TEST(recoil_measures_a_climb_and_pushes_the_aim_down) {
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, true, 1'000'000'000);
     climb(recoil, 300.0f, 1'000'000'000);
     // A third of a second of step: 300 px/s for 0.3 s is 90 px, and at full strength all of it is taken off.
@@ -37,7 +37,7 @@ TEST(a_slide_while_the_fire_finger_is_up_is_corrected_at_half_strength) {
     // measure nothing at all, which is the weapon climbing with the feature on. The slide is trusted at half weight and
     // taken off at half strength, so the correction can fall short but never fight him.
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, false, 1'000'000'000);
     climb(recoil, 400.0f, 1'000'000'000);
     CHECK(recoil.stats().measuring);
@@ -56,7 +56,7 @@ TEST(recoil_stays_off_until_it_is_switched_on) {
 
 TEST(recoil_ignores_a_slide_that_is_too_small_to_be_a_weapon) {
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, true, 1'000'000'000);
     climb(recoil, 10.0f, 1'000'000'000);   // 10 px a second is the picture breathing, not recoil
     CHECK_NEAR(recoil.step(1'300'000'000), 0.0, 1e-4);
@@ -64,13 +64,13 @@ TEST(recoil_ignores_a_slide_that_is_too_small_to_be_a_weapon) {
 
 TEST(recoil_takes_the_whole_climb_whatever_the_fire_finger_says) {
     RecoilControl measuring;
-    measuring.setEnabled(true);
+    measuring.setLevel(5);
     measuring.setFiringKnown(true, true, 1'000'000'000);
     climb(measuring, 400.0f, 1'000'000'000);
     const float sure = measuring.step(1'050'000'000);
 
     RecoilControl guessing;
-    guessing.setEnabled(true);
+    guessing.setLevel(5);
     guessing.setFiringKnown(false, false, 1'000'000'000);   // nobody knows whether he is firing
     climb(guessing, 400.0f, 1'000'000'000);
     const float guessed = guessing.step(1'050'000'000);
@@ -81,7 +81,7 @@ TEST(recoil_takes_the_whole_climb_whatever_the_fire_finger_says) {
 
 TEST(recoil_fades_after_the_burst) {
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, true, 1'000'000'000);
     climb(recoil, 500.0f, 1'000'000'000);
     recoil.setFiringKnown(true, false, 1'100'000'000);
@@ -96,14 +96,14 @@ TEST(recoil_fades_after_the_burst) {
 
 TEST(recoil_forgets_everything_when_switched_off) {
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, true, 1'000'000'000);
     climb(recoil, 500.0f, 1'000'000'000);
     CHECK(recoil.stats().measuring);
-    recoil.setEnabled(false);
+    recoil.setLevel(0);
     CHECK(!recoil.stats().measuring);
     CHECK_NEAR(recoil.stats().climbPxPerSecond, 0.0, 1e-4);
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     CHECK_NEAR(recoil.step(1'100'000'000), 0.0, 1e-4);
 }
 
@@ -111,7 +111,7 @@ TEST(a_burst_with_the_game_own_fire_button_is_still_corrected) {
     // The app's fire button is on but its finger is not down: he pulls the trigger himself. The climb must still be
     // measured and taken off, at the cautious half strength, instead of nothing at all.
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, false, 1'000'000'000LL);
     for (int i = 1; i <= 10; ++i) {
         recoil.addSlide(1'000'000'000LL + i * 16'000'000LL, 1'000'000'000LL + (i + 1) * 16'000'000LL, 8.0f, 0.9f);
@@ -127,7 +127,7 @@ TEST(a_burst_with_the_game_own_fire_button_is_still_corrected) {
 
 TEST(the_whole_climb_is_taken_when_the_fire_finger_says_he_is_firing) {
     RecoilControl recoil;
-    recoil.setEnabled(true);
+    recoil.setLevel(5);
     recoil.setFiringKnown(true, true, 1'000'000'000LL);
     for (int i = 1; i <= 20; ++i) {
         recoil.addSlide(1'000'000'000LL + i * 16'000'000LL, 1'000'000'000LL + (i + 1) * 16'000'000LL, 8.0f, 0.9f);

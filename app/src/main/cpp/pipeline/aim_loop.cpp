@@ -206,11 +206,11 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
                                         static_cast<float>(display.width), static_cast<float>(display.height));
     // The weapon's climb for this step, measured from the frames (see RecoilControl). The fire finger, when it is on,
     // says when the player is firing; without it the control falls back to the slide alone.
-    recoil_.setEnabled(config_.recoil);
+    recoil_.setLevel(config_.recoil);
     recoil_.setFiringKnown(config_.fire.enabled, fire_.isDown(), nowNs);
     player.recoilPx = recoil_.step(nowNs);
     // What the recoil control measured and did, about once a second, so a phone log shows whether the correction ran.
-    if (config_.recoil && nowNs - lastRecoilLogNs_ >= 1000000000LL) {
+    if (config_.recoil > 0 && nowNs - lastRecoilLogNs_ >= 1000000000LL) {
         lastRecoilLogNs_ = nowNs;
         const RecoilControl::Stats rs = recoil_.stats();
         LOGI("Recoil: climb %.0f px/s, applied %.2f px this step, %s, %s", rs.climbPxPerSecond, rs.appliedPx,

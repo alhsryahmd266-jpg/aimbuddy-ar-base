@@ -63,7 +63,7 @@ struct Settings {
      * whole of it is cancelled. It works with the fire finger off too, on the slide alone, and corrects less then,
      * because a slide the player's own hand could have caused must not be fought.
      */
-    bool recoilControl = true;
+    int recoilLevel = 5;                  ///< 0 to 5: 0 off, 5 the whole measured climb taken off.
     float aimFovRadius = 120.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
     int aimPriority = 0;                  ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     int aimAfterLanding = 0;              ///< Once on a target: 0 keep following it, 1 one correction and then leave it to the player.

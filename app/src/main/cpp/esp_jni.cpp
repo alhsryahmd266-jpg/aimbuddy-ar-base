@@ -127,7 +127,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.learnedConfidence = settings.learnedConfidence;
 
     const aimbuddy::TouchArea fireButton = settings.fireButtonOn(displayWidth, displayHeight);
-    config.recoil = settings.recoilControl;
+    config.recoil = settings.recoilLevel;
     config.fire.enabled = settings.fireEnabled && displayWidth > 0.0f;
     config.fire.mode = static_cast<aimbuddy::FireMode>(settings.fireMode);
     config.fire.buttonX = fireButton.centerX;

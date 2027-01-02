@@ -29,7 +29,7 @@ struct AimLoopConfig {
     CameraResponse learned;
     float learnedConfidence = 0.0f;
     FireSettings fire;             ///< The fire finger: whether it is on, how it presses, and where the button is.
-    bool recoil = false;           ///< Take the weapon's measured climb off the aim.
+    int recoil = 0;                ///< 0 to 5: take the weapon's measured climb off the aim, 0 off, 5 the whole climb.
 };
 
 /**

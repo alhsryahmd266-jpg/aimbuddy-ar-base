@@ -61,7 +61,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     float legacyCorrection = correctionForLevel(s.aimCorrectionLevel);
     visit("aimCorrection", legacyCorrection);
     visit("aimCorrectionLevel", s.aimCorrectionLevel);
-    visit("recoilControl", s.recoilControl);
+    visit("recoilLevel", s.recoilLevel);
     visit("aimFovRadius", s.aimFovRadius);
     visit("aimPriority", s.aimPriority);
     visit("aimAfterLanding", s.aimAfterLanding);

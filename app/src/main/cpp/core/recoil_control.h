@@ -35,10 +35,10 @@ public:
         bool measuring = false;          ///< True once there is a climb figure to work with.
     };
 
-    /// Turns the whole thing on or off. Off forgets the climb, so turning it back on starts from nothing.
-    void setEnabled(bool enabled);
+    /// 0 to 5: 0 off, 5 takes the whole measured climb off. Changing it forgets the climb.
+    void setLevel(int level);
 
-    bool enabled() const { return enabled_; }
+    bool enabled() const { return level_ > 0; }
 
     /**
      * The fire finger's word on whether the player is firing. While this is being called with true or false, the
@@ -71,17 +71,18 @@ public:
 private:
     static constexpr float kMinClimbPxPerSecond = 15.0f;   ///< Below this the slide is noise, not a weapon.
     static constexpr float kFullStrength = 1.0f;           ///< Cancels the whole measured climb.
-    static constexpr float kAmbiguousStrength = 0.5f;      ///< When the finger could explain it too, take half.
+    static constexpr int kClimbingLooksToTrust = 3;        ///< Climbs seen in a row before the slide alone is believed.
     static constexpr float kForgetPerSecond = 0.6f;        ///< How fast the climb fades once firing stops.
     static constexpr float kMaxStepSeconds = 0.05f;        ///< A long gap between steps is not one big jump.
 
-    bool enabled_ = false;
+    int level_ = 0;
     /// True when the last measurement came from the fire finger saying he is firing, so the whole climb may be taken.
     bool trusted_ = false;
     bool firingKnown_ = false;
     bool firing_ = false;
     int64_t lastStepNs_ = 0;
     float climbPxPerSecond_ = 0.0f;
+    int climbingLooks_ = 0;   ///< Looks in a row that saw a climb: an idle camera move is not sustained like a weapon.
     Stats stats_{};
 };
 
