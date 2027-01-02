@@ -157,7 +157,9 @@ class TouchHelper(private val context: Context) {
             when (route) {
                 Route.SHIZUKU -> ShizukuProcess.start(command)
                 Route.ROOT -> RootShell.start(command)
-                Route.ACCESSIBILITY -> 0   // nothing to launch: the system starts that service
+                // Nothing to launch: the system starts the accessibility service itself, and the helper is never
+                // started that way.
+                Route.ACCESSIBILITY -> error("the accessibility service is not a touch helper")
             }
         } catch (e: Exception) {
             // Shown to the player under the failure: Shizuku refused, or the program could not be run.
