@@ -8,6 +8,7 @@ font engine the menu uses, which used to leave the menu blank).
 | --- | --- | --- |
 | `Geist-Regular.ttf` | Geist by Vercel: Latin and Cyrillic text | SIL OFL 1.1 (`Geist-OFL.txt`) |
 | `NotoSansSC-Subset.ttf` | Noto Sans SC reduced to the characters the Chinese texts use | SIL OFL 1.1 (`NotoSansSC-OFL.txt`) |
+| `Amiri-Regular.ttf` | Amiri: the Arabic of the menu. The menu joins and reorders Arabic itself (see `core/arabic_text.h`), so the font must carry the presentation forms U+FE70..U+FEFF - Amiri carries all 121 the shaper can emit; Cairo, the font used before it, was missing 36 of them and drew each as a question mark | SIL OFL 1.1 (`Amiri-OFL.txt`) |
 
 ## Adding or changing Chinese text
 
