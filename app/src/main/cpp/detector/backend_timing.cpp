@@ -15,7 +15,7 @@ constexpr int kBenchmarkWarmupRuns = 3;
 constexpr int kBenchmarkTimedRuns = 12;
 
 /// CPU worker threads are capped so the game keeps most of the fast cores.
-constexpr int kMaxCpuThreads = 3;
+constexpr int kMaxCpuThreads = 6;
 
 }  // namespace
 

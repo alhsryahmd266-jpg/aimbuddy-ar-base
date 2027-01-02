@@ -31,6 +31,20 @@ constexpr float kMaxStrength = 5.0f;
 
 /// The shortest time constant allowed however high the strength goes: below a few frames the approach
 /// overshoots the target instead of closing on it.
+/// The hardest the correction pull goes: five times the app's own pull, the top of the six steps.
+constexpr float kMaxCorrection = 5.0f;
+
+/// How long a new detection takes to pull the aim point all the way to itself. Short on purpose: a longer blend is
+/// smoother and later, and late is the complaint.
+/// The fastest the aim point may be corrected toward a new detection, in screen pixels per second. High on purpose:
+/// ordinary movement is under it and is taken whole, so this only ever softens a jump.
+constexpr float kAimCorrectionPxPerSecond = 12000.0f;
+
+/// After the target reverses, the lead is held back this share for kTurnDampS, so the aim does not shoot past a
+/// turning target and come back. A little lag through a sharp turn is invisible; a bounce is not.
+constexpr float kTurnDampShare = 0.35f;
+constexpr float kTurnDampS = 0.15f;
+
 constexpr float kMinTimeConstantS = 0.004f;
 
 /// Finger speed limit at strength 0, as a fraction of the limit at strength 1.
@@ -213,6 +227,24 @@ AimOutput AimController::step(int64_t nowNs, const Tracker& tracker, const Model
     if (!beginPursuit(nowNs, response, tracker, profile, &pursuit)) {
         // Nobody to follow: let go. A lock that is only briefly out of sight keeps the finger down, still.
         AimOutput out;
+        if (player.recoilPx != 0.0f) {
+            // The weapon's climb is taken off even with nobody locked: a finger of its own pushes the aim down.
+            const float gainY = std::max(response.gainY, 0.05f);
+            const float yDirection = response.invertY ? -1.0f : 1.0f;
+            const float move = player.recoilPx / gainY * yDirection;
+            if (!touching_) {
+                touching_ = true;
+                fingerX_ = settings_.anchorX;
+                fingerY_ = settings_.anchorY;
+                out = {AimAction::kTouchDown, fingerX_, fingerY_};
+            } else {
+                fingerY_ += move;
+                motion_->recordFinger(nowNs, static_cast<int64_t>(dt * 1e9f), 0.0f, move);
+                out = {AimAction::kTouchMove, fingerX_, fingerY_};
+            }
+            noteFinger();
+            return out;
+        }
         if (lockedTrackId() < 0) {
             out = lift();
             endRun();
@@ -642,9 +674,45 @@ bool AimController::beginPursuit(int64_t nowNs, const CameraResponse& response, 
     const AimPoint aim = chooseAimPoint(*body, head, settings_.zone);
 
     pursuit->body = body;
-    pursuit->errorX = aim.x - crosshairX_;
-    pursuit->errorY = aim.y - crosshairY_;
+
+    // The aim point follows the tracker every step, so it moves between detections with the target. A correction is
+    // taken whole unless it is a jump: only a step bigger than kAimCorrectionPxPerSecond * dt is spread over the next
+    // few steps, which softens a snap without ever adding lag to ordinary movement.
+    const float dt = lastPursuitNs_ > 0 && nowNs > lastPursuitNs_
+                         ? std::min(static_cast<float>(nowNs - lastPursuitNs_) / 1.0e9f, 0.1f)
+                         : 0.0f;
+    if (!hasSmoothed_ || body->id != smoothedTrackId_) {
+        smoothedX_ = aim.x;   // a new target is taken where it is
+        smoothedY_ = aim.y;
+        smoothedTrackId_ = body->id;
+        hasSmoothed_ = true;
+    } else if (dt > 0.0f) {
+        const float maxStep = kAimCorrectionPxPerSecond * dt;
+        smoothedX_ += std::clamp(aim.x - smoothedX_, -maxStep, maxStep);
+        smoothedY_ += std::clamp(aim.y - smoothedY_, -maxStep, maxStep);
+    }
+    lastPursuitNs_ = nowNs;
+    pursuit->errorX = smoothedX_ - crosshairX_;
+    pursuit->errorY = smoothedY_ - crosshairY_;
     pursuit->distance = std::hypot(pursuit->errorX, pursuit->errorY);
+
+    // A target that turns round has been led the wrong way until the next detection. Notice the turn and hold the
+    // lead back for a moment, so the aim comes round to the new direction instead of overshooting it.
+    const float speed = std::hypot(body->velocityX, body->velocityY);
+    if (hasLastVelocity_) {
+        const float lastSpeed = std::hypot(lastVelocityX_, lastVelocityY_);
+        // Only a target clearly running: a slow one is not led far enough for a turn to overshoot, and damping it
+        // would only make the aim late.
+        if (speed > 150.0f && lastSpeed > 150.0f) {
+            const float dot = body->velocityX * lastVelocityX_ + body->velocityY * lastVelocityY_;
+            if (dot < 0.0f) {
+                turnDampUntilNs_ = nowNs + static_cast<int64_t>(kTurnDampS * 1.0e9f);
+            }
+        }
+    }
+    lastVelocityX_ = body->velocityX;
+    lastVelocityY_ = body->velocityY;
+    hasLastVelocity_ = true;
     pursuit->movingShare = movingShareOf(*body);
 
     // The dead zone keeps the finger still when already on target. A moving target must be
@@ -694,7 +762,9 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     // Strength is split into the original 0 to 1 part and the multiplier above it (see kMaxStrength).
     const float strengthBase = std::clamp(settings_.strength, 0.0f, 1.0f);
     const float strengthExtra = std::clamp(settings_.strength, 1.0f, kMaxStrength);
-    const float followShare = pursuit.movingShare * std::clamp(0.5f + strengthBase, 0.0f, 1.0f) * (1.0f - blindness);
+    const float turnDamp = nowNs < turnDampUntilNs_ ? kTurnDampShare : 1.0f;
+    const float followShare =
+        pursuit.movingShare * std::clamp(0.5f + strengthBase, 0.0f, 1.0f) * (1.0f - blindness) * turnDamp;
     step.x += body.velocityX / gainX * dt * followShare;
     step.y += body.velocityY / gainY * dt * followShare * yDirection;
 
@@ -711,10 +781,13 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         // pull the app has always had; below 1 the aim barely corrects and the player does the rest,
         // above 1 it pulls harder and keeps correcting. It scales the closing, not the time constant,
         // so it changes how much of the remaining error is taken each cycle and nothing else.
-        const float pull = std::clamp(settings_.correction, 0.0f, 2.0f);
+        const float pull = std::clamp(settings_.correction, 0.0f, kMaxCorrection);
         const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness) * pull;
+        // The recoil move already takes the crosshair down this step, so it is taken off the error the feedback closes on:
+        // otherwise the feedback pulls the aim straight back up to the head and cancels the correction.
+        const float recoilOffsetY = player.recoilPx / gainY * yDirection;
         step.x += pursuit.errorX * shrink / gainX * closing;
-        step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
+        step.y += (pursuit.errorY * shrink / gainY * closing * yDirection) - recoilOffsetY * closing;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
@@ -735,6 +808,10 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         const float scale = length > 0.0f ? allowed / length : 0.0f;
         step.x *= scale;
         step.y *= scale;
+    }
+    // The weapon's climb, taken off the aim after the clamp: the correction is not the aim's own move and is never cut.
+    if (player.recoilPx != 0.0f) {
+        step.y += player.recoilPx / gainY * yDirection;
     }
     return step;
 }

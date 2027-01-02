@@ -203,7 +203,6 @@ private fun OverlayGroup(settings: SettingsView, actions: SettingsActions) {
                 onValueChange = { actions.set("boxThickness", it.roundToInt().toString()) },
             )
         }
-        toggleRow("showLabels", R.string.s_labels, true, settings, actions)
         toggleRow("showAimPoint", R.string.s_aim_point, true, settings, actions)
         toggleRow("showDetectionArea", R.string.s_detection_outline, true, settings, actions)
         toggleRow("showAimReach", R.string.s_aim_reach_circle, true, settings, actions)
@@ -306,13 +305,17 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
-            val correction = settings.float("aimCorrection", 1f)
+            // The same six steps the overlay menu offers, and the same ones the controller uses: 0 leaves the aim alone,
+            // 1 is the app's own pull, 5 is five times it. Written as the level, not as a strength, so the two screens
+            // cannot disagree about what step 4 means.
+            val correction = settings.int("aimCorrectionLevel", 1)
             SliderRow(
                 title = stringResource(R.string.s_corrections),
-                value = correction,
-                range = 0f..2f,
-                valueText = String.format("%.2f", correction),
-                onValueChange = { actions.set("aimCorrection", it.toString()) },
+                value = correction.toFloat(),
+                range = 0f..5f,
+                steps = 4,
+                valueText = correction.toString(),
+                onValueChange = { actions.set("aimCorrectionLevel", it.roundToInt().toString()) },
             )
         }
         row {
@@ -512,20 +515,6 @@ private fun AboutGroup(updateStatus: UpdateStatus, autoUpdateCheck: Boolean, act
             ListRow(
                 title = stringResource(R.string.about_version),
                 trailing = { RowValue(BuildConfig.AIMBUDDY_VERSION) },
-            )
-        }
-        row {
-            ListRow(
-                title = stringResource(R.string.about_updates),
-                trailing = { RowValue(updateText(updateStatus)) },
-                onClick = actions.updateAction,
-            )
-        }
-        row {
-            SwitchRow(
-                title = stringResource(R.string.s_auto_update),
-                checked = autoUpdateCheck,
-                onCheckedChange = actions.setAutoUpdateCheck,
             )
         }
         row {

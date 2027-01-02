@@ -13,8 +13,8 @@
 
 namespace aimbuddy {
 
-/// Gap between a parked zone and the bottom edge of the display, in pixels.
-constexpr float kParkedEdgePx = 12.0f;
+/// The layout of the settings file this build writes and expects.
+constexpr int kSettingsVersion = 2;
 
 namespace {
 
@@ -56,7 +56,12 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("ignoreOwnCharacter", s.ignoreOwnCharacter);
     visit("aimZone", s.aimZone);
     visit("aimStrength", s.aimStrength);
-    visit("aimCorrection", s.aimCorrection);
+    // The correction is five steps now. A file from an older build holds a multiplier instead (0 to 2, 1 being the
+    // app's own pull); it is read and turned into the nearest step, so a player keeps the strength they had.
+    float legacyCorrection = correctionForLevel(s.aimCorrectionLevel);
+    visit("aimCorrection", legacyCorrection);
+    visit("aimCorrectionLevel", s.aimCorrectionLevel);
+    visit("recoilLevel", s.recoilLevel);
     visit("aimFovRadius", s.aimFovRadius);
     visit("aimPriority", s.aimPriority);
     visit("aimAfterLanding", s.aimAfterLanding);
@@ -73,7 +78,6 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("anchorY", s.anchorY);
     visit("anchorRadius", s.anchorRadius);
     visit("showAnchor", s.showAnchor);
-    visit("landscapePark", s.landscapePark);
     visit("anchorOpacity", s.anchorOpacity);
     visit("fireEnabled", s.fireEnabled);
     visit("fireMode", s.fireMode);
@@ -88,6 +92,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("touchBackend", s.touchBackend);
     visit("streamerMode", s.streamerMode);
     visit("language", s.language);
+    visit("settingsVersion", s.settingsVersion);
 }
 
 /// Appends `name=value` for each field it is given.
@@ -212,7 +217,7 @@ void Settings::clamp() {
     colourMinHeight = clampTo(colourMinHeight, 10.0f, 300.0f);
     aimZone = std::clamp(aimZone, 0, 2);
     aimStrength = clampTo(aimStrength, 0.0f, 5.0f);
-    aimCorrection = clampTo(aimCorrection, 0.0f, 2.0f);
+    aimCorrectionLevel = std::clamp(aimCorrectionLevel, 0, 5);
     aimFovRadius = clampTo(aimFovRadius, 40.0f, 650.0f);
     aimPriority = std::clamp(aimPriority, 0, 2);
     aimAfterLanding = std::clamp(aimAfterLanding, 0, 1);
@@ -246,14 +251,6 @@ Settings Settings::resetKeepingLanguage() const {
 
 TouchArea Settings::touchAreaOn(float displayWidth, float displayHeight) const {
     TouchArea area;
-    if (landscapePark && displayWidth > displayHeight && displayWidth > 0.0f && displayHeight > 0.0f) {
-        // Parked for landscape: the finger rests at the bottom centre, where a thumb reaches in landscape,
-        // instead of at the place it was set in portrait.
-        area.radiusPx = std::min(anchorRadius, displayHeight * 0.25f);
-        area.centerX = displayWidth * 0.5f;
-        area.centerY = displayHeight - area.radiusPx - kParkedEdgePx;
-        return area;
-    }
     area.centerX = anchorX * displayWidth;
     area.centerY = anchorY * displayHeight;
     area.radiusPx = anchorRadius;
@@ -363,6 +360,14 @@ bool SettingsStore::load(const std::string& path) {
         dirty_ = true;
     }
     settings_.clamp();
+    // Version 2: the two zones start the same small size, and a size stored by an older build is thrown away once,
+    // so a new default actually reaches the screen.
+    if (settings_.settingsVersion < kSettingsVersion) {
+        settings_.detectionZoneRadius = Settings().detectionZoneRadius;
+        settings_.aimFovRadius = Settings().aimFovRadius;
+        settings_.settingsVersion = kSettingsVersion;
+        dirty_ = true;
+    }
     beforeLoad_.clear();
     loaded_ = true;
     return read;

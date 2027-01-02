@@ -51,12 +51,13 @@ constexpr int64_t kDisplayLeadNs = 20'000'000;
 /// the newest detection came from, so a slow phone does not draw a box where the target was half a second ago. Capped
 /// because a long projection overshoots when the target turns.
 constexpr int64_t kMaxDisplayLeadNs = 120'000'000;
-/// Gap between a parked vision-box outline and the bottom edge, in pixels.
-constexpr float kParkedGuideEdgePx = 12.0f;
 
 // Overlay frame caps. The menu may render faster for smoother slider feedback.
 constexpr int kBaseFpsCap = 60;
 constexpr int kMenuFpsCap = 90;
+
+/// Height of a full-width page button, in font sizes.
+constexpr float kPageButtonEm = 2.2f;
 
 // How long the draw thread waits before looking again for an ImGui that is not yet attached.
 constexpr int kNotReadyWaitMs = 16;
@@ -482,6 +483,13 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
         list->AddLine(ImVec2(crosshair.x, crosshair.y - arm), ImVec2(crosshair.x, crosshair.y + arm), crossColor, 3.0f);
     }
 
+    // How old the picture behind what is drawn is: the age of the newest result plus the time since it arrived.
+    {
+        const aimbuddy::DetectionPipeline::Stats stats = aimbuddy::pipeline().stats();
+        if (stats.frameAgeMs > 0.0f) {
+            aimbuddy::pipeline().noteDrawAgeMs(stats.frameAgeMs + stats.sinceResultMs);
+        }
+    }
     aimbuddy::TrackView views[aimbuddy::kMaxTracks];
     const int viewCount = collectTargets(views);
     const aimbuddy::ModelProfile& profile = aimbuddy::pipeline().profile();
@@ -490,7 +498,8 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
     style.color = clearOfTarget(
         ImGui::ColorConvertFloat4ToU32(ImVec4(settings.boxColor[0], settings.boxColor[1], settings.boxColor[2], 1.0f)), settings);
     style.thickness = static_cast<float>(settings.boxThickness);
-    style.showScore = settings.showLabels;
+    // The box alone: he asked for nothing written on it, and the confidence was the only thing ever drawn there.
+    style.showScore = false;
     style.showAimPoint = settings.showAimPoint;
     style.aimZone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     style.lockedTrackId = aimbuddy::aimLoop().stats().lockedTrack;
@@ -539,16 +548,10 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
     if ((settings.showDetectionArea || showGuides) && GetDetectionZoneScreenRect(&left, &top, &right, &bottom)) {
         // Drawn just outside the area the detector reads, so its outline is never in the picture it looks at.
         const float margin = kFovLineWidth + kFovGapPx;
-        float drawLeft = left;
-        float drawTop = top;
+        const float drawLeft = left;
+        const float drawTop = top;
         const float width = right - left;
         const float height = bottom - top;
-        if (settings.landscapePark && displayWidth > displayHeight) {
-            // Parked for landscape: the outline sits at the bottom centre, clear of the action, at the size the
-            // detector really reads. Where the detector reads does not move.
-            drawLeft = displayWidth * 0.5f - width * 0.5f;
-            drawTop = displayHeight - height - kParkedGuideEdgePx;
-        }
         list->AddRect(ImVec2(drawLeft - origin.x - margin, drawTop - origin.y - margin),
                       ImVec2(drawLeft + width - origin.x + margin, drawTop + height - origin.y + margin),
                       kDetectionFovColor, 0.0f, 0, kFovLineWidth);
@@ -754,7 +757,7 @@ float iconHalf() { return dp(22.0f); }
 enum class Grab { kNone, kToolbar, kMove, kResize };
 
 /// Which circle the editor moves.
-enum class EditedZone { kTouchArea, kFireButton };
+enum class EditedZone { kTouchArea, kFireButton, kDetection, kAimCircle };
 
 Grab g_grab = Grab::kNone;                           ///< GL thread only.
 EditedZone g_editedZone = EditedZone::kTouchArea;    ///< GL thread only.
@@ -777,8 +780,19 @@ struct ZoneGeometry {
     ImVec2 handle;
 };
 
+/// True for the two zones that sit on the crosshair: the detector's area and the aim's reach. They are sized, not moved.
+bool isCentredZone(EditedZone zone) { return zone == EditedZone::kDetection || zone == EditedZone::kAimCircle; }
+
 ZoneGeometry zoneGeometry(const Settings& settings, const ImVec2& origin) {
     const ImVec2 extent = displayExtent();
+    if (isCentredZone(g_editedZone)) {
+        ZoneGeometry centred;
+        centred.centre = ImVec2(extent.x * 0.5f - origin.x, extent.y * 0.5f - origin.y);
+        centred.radius = g_editedZone == EditedZone::kDetection ? settings.detectionZoneRadius : settings.aimFovRadius;
+        centred.handle = ImVec2(centred.centre.x + centred.radius * kZoneHandleSlope,
+                                centred.centre.y + centred.radius * kZoneHandleSlope);
+        return centred;
+    }
     const aimbuddy::TouchArea area = g_editedZone == EditedZone::kFireButton
                                          ? settings.fireButtonOn(extent.x, extent.y)
                                          : settings.touchAreaOn(extent.x, extent.y);   // what the app really uses
@@ -798,6 +812,14 @@ bool insideRect(const float rect[4], float x, float y) {
 /// Puts a circle back where it starts.
 void resetZone(Settings& settings, EditedZone zone) {
     const Settings defaults;
+    if (zone == EditedZone::kDetection) {
+        settings.detectionZoneRadius = defaults.detectionZoneRadius;
+        return;
+    }
+    if (zone == EditedZone::kAimCircle) {
+        settings.aimFovRadius = defaults.aimFovRadius;
+        return;
+    }
     if (zone == EditedZone::kFireButton) {
         settings.fireX = defaults.fireX;
         settings.fireY = defaults.fireY;
@@ -873,7 +895,10 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
 
     const ZoneGeometry zone = zoneGeometry(settings, origin);
     const bool fireButton = g_editedZone == EditedZone::kFireButton;
-    const ImU32 accent = fireButton ? kFireButtonColor : IM_COL32(120, 200, 255, 255);
+    const ImU32 accent = g_editedZone == EditedZone::kDetection  ? kDetectionFovColor
+                         : g_editedZone == EditedZone::kAimCircle ? kAimFovColor
+                         : fireButton                            ? kFireButtonColor
+                                                                 : IM_COL32(120, 200, 255, 255);
     list->AddCircleFilled(zone.centre, zone.radius, (accent & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 46), 96);
     list->AddCircle(zone.centre, zone.radius, accent, 96, dp(1.6f));
     const float arm = dp(7.0f);
@@ -893,7 +918,10 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
                                    ImGuiWindowFlags_NoTitleBar;
     if (ImGui::Begin("##ZoneEditor", nullptr, flags)) {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(dp(280.0f), windowSize.x - dp(40.0f)));
-        ImGui::TextUnformatted(T(fireButton ? Key::FireEditorHint : Key::ZoneEditorHint));
+        const Key hint = fireButton                                   ? Key::FireEditorHint
+                         : isCentredZone(g_editedZone)                    ? Key::ZoneSizeHint
+                                                                          : Key::ZoneEditorHint;
+        ImGui::TextUnformatted(T(hint));
         ImGui::PopTextWrapPos();
         if (ImGui::Button(T(Key::Done), ImVec2(dp(84.0f), 0.0f))) {
             g_zoneEditing.store(false, std::memory_order_relaxed);
@@ -902,7 +930,11 @@ void drawZoneEditor(const Settings& settings, const ImVec2& origin) {
             resetTouch();
         }
         ImGui::SameLine();
-        if (ImGui::Button(T(fireButton ? Key::ResetFireButton : Key::ResetTouchArea))) {
+        const Key reset = g_editedZone == EditedZone::kDetection  ? Key::ResetVisionSize
+                          : g_editedZone == EditedZone::kAimCircle ? Key::ResetAimSize
+                          : fireButton                            ? Key::ResetFireButton
+                                                                  : Key::ResetTouchArea;
+        if (ImGui::Button(T(reset))) {
             Settings edited = settings;
             resetZone(edited, g_editedZone);
             aimbuddy::settingsStore().applyEdit(settings, edited);
@@ -934,6 +966,14 @@ void resizeZoneTo(const ImVec2& finger, const ImVec2& origin) {
     const ImVec2 extent = displayExtent();
     aimbuddy::settingsStore().update([&](Settings& settings) {
         const ZoneGeometry zone = zoneGeometry(settings, origin);
+        if (g_editedZone == EditedZone::kDetection) {
+            settings.detectionZoneRadius = distanceBetween(finger, zone.centre);
+            return;
+        }
+        if (g_editedZone == EditedZone::kAimCircle) {
+            settings.aimFovRadius = distanceBetween(finger, zone.centre);
+            return;
+        }
         if (g_editedZone == EditedZone::kFireButton) {
             settings.fireRadius = distanceBetween(finger, zone.centre);
             return;
@@ -958,7 +998,7 @@ bool handleZoneTouch(int action, float x, float y) {
         const ZoneGeometry zone = zoneGeometry(aimbuddy::settingsStore().get(), origin);
         if (distanceBetween(finger, zone.handle) <= zoneHandleGrabRadius()) {
             g_grab = Grab::kResize;
-        } else if (distanceBetween(finger, zone.centre) <= zone.radius) {
+        } else if (!isCentredZone(g_editedZone) && distanceBetween(finger, zone.centre) <= zone.radius) {
             g_grab = Grab::kMove;
             g_grabOffset = ImVec2(zone.centre.x - x, zone.centre.y - y);
         }
@@ -1090,7 +1130,7 @@ bool drawColourSection(Settings& s) {
 
 bool drawVisualsTab(Settings& s) {
     bool changed = false;
-    changed |= ImGui::Checkbox(T(Key::ShowLabels), &s.showLabels);
+    // The label on the box is gone (see showScore above), so its switch is gone with it.
     changed |= ImGui::Checkbox(T(Key::ShowSnapLine), &s.showSnapLine);
     if (s.showSnapLine) {
         const char* lineStarts[] = {T(Key::SnapLineCrosshair), T(Key::SnapLineTop), T(Key::SnapLineBottom)};
@@ -1114,11 +1154,22 @@ bool drawVisualsTab(Settings& s) {
         changed |= ImGui::Checkbox(T(Key::IgnoreOwnCharacter), &s.ignoreOwnCharacter);
         menu::Footnote(T(Key::IgnoreOwnCharacterHint));
     }
-    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px");
+    // The two zones, one under the other: the vision box, then the aim circle. Both are read by the overlay and the
+    // detector on the next frame, so the shape on the game changes while the slider moves, not when the menu closes.
+    if (menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px")) {
+        changed = true;
+        aimbuddy::pipeline().capture().setZoneRadius(s.detectionZoneRadius);   // live, even with the assist stopped
+    }
+    if (menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px")) {
+        changed = true;
+    }
+    if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
+                         menu::PillStyle::kTinted)) {
+        openZoneEditor(EditedZone::kDetection);
+    }
     ImGui::Separator();
 
     changed |= ImGui::Checkbox(T(Key::ShowAnchor), &s.showAnchor);
-    changed |= ImGui::Checkbox(T(Key::LandscapePark), &s.landscapePark);
     if (s.showAnchor) {
         changed |= menu::Slider(T(Key::AnchorOpacity), &s.anchorOpacity, 0.1f, 1.0f, "%.2f");
     }
@@ -1136,7 +1187,6 @@ bool drawVisualsTab(Settings& s) {
 }
 
 /// A button that stands alone in a page is this tall, in font heights, and as wide as the page.
-constexpr float kPageButtonEm = 2.2f;
 
 /// The fire finger's settings, and the button that places it on the game's fire button.
 bool drawFireSection(Settings& s) {
@@ -1178,8 +1228,20 @@ bool drawAimTab(Settings& s) {
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 5.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimCorrection), &s.aimCorrection, 0.0f, 2.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 40.0f, 650.0f, "%.0f px");
+    // The corrections: six steps, 0 off, 1 exactly what the app has always done, 5 five times that.
+    const char* corrections[] = {T(Key::Correction0), T(Key::Correction1), T(Key::Correction2),
+                                 T(Key::Correction3), T(Key::Correction4), T(Key::Correction5)};
+    changed |= menu::Choice(T(Key::AimCorrection), &s.aimCorrectionLevel, corrections, 6);
+    // The recoil: a switch, and a line that says how it is measuring when the fire finger is off.
+    changed |= menu::SliderInt(T(Key::RecoilControl), &s.recoilLevel, 0, 5, "%d");
+    if (s.recoilLevel > 0 && aimbuddy::aimLoop().recoil().stats().onFallback) {
+        menu::Footnote(T(Key::RecoilFallback));
+    }
+    // The aim circle's size slider sits with the vision box's, in the detector section, so the two are set together.
+    if (menu::PillButton(T(Key::SizeByHand), ImVec2(menu::ContentWidth(), kPageButtonEm * ImGui::GetFontSize()),
+                         menu::PillStyle::kTinted)) {
+        openZoneEditor(EditedZone::kAimCircle);
+    }
     const char* priorities[] = {T(Key::PriorityNearest), T(Key::PriorityLargest), T(Key::PriorityCertain)};
     changed |= menu::Choice(T(Key::AimPriority), &s.aimPriority, priorities, 3);
     const char* afterLanding[] = {T(Key::AfterKeepFollowing), T(Key::AfterOneCorrection)};
@@ -1243,6 +1305,11 @@ bool drawInfoTab(Settings& s, int bodyCount) {
     ImGui::Text("%s: %.0f", T(Key::InfoDetectionsPerSecond), stats.detectionsPerSecond);
     ImGui::Text("%s: %.0f ms (%s)", T(Key::InfoDelay), stats.frameAgeMs, stats.backend);
     ImGui::Text("%s: %.1f ms", T(Key::InfoInference), stats.inferenceMs);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoCapture), stats.copyMs);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoQueue), stats.queueMs);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoTeammate), stats.vetoMs);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoTrack), stats.trackMs);
+    ImGui::Text("%s: %.1f ms", T(Key::InfoDrawAge), stats.drawAgeMs);
     ImGui::Text("%s: %d", T(Key::InfoTargets), bodyCount);
     ImGui::Text("%s: %dx%d", T(Key::InfoScreen), g_windowWidth, g_windowHeight);
     ImGui::TextDisabled("github.com/1337XCode/AimBuddy");

@@ -20,6 +20,7 @@ struct RoiFrame {
     RoiRect roi;                ///< Where the region sits in the capture image.
     CaptureGeometry geometry;   ///< Grid sizes in effect when the frame was taken.
     int64_t captureTimeNs = 0;  ///< When the frame was on screen (steady clock).
+    int64_t publishedNs = 0;    ///< When the copy finished and the pipeline was woken (steady clock).
 };
 
 /**
@@ -62,12 +63,16 @@ public:
     LatestMailbox<RoiFrame>& mailbox() { return mailbox_; }
     const LatestMailbox<RoiFrame>& mailbox() const { return mailbox_; }
 
+    /// Smoothed time of the last region copy (lock, copy, unlock), in milliseconds.
+    float copyMs() const { return copyMs_.load(std::memory_order_relaxed); }
+
 private:
     mutable std::mutex geometryMutex_;
     CaptureGeometry geometry_;
     std::atomic<float> zoneRadius_{200.0f};
     std::atomic<int> modelSize_{256};
     LatestMailbox<RoiFrame> mailbox_;
+    std::atomic<float> copyMs_{0.0f};
     FrameObserver observer_;
     bool loggedBadFormat_ = false;
 };

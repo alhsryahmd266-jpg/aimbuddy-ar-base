@@ -27,7 +27,7 @@ struct Settings {
     // --- What is drawn ---
     float boxColor[3] = {1.0f, 0.2f, 0.2f};
     int boxThickness = 2;                 ///< Pixels, 1 to 6.
-    bool showLabels = true;               ///< Confidence next to each box.
+    bool showLabels = false;               ///< Confidence next to each box.
     bool showAimPoint = true;             ///< A marker where the assist aims.
     bool showSnapLine = false;            ///< A line to the nearest target...
     int snapLineFrom = 0;                 ///< ...from 0 the crosshair, 1 the middle of the top of the screen, 2 of its bottom.
@@ -38,7 +38,7 @@ struct Settings {
 
     // --- Detection ---
     float confidence = 0.5f;              ///< Lowest detector confidence that starts a target.
-    float detectionZoneRadius = 80.0f;   ///< Pixels around the crosshair the detector looks at. Starts small; the user widens it.
+    float detectionZoneRadius = 120.0f;   ///< Pixels around the crosshair the detector looks at. Starts small; the user widens it.
     int detector = 0;                     ///< What finds the targets: 0 the detection model, 1 a colour (experimental; needs no model). Read when the assist starts.
     bool colourLearned = false;           ///< A colour to look for has been learned, so the colour detector has something to find.
     float colourHue = 0.0f;               ///< The colour's hue in degrees, 0 to 360.
@@ -52,8 +52,19 @@ struct Settings {
     bool assistEnabled = false;
     int aimZone = 0;                      ///< Part of a target to steer towards: 0 head, 1 chest, 2 centre.
     float aimStrength = 1.0f;             ///< 0 to 5: how quickly the aim closes on a target. 1 is the original maximum, 5 is five times it.
-    float aimCorrection = 1.0f;           ///< 0 to 2: how hard each cycle pulls the aim onto a locked target. 1 is the app's own pull.
-    float aimFovRadius = 80.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
+    /**
+     * How hard each cycle pulls the aim onto a locked target, as five steps of strength the player picks:
+     * 0 leaves the aim alone, 1 is the app's own pull (what every earlier build did), 5 is five times that.
+     */
+    int aimCorrectionLevel = 1;
+
+    /**
+     * Takes the weapon's climb off the aim. The climb is measured from the frames - no pattern is assumed - and the
+     * whole of it is cancelled. It works with the fire finger off too, on the slide alone, and corrects less then,
+     * because a slide the player's own hand could have caused must not be fought.
+     */
+    int recoilLevel = 5;                  ///< 0 to 5: 0 off, 5 the whole measured climb taken off.
+    float aimFovRadius = 120.0f;          ///< Targets further than this from the crosshair are left alone. Starts small; the user widens it.
     int aimPriority = 0;                  ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     int aimAfterLanding = 0;              ///< Once on a target: 0 keep following it, 1 one correction and then leave it to the player.
     int aimSwitching = 1;                 ///< How readily the lock moves to another target: 0 sticky, 1 balanced, 2 quick.
@@ -69,7 +80,6 @@ struct Settings {
     float anchorY = 0.45f;                ///< ...and height.
     float anchorRadius = 250.0f;          ///< The finger never travels further than this from its resting place.
     bool showAnchor = true;               ///< Draw that resting area on screen.
-    bool landscapePark = false;           ///< In landscape, rest the assist finger at the bottom and draw the vision box there.
     float anchorOpacity = 0.3f;
 
     // --- Fire finger (experimental) ---
@@ -89,6 +99,13 @@ struct Settings {
     bool streamerMode = false;            ///< Hide the overlay from screenshots and recordings.
     int language = 3;                     ///< 0 English, 1 Chinese, 2 Russian, 3 Arabic. This build starts in Arabic.
 
+    /**
+     * Which layout of the file this is. It lets a version change something stored in an older one: the vision
+     * box and the aim circle are reset once, in version 2, because a size dragged or defaulted in an older build
+     * stayed enormous on the player's screen and no new default could reach it.
+     */
+    int settingsVersion = 0;
+
     /// Brings every value into its allowed range.
     void clamp();
 
@@ -106,6 +123,21 @@ struct Settings {
     /// Where the fire button is on a display of this size, in display pixels, its centre kept on the display.
     TouchArea fireButtonOn(float displayWidth, float displayHeight) const;
 };
+
+/**
+ * The correction multiplier for a level: 0 leaves the aim alone, 1 is the app's own pull, and the
+ * steps above it pull harder, up to five times at 5.
+ */
+inline float correctionForLevel(int level) {
+    switch (level) {
+        case 0: return 0.0f;
+        case 1: return 1.0f;
+        case 2: return 1.75f;
+        case 3: return 2.75f;
+        case 4: return 3.8f;
+        default: return 5.0f;
+    }
+}
 
 }  // namespace aimbuddy
 

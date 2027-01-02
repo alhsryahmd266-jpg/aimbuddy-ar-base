@@ -91,6 +91,20 @@ object NativeBridge {
     fun loadModel(files: ModelFiles, spec: ModelProfileSpec): Boolean =
         loadModelFiles(files.formatCode, files.modelPath, files.weightsPath, spec.roles, spec.endToEnd, spec.inputSize)
 
+    /** Loads the second model, the one that tells a teammate from an enemy (see [BundledModel.vetoModel]). */
+    fun loadVetoModel(files: ModelFiles, spec: ModelProfileSpec): Boolean =
+        loadVetoModelFiles(files.formatCode, files.modelPath, files.weightsPath, spec.roles, spec.endToEnd, spec.inputSize)
+
+    @JvmStatic
+    private external fun loadVetoModelFiles(
+        format: Int,
+        modelPath: String,
+        weightsPath: String?,
+        roles: String?,
+        endToEnd: Boolean,
+        inputSize: Int,
+    ): Boolean
+
     /**
      * The picture size a model reads, after loading it and running it once on a blank picture at [inputSize] (0 for a
      * TFLite model, which says its own); 0 when the model cannot be used. A model can crash the process doing this,

@@ -1,5 +1,7 @@
 #include "ncnn_detector.h"
 
+#include "../core/backend_line.h"
+
 #include <ncnn/gpu.h>
 
 #include <chrono>
@@ -121,6 +123,10 @@ bool NcnnDetector::load(const ModelFiles& files, const ModelProfile& profile) {
     paramPath_ = files.modelPath;
     binPath_ = files.weightsPath;
 
+    // Bind this thread to the fast cores before the network is probed: the CPU workers are started by the first
+    // parallel run (the probe below) and keep the cores they were started on, so pinning only later, in
+    // chooseBackend, left them free to sit on the little cores.
+    pinToFastCores();
     applyCommonOptions(cpuNet_.opt);
     cpuNet_.opt.use_vulkan_compute = false;
     cpuNet_.opt.num_threads = fastCoreThreadCount();
@@ -188,11 +194,21 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         return;
     }
     float gpuMs = -1.0f;
-    if (mayUseGpu && ncnn::get_gpu_count() > 0 && ncnn::get_gpu_info().type() != kGpuTypeCpu && !gpuLoaded_) {
+    gpuAllowed_ = mayUseGpu;
+    gpuCount_ = ncnn::get_gpu_count();
+    gpuIsSoftware_ = gpuCount_ > 0 && ncnn::get_gpu_info().type() == kGpuTypeCpu;
+    gpuLoadTried_ = gpuLoaded_;
+    gpuLoadOk_ = gpuLoaded_;
+    gpuFaster_ = false;
+    gpuAnswerChecked_ = false;
+    gpuAgreed_ = false;
+    if (mayUseGpu && gpuCount_ > 0 && !gpuIsSoftware_ && !gpuLoaded_) {
+        gpuLoadTried_ = true;
         applyCommonOptions(gpuNet_.opt);
         gpuNet_.opt.use_vulkan_compute = true;
         gpuNet_.set_vulkan_device(ncnn::get_default_gpu_index());
         gpuLoaded_ = loadNet(gpuNet_, paramPath_.c_str(), binPath_.c_str());
+        gpuLoadOk_ = gpuLoaded_;
         if (!gpuLoaded_) {
             gpuNet_.clear();
         }
@@ -213,15 +229,45 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
     }
 
     bool useGpu = gpuLoaded_ && gpuIsFastEnough(cpuMs, gpuMs);
-    if (useGpu && !gpuAnswersLikeCpu()) {
-        // Fast and wrong is no use: the detector would see nobody, with nothing to say why.
-        useGpu = false;
-        gpuNet_.clear();
-        gpuLoaded_ = false;
+    gpuFaster_ = useGpu;
+    if (useGpu) {
+        gpuAnswerChecked_ = true;
+        gpuAgreed_ = gpuAnswersLikeCpu();
+        if (!gpuAgreed_) {
+            // Fast and wrong is no use: the detector would see nobody, with nothing to say why.
+            useGpu = false;
+            gpuNet_.clear();
+            gpuLoaded_ = false;
+        }
     }
     useBackend(useGpu ? Backend::kVulkan : Backend::kCpu);
-    LOGI("Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms)", backendName(), cpuMs,
-         cpuNet_.opt.num_threads, gpuMs);
+    cpuMs_ = cpuMs;
+    gpuMs_ = gpuMs;
+    LOGI("%s", backendReport().c_str());
+}
+
+/**
+ * The choice in one line, so it can be logged again long after startup: the line a player's log starts with has
+ * rotated out of the log by the time the log is sent, which is how a phone stuck on the CPU stayed unexplained.
+ */
+std::string NcnnDetector::backendReport() const {
+    if (!loaded_) {
+        return std::string();
+    }
+    BackendFacts facts;
+    facts.backendName = backendName();
+    facts.cpuMs = cpuMs_;
+    facts.threads = cpuNet_.opt.num_threads;
+    facts.gpuMs = gpuMs_;
+    facts.gpuAllowed = gpuAllowed_;
+    facts.gpuCount = gpuCount_;
+    facts.gpuIsSoftware = gpuIsSoftware_;
+    facts.gpuLoadTried = gpuLoadTried_;
+    facts.gpuLoadOk = gpuLoadOk_;
+    facts.gpuFaster = gpuFaster_;
+    facts.gpuAnswerChecked = gpuAnswerChecked_;
+    facts.gpuAgreed = gpuAgreed_;
+    return backendLine(facts);
 }
 
 bool NcnnDetector::gpuAnswersLikeCpu() {

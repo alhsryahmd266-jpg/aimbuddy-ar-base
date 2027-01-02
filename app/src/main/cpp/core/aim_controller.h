@@ -49,7 +49,10 @@ struct AimSettings {
     float maxFingerSpeedPxS = 3200.0f;  ///< Ceiling on finger speed at full strength.
     float deadzoneMinPx = 2.0f;         ///< No movement when this close to the aim point...
     float deadzoneBoxFraction = 0.04f;  ///< ...or this fraction of the target's height, whichever is larger.
-    float lockLossSeconds = 0.15f;      ///< How long a lost target is waited for before letting go.
+    float lockLossSeconds = 0.45f;      ///< How long a lost target is waited for before letting go. The tracker
+                                        ///< drops a missed target after 3.5 detection gaps and recalls it within a
+                                        ///< second, so waiting under that window only makes the aim jump to a
+                                        ///< rival and back when the target is briefly missed.
     float switchRatio = 0.7f;           ///< A rival must be this much closer to take over the lock...
     float switchHoldSeconds = 0.15f;    ///< ...for this long. (Set both together with setSwitching.)
 };
@@ -71,6 +74,9 @@ struct AimOutput {
 /// What the player is doing with their own hands, when it is known.
 struct PlayerInput {
     float steering = 0.0f;  ///< 0 to 1: how much the player's own finger is steering the camera (0 when it is still, or not known).
+    /// How far the scene must be pushed back down this step to take the weapon's climb off the aim, in screen pixels.
+    /// Added to the finger's own move before the speed limit, so a big climb is still a smooth move.
+    float recoilPx = 0.0f;
 };
 
 /// What the controller saw and did on its latest step. For diagnostics, tests and the overlay.
@@ -253,6 +259,20 @@ private:
     CameraMotion* motion_;
     float crosshairX_ = 0.0f;
     float crosshairY_ = 0.0f;
+
+    // The aim point, blended rather than snapped: a new detection corrects it over a short window, so the
+    // finger keeps moving on the path it was on instead of jumping to the new estimate and back.
+    float smoothedX_ = 0.0f;
+    float smoothedY_ = 0.0f;
+    int smoothedTrackId_ = -1;
+    bool hasSmoothed_ = false;
+    int64_t lastPursuitNs_ = 0;
+
+    // The target's velocity last step, so a direction change can be seen and the lead damped through it.
+    float lastVelocityX_ = 0.0f;
+    float lastVelocityY_ = 0.0f;
+    bool hasLastVelocity_ = false;
+    int64_t turnDampUntilNs_ = 0;
 
     // Snapshots of the tracker, kept as members so a step allocates nothing. Pursuit::body points into them.
     std::array<TrackView, kMaxTracks> nowViews_{};

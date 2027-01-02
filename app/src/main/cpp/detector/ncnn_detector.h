@@ -29,6 +29,7 @@ public:
     bool detect(const RoiFrame& frame, DetectionBatch& batch) override;
     const char* backendName() const override { return usesGpu() ? "GPU (Vulkan)" : "CPU"; }
     bool usesGpu() const override { return backend_ == Backend::kVulkan; }
+    std::string backendReport() const override;
 
 private:
     enum class Backend { kCpu, kVulkan };
@@ -51,6 +52,18 @@ private:
 
     bool gpuLoaded_ = false;
     Backend backend_ = Backend::kCpu;
+    // What the choice came to, kept so the log can repeat it: the startup line rotates out of the log on a phone
+    // long before the player sends it.
+    float cpuMs_ = -1.0f;
+    float gpuMs_ = -1.0f;
+    bool gpuAllowed_ = false;
+    int gpuCount_ = 0;
+    bool gpuIsSoftware_ = false;
+    bool gpuLoadTried_ = false;
+    bool gpuLoadOk_ = false;
+    bool gpuFaster_ = false;
+    bool gpuAnswerChecked_ = false;
+    bool gpuAgreed_ = false;
     int inputIndex_ = 0;
     int outputIndex_ = 0;
     std::string paramPath_;

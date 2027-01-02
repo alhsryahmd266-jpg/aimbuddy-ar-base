@@ -167,15 +167,22 @@ class MainActivity : AppCompatActivity() {
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.addBinderReceivedListenerSticky(shizukuBinderReceivedListener)
         Shizuku.addBinderDeadListener(shizukuBinderDeadListener)
-        viewModel.checkForUpdate(manual = false)
         showNotice = !getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_NOTICE_SHOWN, false)
     }
 
     override fun onResume() {
         super.onResume()
+        // The overlay draws over the game, never over this screen: its guides and the bar would cover the
+        // buttons the player came here to press.
+        AssistService.setAppForeground(true)
         refreshTouchAccess()
         viewModel.refreshSettings()
         viewModel.refreshModels()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        AssistService.setAppForeground(false)
     }
 
     override fun onStop() {
@@ -289,6 +296,7 @@ class MainActivity : AppCompatActivity() {
                         },
                         onOpenProject = { openUrl(Project.URL) },
                         onUpdate = { updateAction() },
+                        onShutdown = { shutdownEverything() },
                     )
                     Screen.MODELS -> ModelsScreen(
                         state = models,
@@ -507,6 +515,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
         startActivity(launch)
+    }
+
+    /**
+     * Ends the session: the assist stops, the floating bar and the guides come off the screen, and the service that
+     * runs them stops, so nothing of the app is left working in the background. The toggle in the bar only pauses the
+     * aiming; this leaves the phone clean.
+     */
+    private fun shutdownEverything() {
+        NativeBridge.setAssistEnabled(false)
+        AssistService.stop(this)
+        viewModel.refreshSettings()
     }
 
     private fun refreshTouchAccess() {

@@ -70,7 +70,7 @@ private class UnreadableModelException : IllegalStateException("The detector can
 data class UiMessage(@StringRes val resId: Int, val args: List<Any> = emptyList())
 
 /** How the app's look is set. Kept in the app's preferences. */
-data class Appearance(val mode: ThemeMode = ThemeMode.SYSTEM, val accent: Accent = Accent.BLUE)
+data class Appearance(val mode: ThemeMode = ThemeMode.DARK, val accent: Accent = Accent.GOLD)
 
 /**
  * What the models screens show about the store. `icons` holds the picture file of each model that has one, by id,
@@ -224,10 +224,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             .apply()
     }
 
-    private fun readAppearance(): Appearance = Appearance(
-        mode = runCatching { ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
-        accent = runCatching { Accent.valueOf(preferences.getString(KEY_ACCENT, null) ?: "") }.getOrDefault(Accent.BLUE),
-    )
+    private fun readAppearance(): Appearance {
+        val stored = runCatching { ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, null) ?: "") }.getOrNull()
+        // The app's own look is black and gold, so it starts dark whatever the phone is set to. An install from an
+        // earlier build that was left on "follow the phone" is moved to dark once, and the player can still pick light
+        // in the settings afterwards.
+        var mode = stored ?: ThemeMode.DARK
+        if (!preferences.getBoolean(KEY_THEME_MIGRATED, false)) {
+            if (mode == ThemeMode.SYSTEM) {
+                mode = ThemeMode.DARK
+                preferences.edit().putString(KEY_THEME_MODE, mode.name).apply()
+            }
+            preferences.edit().putBoolean(KEY_THEME_MIGRATED, true).apply()
+        }
+        return Appearance(
+            mode = mode,
+            accent = runCatching { Accent.valueOf(preferences.getString(KEY_ACCENT, null) ?: "") }.getOrDefault(Accent.GOLD),
+        )
+    }
 
     // ---------------------------------------------------------------------------------------
     // Updates
@@ -716,6 +730,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         const val TAG = "AppViewModel"
         const val PREFS_NAME = "aimbuddy_prefs"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_THEME_MIGRATED = "theme_migrated"
         const val KEY_ACCENT = "accent"
         const val KEY_AUTO_UPDATE_CHECK = "auto_update_check"
         const val KEY_LEGACY_PARAM = "model_param_path"

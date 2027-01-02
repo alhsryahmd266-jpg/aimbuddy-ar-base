@@ -153,18 +153,21 @@ set(ESP_SOURCES
     pipeline/detection_pipeline.cpp
     overlay/target_overlay.cpp
     core/tracker.cpp
+    core/teammate_veto.cpp
     core/detection_decoder.cpp
     core/aim_controller.cpp
     core/camera_motion.cpp
     core/colour_blobs.cpp
     core/drag_scroller.cpp
     core/fire_control.cpp
+    core/recoil_control.cpp
     core/fingerprint.cpp
     core/global_motion.cpp
     core/look_watch.cpp
     core/model_tensors.cpp
     core/output_agreement.cpp
     core/own_character.cpp
+    core/screen_filters.cpp
     core/response_estimator.cpp
     core/session_log.cpp
     detector/backend_timing.cpp

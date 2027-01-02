@@ -23,7 +23,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential cmake git
+          sudo apt-get install -y -qq build-essential cmake git python3-pil
 
       - name: Restore ncnn
         id: ncnn-cache
@@ -65,10 +65,51 @@ jobs:
             -I. -Iapp/src/main/cpp -Ibench -I"$NCNN_DIR/install/include" \
             -L"$NCNN_DIR/install/lib" -lncnn -fopenmp -o work/bench
 
+      - name: Make the same frames as a letterboxed screen shows them
+        run: |
+          set -e
+          python3 - <<'PYCODE'
+          # The picture squeezed into the middle of a 2400x1080 screen with black bars at the sides, the way his phone
+          # captures it: the bars take the share the game does not fill, so the picture gets that much less of the
+          # 640 px input. Labels move with the picture.
+          import json, os
+          from PIL import Image
+          os.makedirs("work/images-bars", exist_ok=True)
+          os.makedirs("work/labels-bars", exist_ok=True)
+          PICTURE_SHARE = 1556.0 / 2400.0   # his screen: 420 px of bar each side of a 1556 px picture
+          for name in sorted(os.listdir("work/images")):
+              if not name.endswith(".jpg"):
+                  continue
+              image = Image.open(os.path.join("work/images", name)).convert("RGB")
+              side = int(round(640 * PICTURE_SHARE))
+              small = image.resize((side, side), Image.LANCZOS)
+              canvas = Image.new("RGB", (640, 640), (0, 0, 0))
+              offset = (640 - side) // 2
+              canvas.paste(small, (offset, offset))
+              canvas.save(os.path.join("work/images-bars", name), quality=95)
+              stem = name[:-4]
+              label_path = os.path.join("work/labels", stem + ".txt")
+              out = []
+              if os.path.exists(label_path):
+                  for line in open(label_path):
+                      parts = line.split()
+                      if len(parts) < 5:
+                          continue
+                      cls, cx, cy, w, h = parts[0], *[float(v) for v in parts[1:5]]
+                      # From picture coordinates to the bars frame: shrink and move to the middle.
+                      cx2 = offset / 640.0 + cx * PICTURE_SHARE
+                      cy2 = offset / 640.0 + cy * PICTURE_SHARE
+                      out.append(f"{cls} {cx2:.6f} {cy2:.6f} {w * PICTURE_SHARE:.6f} {h * PICTURE_SHARE:.6f}")
+              open(os.path.join("work/labels-bars", stem + ".txt"), "w").write("\n".join(out) + "\n")
+          print("frames with bars:", len(os.listdir("work/images-bars")))
+          PYCODE
+
       - name: Float model on the frames
         run: |
           set -e
           work/bench "work/model/$MODEL_NAME.param" "work/model/$MODEL_NAME.bin" work/images work/labels 640 0.5 | tee work/float.txt
+          echo "----- the same frames with the bars in them -----"
+          work/bench "work/model/$MODEL_NAME.param" "work/model/$MODEL_NAME.bin" work/images-bars work/labels-bars 640 0.5 | tee work/float-bars.txt
 
       - name: Quantise to int8 on the first 400 frames
         run: |
@@ -87,6 +128,7 @@ jobs:
       - name: Side by side
         run: |
           echo "===== float ====="; cat work/float.txt
+          echo "===== float, with the letterbox bars in the input ====="; cat work/float-bars.txt
           echo "===== int8 ====="; cat work/int8.txt
 
       - uses: actions/upload-artifact@v4
@@ -94,6 +136,7 @@ jobs:
           name: bench-results
           path: |
             work/float.txt
+            work/float-bars.txt
             work/int8.txt
             work/int8.param
             work/int8.bin

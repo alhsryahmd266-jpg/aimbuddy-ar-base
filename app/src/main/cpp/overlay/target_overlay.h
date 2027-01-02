@@ -10,7 +10,8 @@ namespace aimbuddy {
 
 /// How targets are outlined. Every field is a player-facing choice.
 struct TargetStyle {
-    ImU32 color = IM_COL32(255, 200, 0, 255);  ///< Outline colour; its alpha is the base opacity.
+    ImU32 color = IM_COL32(255, 200, 0, 255);  ///< Outline colour of an enemy; its alpha is the base opacity.
+    ImU32 teammateColor = IM_COL32(60, 210, 90, 255);  ///< Outline colour of anything that is not an enemy: green, never aimed at.
     float thickness = 2.0f;                    ///< Outline width in pixels.
     float gap = 12.0f;                         ///< Space between the target and its outline, so the outline never covers the target.
     bool cornerBrackets = true;                ///< Draw only the corners: less clutter on small targets, and less for the detector to see.

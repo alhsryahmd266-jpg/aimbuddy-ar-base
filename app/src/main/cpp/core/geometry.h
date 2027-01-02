@@ -45,15 +45,23 @@ struct RoiRect {
     int side = 0;
 };
 
-/// The ROI is never smaller than the model input (it would only be upscaled) nor larger than this many times it.
+/// The ROI is never larger than this many times the model input.
 constexpr float kMaxRoiToModelRatio = 1.75f;
+
+/**
+ * The smallest region, as a share of the model input. A region smaller than the input is upscaled, which blurs it a
+ * little, and that is what a player asks for when they shrink the vision area to a small square: the alternative is a
+ * region pinned at the model input's size, which on a 1080 wide screen is more than half the width and made the size
+ * slider look like it did nothing.
+ */
+constexpr float kMinRoiToModelRatio = 0.125f;
 
 /**
  * Chooses the detector's square region from the detection-zone radius (in screen pixels).
  *
- * The side is the zone's diameter converted to capture pixels, kept between the model input size
- * (one capture pixel per model pixel, the sharpest view the model can have) and 1.75 times that
- * (a mild shrink that still keeps distant targets visible). The region is centred on the screen
+ * The side is the zone's diameter converted to capture pixels, kept between an eighth of the model input
+ * (a small square the player chose, upscaled) and 1.75 times it (a mild shrink that still keeps distant
+ * targets visible). The region is centred on the screen
  * centre and clamped to stay inside the capture image. A capture whose shape is not the screen's (one frame of a
  * display that is changing size) gives no region, so that frame is left out.
  */
@@ -65,7 +73,8 @@ inline RoiRect computeRoi(const CaptureGeometry& geometry, float zoneRadiusScree
     const float captureSideF = 2.0f * zoneRadiusScreenPx / geometry.screenPerCapture();
     const int shortEdge = std::min(geometry.captureWidth, geometry.captureHeight);
     const int maxSide = std::min(static_cast<int>(static_cast<float>(modelSize) * kMaxRoiToModelRatio), shortEdge);
-    const int minSide = std::min(modelSize, maxSide);
+    const int minSide = std::min(std::max(static_cast<int>(static_cast<float>(modelSize) * kMinRoiToModelRatio), 64),
+                                 maxSide);
     int side = static_cast<int>(captureSideF + 0.5f);
     side = std::max(minSide, std::min(side, maxSide));
     side &= ~1;  // even, so the centre lands on a pixel boundary

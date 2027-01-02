@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import kotlinx.coroutines.runBlocking
 import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
@@ -171,7 +172,32 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             Log.e(TAG, "No model is installed")
             return false
         }
-        return NativeBridge.loadModel(model.files, ModelProfileSpec.readFor(model.files.modelPath))
+        val loaded = NativeBridge.loadModel(model.files, ModelProfileSpec.readFor(model.files.modelPath))
+        if (loaded) {
+            loadTeammateModel()
+        }
+        return loaded
+    }
+
+    /**
+     * Loads the model that knows a teammate from an enemy. Without it the app still works: the main model's boxes
+     * stand as they are, including the ones it puts on the player's own squad.
+     */
+    private fun loadTeammateModel() {
+        val files = BundledModel.vetoModel(this) ?: return
+        // Loaded once in the check's own process first: a model the native code cannot handle ends that process, not
+        // this one, and the assist then runs without the veto instead of not starting at all.
+        val size = runBlocking { ModelCheck.readInputSize(this@AssistService, files, 0) }
+        if (size <= 0) {
+            Log.w(TAG, "The teammate model could not be run, so the assist goes without it")
+            return
+        }
+        val loaded = NativeBridge.loadVetoModel(files, ModelProfileSpec.readFor(files.modelPath))
+        Log.i(
+            TAG,
+            if (loaded) "The teammate model is in use, it reads ${size}px"
+            else "The teammate model passed its check but could not be loaded"
+        )
     }
 
     private fun beginCapture(resultCode: Int, resultData: Intent) {
@@ -201,10 +227,15 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         if (!NativeBridge.start(GpuTrial.markFile(filesDir).path, mayTryGpu)) {
             throw IllegalStateException("The detector would not start")
         }
+        // The assist is on from this moment, not only after the bar or the menu is touched: the engine reads this flag
+        // to decide whether it moves the aim at all, and the bar reads it to decide which symbol to draw. Starting from
+        // the app's own button used to leave it off, so the capture ran and the aim never did until a tap on the bar.
+        NativeBridge.setAssistEnabled(true)
         thermalGovernor = ThermalGovernor(this).also { it.start() }
 
         val controller = OverlayController(this) { mainHandler.post { shutdown() } }
         overlay = controller
+        companionRunning = this
         // Streamer mode set in an earlier run holds from the start, so the button is never on the screen even for a moment.
         val streamerWas = streamerMode
         streamerMode = NativeBridge.settingsSnapshot().lineSequence().any { it.trim() == "streamerMode=1" }
@@ -333,9 +364,13 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             return
         }
         running = false
+        if (companionRunning === this) {
+            companionRunning = null
+        }
         mainHandler.removeCallbacks(touchWatch)
         AssistState.set(AssistState.Phase.STOPPING)
 
+        NativeBridge.setAssistEnabled(false)
         guarded("native stop") { NativeBridge.stop() }
         // On the thread that loads the model, after any load still under way: the two never overlap.
         guarded("model release") { worker.execute { guarded("model release") { NativeBridge.unloadModel() } } }
@@ -457,6 +492,18 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_RESULT_DATA, resultData)
             context.startForegroundService(intent)
+        }
+
+        /** The instance that is running, so the app's own screen can tell it when it comes to the front. */
+        @Volatile
+        private var companionRunning: AssistService? = null
+
+        /**
+         * Tells a running assist whether AimBuddy's own screen is in front, so the overlay stops drawing over it.
+         * Does nothing when no assist runs.
+         */
+        fun setAppForeground(foreground: Boolean) {
+            companionRunning?.overlay?.setAppForeground(foreground)
         }
 
         /** Asks a running assist to stop. */

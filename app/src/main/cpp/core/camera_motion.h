@@ -85,6 +85,13 @@ public:
 
     void shiftBetween(int64_t fromNs, int64_t toNs, float* dx, float* dy) const override;
 
+    /**
+     * What the scene was expected to do between two instants from the assist's own finger alone, in the same pixels and
+     * the same sign as a measured slide. Subtracting it from a measured slide leaves what the finger does not explain:
+     * the weapon climbing, or the player's own hand turning.
+     */
+    void predictedShiftBetween(int64_t fromNs, int64_t toNs, float* dx, float* dy) const;
+
     /// Forgets the recorded moves and measurements; what was learned about the response stays.
     void clear();
 

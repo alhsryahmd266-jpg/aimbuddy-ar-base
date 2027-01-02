@@ -46,6 +46,7 @@ class OverlayController(
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
 
+    private var appForeground = false
     private var surface: OverlayView? = null
     private var surfaceParams: WindowManager.LayoutParams? = null
     private var icon: ControlBarView? = null
@@ -73,21 +74,19 @@ class OverlayController(
     private var startX = 0
     private var startY = 0
     private var moved = false
-    private var held = false
-    // A hold on the bar opens the menu; the bar's own tap is what starts and stops the assist.
-    private val holdToOpenMenu = Runnable {
-        held = true
-        Log.i(TAG, "Icon held: opening the menu")
-        toggleMenu()
-    }
+    // The bar has no hold gesture: its gear end opens the settings, its body starts and stops the assist.
 
     /** Turns the aim assist on or off from the bar, without opening the app or the menu. */
     private fun toggleAssist() {
-        val bar = icon ?: return
-        val on = !bar.running
-        bar.running = on
-        NativeBridge.setAssistEnabled(on)
+        // The switch never depends on the view being in hand: a tap that reached the bar switches, whatever else has
+        // happened to the window. When the bar is gone the assist's own state says which way to go.
+        val running = icon?.running ?: NativeBridge.isAssistEnabled()
+        val on = !running
+        // Written before the switch, not after it: switching the assist off takes the capture and this service down,
+        // and a line written afterwards is a line that never reaches the log.
         Log.i(TAG, "Assist switched " + (if (on) "on" else "off") + " from the bar")
+        icon?.running = on
+        NativeBridge.setAssistEnabled(on)
     }
 
     // Takes the secure window away once the menu has had time to be cleared from the screen (see releaseTouches).
@@ -150,6 +149,44 @@ class OverlayController(
         Log.i(TAG, "Overlay shown")
     }
 
+    /**
+     * Hides everything the overlay draws while AimBuddy's own screen is in front. The guides and the bar belong
+     * over the game; over our own settings they cover the buttons the player came to press.
+     */
+    fun setAppForeground(foreground: Boolean) {
+        if (appForeground == foreground) {
+            return
+        }
+        appForeground = foreground
+        val params = surfaceParams
+        if (params == null) {
+            return
+        }
+        params.alpha = if (foreground) 0f else passThroughAlpha()
+        update(surface, params)
+        // The bar stays in the window manager while our own screens are in front: it is made invisible and
+        // untouchable instead of being taken out and put back. A window that is not there lets the touch through to
+        // whatever is behind it, so a tap that lands in the gap between taking the bar out and putting it back lands
+        // on the launcher, and a tap there opens whatever icon is under the finger.
+        val bar = iconParams
+        if (bar != null) {
+            bar.alpha = if (foreground || streamerMode) 0f else 1f
+            bar.flags = if (foreground) {
+                bar.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                bar.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            }
+            update(icon, bar)
+            Log.i(
+                TAG,
+                "Pill " + (if (foreground) "invisible and untouchable, window kept" else "visible and touchable again")
+            )
+        } else {
+            runCatching { addIcon() }
+        }
+        Log.i(TAG, "AimBuddy in front: overlay " + (if (foreground) "hidden" else "shown"))
+    }
+
     /** Removes both windows. Safe to call at any time, any number of times. */
     fun hide() {
         handler.removeCallbacks(monitor)
@@ -170,7 +207,7 @@ class OverlayController(
     /**
      * Turns streamer mode on or off: nothing of AimBuddy may show in a screenshot or a recording.
      *
-     * While it is on, the icon is invisible (it still opens the menu and still stops AimBuddy when held) and the full
+     * While it is on, the icon is invisible (it still opens the menu and still starts and stops AimBuddy) and the full
      * screen window draws nothing but the menu (see the native overlay). The menu is covered by a secure window of
      * its own (see [SecureShield]), which exists only while the menu is open, so a recording is never black all over.
      */
@@ -413,21 +450,25 @@ class OverlayController(
             iconY = y
         }
         view.setOnTouchListener { touched, event -> onIconTouch(touched, event, params) }
-        // Touch exploration, switch access and voice control press the button without touches: they come through these two.
-        view.setOnClickListener { toggleAssist() }
-        view.setOnLongClickListener {
-            toggleMenu()
-            true
+        // Touch exploration, switch access and voice control press the button without touches: they come through
+        // the click listener, which is the start/stop half. There is no long press: the settings have a button of
+        // their own at the other end of the bar.
+        view.setOnClickListener {
+            Log.i(TAG, "Bar click received")
+            toggleAssist()
         }
         windowManager.addView(view, params)
         icon = view
         iconParams = params
         OverlayNative.setIconPosition(params.x.toFloat(), params.y.toFloat())
+        Log.i(TAG, "Pill window added at " + params.x + "," + params.y + " size " + widthPx + "x" + heightPx)
     }
 
     /** Takes the icon off the screen, keeping where it was. */
     private fun removeIcon() {
-        handler.removeCallbacks(holdToOpenMenu)
+        if (icon != null) {
+            Log.i(TAG, "Pill window removed")
+        }
         icon?.let { removeQuietly(it, "icon") }
         icon = null
         iconParams = null
@@ -441,15 +482,13 @@ class OverlayController(
                 startX = params.x
                 startY = params.y
                 moved = false
-                held = false
-                handler.postDelayed(holdToOpenMenu, HOLD_TO_STOP_MS)
+                Log.i(TAG, "Pill touch down at " + event.rawX.toInt() + "," + event.rawY.toInt())
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (event.rawX - downRawX).toInt()
                 val dy = (event.rawY - downRawY).toInt()
                 if (abs(dx) > MOVE_SLOP_PX || abs(dy) > MOVE_SLOP_PX) {
                     moved = true
-                    handler.removeCallbacks(holdToOpenMenu)
                 }
                 if (moved) {
                     iconMovedByPlayer = true
@@ -462,16 +501,24 @@ class OverlayController(
                 }
             }
             MotionEvent.ACTION_UP -> {
-                handler.removeCallbacks(holdToOpenMenu)
-                if (!moved && !held) {
-                    if (view is ControlBarView && view.isSettingsTap(event.x)) {
-                        toggleMenu()
-                    } else {
-                        view.performClick()
+                if (!moved) {
+                    val zone = if (view is ControlBarView) view.actionAt(event.x) else BarTap.Toggle
+                    Log.i(TAG, "Pill tap at " + event.x.toInt() + " of " + view.width + " px: " + zone)
+                    when (zone) {
+                        BarTap.Settings -> toggleMenu()
+                        BarTap.Handle -> Unit   // the dot grid is there to be dragged, and a tap on it does nothing
+                        BarTap.Toggle -> {
+                            // A finger on the start/stop half switches the assist here, directly. The click listener
+                            // stays for switch access and voice control, which press the view without a touch.
+                            Log.i(TAG, "Pill toggle: switching")
+                            toggleAssist()
+                        }
                     }
+                } else {
+                    Log.i(TAG, "Pill drag ended at " + params.x + "," + params.y)
                 }
             }
-            MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(holdToOpenMenu)
+            MotionEvent.ACTION_CANCEL -> Unit
         }
         return true
     }
@@ -506,8 +553,8 @@ class OverlayController(
         const val OPACITY_MARGIN = 0.01f
         const val MIN_PASS_THROUGH_ALPHA = 0.05f
         /** The bar is a rectangle: wider than tall, so a thumb finds the button without looking. */
-        const val ICON_WIDTH_DP = 108
-        const val ICON_HEIGHT_DP = 40
+        const val ICON_WIDTH_DP = 300
+        const val ICON_HEIGHT_DP = 48
         const val ICON_START_X = 40
         const val ICON_START_Y = 120
         /** How far the bar sits from the bottom edge in landscape, in dp. */
@@ -516,7 +563,6 @@ class OverlayController(
         const val STALL_MS = 1500L
         const val SHIELD_RELEASE_DELAY_MS = 60L   // a few frames
         const val SHIELD_MARGIN_DP = 16
-        const val HOLD_TO_STOP_MS = 1500L
         const val MOVE_SLOP_PX = 10
     }
 }

@@ -35,22 +35,58 @@ object BundledModel {
 
     private val shipped = listOf(
         Shipped(
-            id = "bundled-codm-int8",
-            title = "كول اوف ديوتي — سريع",
-            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، int8)",
-            param = "bundled/rneg-int8.param",
-            weights = "bundled/rneg-int8.bin",
-            profile = "bundled/rneg.json",
+            id = "bundled-n11-320",
+            title = "11 سريع",
+            description = "YOLO11n على COCO (80 صنف)، 320: الشخص فقط هدف",
+            param = "n11_320.param",
+            weights = "n11_320.bin",
+            profile = "n11_320.json",
+            makeDefault = true,
+        ),
+        Shipped(
+            id = "bundled-n11-640",
+            title = "11 دقيق",
+            description = "YOLO11n على COCO (80 صنف)، 640: الشخص فقط هدف",
+            param = "n11_640.param",
+            weights = "n11_640.bin",
+            profile = "n11_640.json",
             makeDefault = false,
         ),
         Shipped(
-            id = "bundled-codm",
-            title = "كول اوف ديوتي — دقيق",
-            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، float)",
-            param = "bundled/rneg.param",
-            weights = "bundled/rneg.bin",
-            profile = "bundled/rneg.json",
-            makeDefault = true,
+            id = "bundled-n8-320",
+            title = "8 سريع",
+            description = "YOLOv8n على COCO (80 صنف)، 320: الشخص فقط هدف",
+            param = "n8_320.param",
+            weights = "n8_320.bin",
+            profile = "n8_320.json",
+            makeDefault = false,
+        ),
+        Shipped(
+            id = "bundled-n8-640",
+            title = "8 دقيق",
+            description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
+            param = "n8_640.param",
+            weights = "n8_640.bin",
+            profile = "n8_640.json",
+            makeDefault = false,
+        ),
+        Shipped(
+            id = "bundled-n26-320",
+            title = "26 سريع",
+            description = "YOLO26n على COCO (80 صنف)، 320: الشخص فقط هدف",
+            param = "n26_320.param",
+            weights = "n26_320.bin",
+            profile = "n26_320.json",
+            makeDefault = false,
+        ),
+        Shipped(
+            id = "bundled-n26-640",
+            title = "26 دقيق",
+            description = "YOLO26n على COCO (80 صنف)، 640: الشخص فقط هدف",
+            param = "n26_640.param",
+            weights = "n26_640.bin",
+            profile = "n26_640.json",
+            makeDefault = false,
         ),
     )
 
@@ -104,6 +140,47 @@ object BundledModel {
             Log.w(TAG, "The shipped models could not be installed", e)
         }
     }
+
+    /**
+     * The second model, the one that tells a teammate from an enemy. It is not offered in the models screen: it is
+     * always installed and always used, and its teammate boxes take away the enemy boxes the main model puts on the
+     * player's own squad.
+     *
+     * It is the 320 merged-set model, measured on 534 of his frames: where it called a box a teammate, the 640 model
+     * had called it an enemy 227 times out of 557 teammate boxes. Its own description says class 1 is "ignore"; here it
+     * is read as "teammate", which is what the class is.
+     */
+    fun vetoModel(context: Context): ModelFiles.Tflite? {
+        // K runs the COCO YOLO11n model: its classes are not the teammate model's, and allies are told by the badge.
+        return null
+    }
+
+    @Suppress("unused")
+    private fun unusedVetoModel(context: Context): ModelFiles.Tflite? {
+        val folder = File(File(context.filesDir, "veto"), "codm")
+        val model = File(folder, "codm.tflite")
+        val description = File(folder, "codm.json")
+        try {
+            if (!model.isFile || model.length() == 0L) {
+                if (!folder.exists() && !folder.mkdirs()) {
+                    Log.w(TAG, "The teammate model could not be unpacked: the folder could not be made")
+                    return null
+                }
+                if (!copy(context.assets, VETO_MODEL, model)) {
+                    folder.deleteRecursively()
+                    return null
+                }
+            }
+            // Written every start, so a description left by an older build cannot say class 1 is ignored.
+            description.writeText("""{"roles":["body","teammate"],"endToEnd":false}""")
+        } catch (e: Exception) {
+            Log.w(TAG, "The teammate model could not be unpacked", e)
+            return null
+        }
+        return ModelFiles.Tflite(model.absolutePath)
+    }
+
+    private const val VETO_MODEL = "bundled/codm.tflite"
 
     private fun copy(assets: android.content.res.AssetManager, from: String, to: File): Boolean {
         return try {

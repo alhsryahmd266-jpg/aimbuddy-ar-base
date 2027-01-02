@@ -755,3 +755,37 @@ TEST(aim_does_not_run_away_when_the_camera_cannot_be_watched_and_its_gain_is_wro
         CHECK(result.finalRms < 120.0f);
     }
 }
+
+TEST(aim_keeps_the_lock_while_the_target_is_briefly_missed) {
+    CameraMotion motion;
+    AimController controller(baseSettings(), &motion);
+    controller.setCrosshair(1200.0f, 540.0f);
+    Tracker tracker;
+    const ModelProfile profile = ModelProfile::defaultsFor(1);
+    auto feed = [&](int64_t t, bool withFirst, float firstY, float secondY) {
+        Detection d[2];
+        int count = 0;
+        if (withFirst) {
+            d[count].x = 1230.0f; d[count].y = firstY; d[count].width = 60; d[count].height = 180; d[count].score = 0.9f;
+            ++count;
+        }
+        d[count].x = 1230.0f; d[count].y = secondY; d[count].width = 60; d[count].height = 180; d[count].score = 0.9f;
+        ++count;
+        tracker.update(d, count, t, nullptr);
+    };
+    // The nearer enemy is above the crosshair, a second one stands far below it.
+    for (int i = 0; i < 6; ++i) {
+        feed(i * 16 * kMs, true, 300.0f, 800.0f);
+    }
+    controller.step(100 * kMs, tracker, profile, PlayerInput());
+    const int first = controller.lockedTrackId();
+    CHECK(first >= 0);
+    // The model misses the locked enemy for 300 ms while the other one is still detected every frame. The lock must
+    // wait for the one it had instead of jumping to the one it can see, because a target missed for a few frames
+    // comes back with the same id.
+    for (int i = 6; i < 38; ++i) {
+        feed(i * 16 * kMs, false, 300.0f, 800.0f);
+        controller.step(i * 16 * kMs, tracker, profile, PlayerInput());
+    }
+    CHECK(controller.lockedTrackId() == first);
+}

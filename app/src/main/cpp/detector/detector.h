@@ -75,6 +75,12 @@ public:
     /// True when the network runs on a graphics processor.
     virtual bool usesGpu() const = 0;
 
+    /**
+     * The backend decision in one line, for the log: what was timed, what was refused and why.
+     * Empty when the detector keeps no such record.
+     */
+    virtual std::string backendReport() const { return std::string(); }
+
     bool isLoaded() const { return loaded_; }
 
     /// Width and height of the network input, in pixels.

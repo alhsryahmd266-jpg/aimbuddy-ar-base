@@ -9,6 +9,9 @@ plugins {
 // all read those two values.
 def aimbuddyVersionName = providers.gradleProperty('aimbuddy.versionName').getOrElse('0.0.0-dev')
 def aimbuddyVersionCode = providers.gradleProperty('aimbuddy.versionCode').getOrElse('1').toInteger()
+// The same tree builds more than one app: V and G install beside each other and never replace one another.
+def aimbuddyApplicationId = providers.gradleProperty('aimbuddy.applicationId').getOrElse('com.aimbuddy.v')
+def aimbuddyAppLabel = providers.gradleProperty('aimbuddy.appLabel').getOrElse('V')
 
 // The launcher icon is made at build time.
 apply from: 'static-icon.gradle'
@@ -117,7 +120,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aimbuddy.v"
+        applicationId = aimbuddyApplicationId
+        // The name under the icon: one letter, the same as the version series.
+        resValue "string", "app_name", aimbuddyAppLabel
         minSdk = 30  // Android 11+ for HardwareBuffer support
         targetSdk = 35
         versionCode = aimbuddyVersionCode
@@ -225,6 +230,8 @@ android {
     testOptions {
         // The code under test logs with android.util.Log, which does nothing on the computer.
         unitTests.returnDefaultValues = true
+        // The landscape renders read the app's strings and theme.
+        unitTests.includeAndroidResources = true
     }
 
     compileOptions {
@@ -236,6 +243,7 @@ android {
         compose = true
         prefab = true
         buildConfig = true
+        resValues = true   // the app's name comes from a gradle property, so one tree builds V and G
     }
 
     packaging {
@@ -295,6 +303,12 @@ dependencies {
     // Unit tests that run on the computer. The Android build of org.json only has stubs there.
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+    // Draws the screens on the computer, in landscape, so their layout can be looked at without a phone.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    // ComponentActivity for the landscape renders: the test host has to be in the manifest they run against.
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     // Jetpack Compose — use latest BOM for coordinated dependency versions
     implementation platform('androidx.compose:compose-bom:2025.01.00')

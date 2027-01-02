@@ -3,6 +3,7 @@
 
 #include <array>
 #include <atomic>
+#include <condition_variable>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -13,6 +14,7 @@
 
 #include "../capture/roi_capture.h"
 #include "../core/camera_motion.h"
+#include "../core/recoil_control.h"
 #include "../core/colour_blobs.h"
 #include "../core/detection_batch.h"
 #include "../core/frame_thinner.h"
@@ -47,6 +49,12 @@ public:
         float detectionsPerSecond = 0.0f;
         uint64_t replacedFrames = 0;        ///< Frames skipped because a newer one arrived first.
         const char* backend = "";
+        float copyMs = 0.0f;                ///< Capture: locking the frame and copying the region out.
+        float queueMs = 0.0f;               ///< From that copy finishing to the detector starting on it.
+        float vetoMs = 0.0f;                ///< What the teammate model costs a frame (it runs alongside the main one).
+        float trackMs = 0.0f;               ///< Tracking and the post-model filters.
+        float drawAgeMs = 0.0f;             ///< From the frame being on screen to the box being drawn, as the overlay last saw it.
+        float sinceResultMs = 0.0f;         ///< Time since the newest result arrived.
     };
 
     DetectionPipeline();
@@ -72,6 +80,16 @@ public:
      * while running. Returns false, with no model loaded, if the model is unusable.
      */
     bool loadModel(const ModelFiles& files, const ModelProfile& profile);
+
+    /**
+     * Loads the second model that tells a teammate from an enemy. It runs on the same region as the model that finds
+     * the targets, and a box it calls a teammate takes away the enemy box it overlaps: the 640 model calls his own
+     * squad enemies, this one does not.
+     */
+    bool loadVetoModel(const ModelFiles& files, const ModelProfile& profile);
+
+    /// Releases the second model. Nothing is taken away until one is loaded again.
+    void unloadVetoModel();
     bool isModelLoaded() const { return detector_ != nullptr; }
 
     /// Releases the loaded model, as a load that failed does. Must not be called while running.
@@ -129,11 +147,17 @@ public:
     /// Sets where the camera's movement between frames is recorded. Must be called while stopped.
     void setCameraMotion(CameraMotion* motion) { cameraMotion_ = motion; }
 
+    /// The weapon's climb is measured here: it needs the slide between frames and what the app's own finger explains.
+    void setRecoilControl(RecoilControl* recoil) { recoil_ = recoil; }
+
     /// The player's "minimum confidence" setting; retunes the detector and the tracker. Thread safe.
     void setConfidenceThreshold(float threshold) { confidence_.store(threshold, std::memory_order_relaxed); }
 
     /// Whether to leave out the player's own character when the model has no class for it (see removeOwnCharacter()). Thread safe.
     void setIgnoreOwnCharacter(bool ignore) { ignoreOwnCharacter_.store(ignore, std::memory_order_relaxed); }
+
+    /// Called by the overlay with the age (from the frame being on screen) of what it just drew. Thread safe.
+    void noteDrawAgeMs(float ms) { drawAgeMs_.store(ms, std::memory_order_relaxed); }
 
     /// The most detections a second to run, for when the phone is getting hot. Zero or less lifts the limit. Thread safe.
     /// The camera is looked at no more often than that either.
@@ -179,10 +203,32 @@ private:
     void dumpFrameIfAsked(const RoiFrame& frame);
 #endif
     void recordStats(const DetectionBatch& batch, int64_t finishedNs);
+    void startVeto(const RoiFrame& frame);
+    bool finishVeto();
+    void vetoLoop();
 
     RoiCapture capture_;
     FrameThinner thinner_;
     std::unique_ptr<Detector> detector_;  ///< The loaded model; null when there is none. Changed only while stopped.
+    std::unique_ptr<Detector> vetoDetector_;  ///< The 320 model that knows a teammate from an enemy; null when there is none.
+    ModelProfile vetoProfile_;            ///< What each class of that model means.
+    DetectionBatch vetoBatch_;            ///< Its last answer, reused so a frame does not allocate.
+    std::atomic<uint64_t> vetoedBoxes_{0};
+    std::atomic<int> lastDroppedByFilter_{0};   ///< Boxes the screen filters dropped on the last frame.
+    std::atomic<float> rawTopScore_{0.0f};      ///< Best score the model gave before any filter.  ///< Boxes it has taken away as teammates since the pipeline started.
+    std::atomic<float> vetoMs_{0.0f};     ///< What that model costs a frame, so the delay it adds is not a mystery.
+    // The teammate model runs on its own thread alongside the main model, so its time overlaps the main model's.
+    std::thread vetoWorker_;
+    std::mutex vetoMutex_;
+    std::condition_variable vetoCv_;
+    bool vetoStop_ = false;
+    bool vetoPending_ = false;            ///< Handed to the worker, not yet picked up.
+    bool vetoRunning_ = false;            ///< The worker is running the teammate model now.
+    bool vetoResult_ = false;
+    const RoiFrame* vetoFrame_ = nullptr;
+    std::atomic<float> queueMs_{0.0f};
+    std::atomic<float> trackMs_{0.0f};
+    std::atomic<float> drawAgeMs_{0.0f};
     ModelProfile profile_;                ///< What the detections mean; the model's, or one body class for a colour. Fixed while running.
     ColourBlobFinder colourFinder_;       ///< Pipeline thread only.
     std::atomic<bool> colourMode_{false};
@@ -198,6 +244,7 @@ private:
     Tracker tracker_;
     BatchObserver observer_;
     CameraMotion* cameraMotion_ = nullptr;
+    RecoilControl* recoil_ = nullptr;
     std::mutex motionMutex_;              ///< Guards everything about reading the picture's slide: it runs on the capture thread, the log line on the pipeline's.
     GlobalMotionEstimator sceneMotion_;   ///< Reads how the picture slid between frames.
     int64_t lastFrameNs_ = 0;             ///< The last frame it was read on.
@@ -247,6 +294,7 @@ private:
     std::atomic<float> detectionsPerSecond_{0.0f};
     std::atomic<const char*> backend_{""};
     std::atomic<int64_t> lastBatchNs_{0};   ///< When the newest result came; read by stats() from another thread.
+    int64_t lastBackendLogNs_ = 0;          ///< When the backend choice was last written to the log (inference thread).
     int64_t lastLogNs_ = 0;
 };
 

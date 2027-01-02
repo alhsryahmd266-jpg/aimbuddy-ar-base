@@ -1,0 +1,190 @@
+name: k-gate
+
+# Builds the G APK and tries it on a real Android 12 emulator before anyone else sees it: install, start the assist,
+# stop it from the floating bar, start it again from the bar, and fail if the app ever comes to the front on a tap that
+# was meant for the bar.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ k-full ]
+    paths:
+      - 'app/**'
+      - 'gate/**'
+      - '.github/workflows/gate.yml'
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK
+        run: |
+          export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;36.0.0" "cmake;3.22.1"
+          sdkmanager --channel=3 "ndk;29.0.13113456 rc1" || sdkmanager "ndk;28.2.13676358"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb version
+
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Test the bar's tap routing
+        run: |
+          df -h /
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace --tests 'com.aimbuddy.BarTapTest' --tests 'com.aimbuddy.BarTapSourceTest' 2>&1 | tee gate/unit-tests.log
+
+      - name: Keep the unit test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests
+          path: |
+            gate/unit-tests.log
+            app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: warn
+
+      - name: Build G
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace \
+            -Paimbuddy.applicationId=com.aimbuddy.k22 \
+            -Paimbuddy.appLabel='K 2.2' \
+            -Paimbuddy.versionName=K-2.2 \
+            -Paimbuddy.versionCode=4
+
+      - name: Check the label and the package in the built APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -E "^package:|^application-label:" | head -3
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'K 2.2'" || { echo "label is not K 2.2"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.k22'" || { echo "package is not com.aimbuddy.k22"; exit 1; }
+          # It must be impossible for this APK to replace the aim app he already has: a different package is a different app.
+          if "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g'"; then
+            echo "this APK carries the old package name and could replace the installed app"; exit 1
+          fi
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='K-2.2'" || { echo "versionName is not K-2.2"; exit 1; }
+
+      - name: Try it on Android 12
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: sh gate/run.sh
+
+      - name: Check the vision square and aim circle are centred and small in landscape
+        if: always()
+        run: |
+          if [ ! -f gate/05-overlay.png ]; then echo "GATE FAIL: no overlay picture to check"; exit 1; fi
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open("gate/05-overlay.png").convert("RGB")
+          W, H = im.size
+          px = im.load()
+
+          def blue(p):
+              r, g, b = p
+              return b > 140 and b - r > 70 and 60 < g < 210
+
+          def red(p):
+              r, g, b = p
+              return r > 120 and g < 90 and b < 90
+
+          col = [0] * W
+          row = [0] * H
+          # Only the middle of the screen: the app's own blue controls sit at the edges.
+          for y in range(H // 5, H * 4 // 5):
+              for x in range(W // 5, W * 4 // 5):
+                  if blue(px[x, y]):
+                      col[x] += 1
+                      row[y] += 1
+          def runs(indexes):
+              out = []
+              for i in indexes:
+                  if out and i == out[-1][-1] + 1:
+                      out[-1].append(i)
+                  else:
+                      out.append([i])
+              return [sum(r) / len(r) for r in out]
+
+          colRuns = runs([x for x in range(W) if col[x] > 200])
+          rowRuns = runs([y for y in range(H) if row[y] > 200])
+          pair = None
+          for i in range(len(colRuns)):
+              for j in range(i + 1, len(colRuns)):
+                  if abs((colRuns[i] + colRuns[j]) / 2.0 - W / 2.0) <= W * 0.01 and 200 <= colRuns[j] - colRuns[i] <= W * 0.2:
+                      pair = (colRuns[i], colRuns[j])
+          rowPair = None
+          for i in range(len(rowRuns)):
+              for j in range(i + 1, len(rowRuns)):
+                  if abs((rowRuns[i] + rowRuns[j]) / 2.0 - H / 2.0) <= H * 0.01 and 200 <= rowRuns[j] - rowRuns[i] <= H * 0.5:
+                      rowPair = (rowRuns[i], rowRuns[j])
+          if pair is None or rowPair is None:
+              raise SystemExit("GATE FAIL: the vision square outline was not found centred in the overlay picture")
+          cx = (pair[0] + pair[1]) / 2.0
+          cy = (rowPair[0] + rowPair[1]) / 2.0
+          side = pair[1] - pair[0]
+          print(f"GATE: vision square centre {cx:.1f},{cy:.1f} on {W}x{H}; side {side} px ({side / W:.3f} of width)")
+          if abs(cx - W / 2.0) > W * 0.02 or abs(cy - H / 2.0) > H * 0.02:
+              raise SystemExit("GATE FAIL: the vision square is not centred on the screen in landscape")
+          if side > W * 0.2:
+              raise SystemExit("GATE FAIL: the default vision square is too large")
+
+          xs = []
+          ys = []
+          for y in range(max(0, int(cy) - 300), min(H, int(cy) + 300)):
+              for x in range(max(0, int(cx) - 300), min(W, int(cx) + 300)):
+                  if red(px[x, y]):
+                      xs.append(x)
+                      ys.append(y)
+          if not xs:
+              raise SystemExit("GATE FAIL: the aim circle was not found near the centre")
+          rcx = (min(xs) + max(xs)) / 2.0
+          rcy = (min(ys) + max(ys)) / 2.0
+          diameter = max(xs) - min(xs)
+          print(f"GATE: aim circle centre {rcx:.1f},{rcy:.1f}; diameter {diameter} px")
+          if abs(rcx - W / 2.0) > W * 0.02 or abs(rcy - H / 2.0) > H * 0.02:
+              raise SystemExit("GATE FAIL: the aim circle is not centred on the screen in landscape")
+          if diameter > W * 0.2:
+              raise SystemExit("GATE FAIL: the default aim circle is too large")
+          print("GATE: vision square and aim circle are centred and small in landscape")
+          PY
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k-gate-shots
+          path: |
+            gate/*.png
+            gate/*.txt
+          if-no-files-found: warn
+
+      - name: Keep the log
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: timeout 60 adb logcat -d > gate/logcat.txt || true
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-g
+          path: app/build/outputs/apk/release/*.apk

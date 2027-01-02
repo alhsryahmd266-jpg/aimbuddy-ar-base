@@ -8,6 +8,8 @@
 #include <cstring>
 
 #include "../core/own_character.h"
+#include "../core/screen_filters.h"
+#include "../core/teammate_veto.h"
 #include "../utils/logger.h"
 
 namespace aimbuddy {
@@ -27,6 +29,14 @@ constexpr int64_t kCameraLookIntervalNs = 30'000'000;
 
 /// How often debug builds print the statistics to the log.
 constexpr int64_t kStatsLogIntervalNs = 5'000'000'000;
+
+/// The confidence the teammate model's boxes are read at. The veto was measured at this one (227 teammate errors down
+/// to 37 on 534 of his frames), so it does not follow the player's confidence slider.
+constexpr float kVetoModelConfidence = 0.50f;
+
+/// How often the backend choice is written to the log again. Once at startup was not enough: a player's log starts
+/// long after the app did, and the phone that was stuck on the CPU showed nothing about why.
+constexpr int64_t kBackendLogIntervalNs = 30'000'000'000;
 
 /// No result for this long means the screen is not changing (the capture delivers a frame only when it does): the
 /// rate is shown as 0 then, not the last one, and the average starts again with the next results.
@@ -112,6 +122,36 @@ bool DetectionPipeline::loadModel(const ModelFiles& files, const ModelProfile& p
     return true;
 }
 
+bool DetectionPipeline::loadVetoModel(const ModelFiles& files, const ModelProfile& profile) {
+    if (isRunning()) {
+        LOGE("Cannot load the second model while the pipeline is running");
+        return false;
+    }
+    unloadVetoModel();
+    std::unique_ptr<Detector> detector = makeDetector(files.format);
+    if (detector == nullptr || !detector->load(files, profile)) {
+        LOGE("The second model (the one that knows a teammate) could not be loaded");
+        return false;
+    }
+    // The veto was measured with this model's teammate boxes at 0.50 confidence, so it is fixed there and not tied to
+    // the player's own confidence slider: a veto that moves with the slider is not the rule that was measured.
+    detector->setMinScore(kVetoModelConfidence);
+    vetoProfile_ = detector->profile();
+    vetoDetector_ = std::move(detector);
+    LOGI("Teammate model loaded: %s, input %d, %d classes", files.modelPath.c_str(), vetoDetector_->inputSize(),
+         vetoProfile_.declaredClassCount);
+    return true;
+}
+
+void DetectionPipeline::unloadVetoModel() {
+    if (isRunning()) {
+        LOGE("Cannot unload the second model while the pipeline is running");
+        return;
+    }
+    vetoDetector_.reset();
+    vetoProfile_ = ModelProfile();
+}
+
 void DetectionPipeline::setColourDetection(bool on) {
     if (isRunning()) {
         LOGE("Cannot change what finds the targets while running");
@@ -145,6 +185,13 @@ void DetectionPipeline::start() {
     }
     lastBatchNs_ = 0;
     running_.store(true, std::memory_order_release);
+    {
+        std::lock_guard<std::mutex> lock(vetoMutex_);
+        vetoStop_ = false;
+        vetoPending_ = false;
+        vetoRunning_ = false;
+    }
+    vetoWorker_ = std::thread([this] { vetoLoop(); });
     worker_ = std::thread([this] { run(); });
 }
 
@@ -155,6 +202,57 @@ void DetectionPipeline::stop() {
     capture_.mailbox().close();
     if (worker_.joinable()) {
         worker_.join();
+    }
+    {
+        std::lock_guard<std::mutex> lock(vetoMutex_);
+        vetoStop_ = true;
+    }
+    vetoCv_.notify_all();
+    if (vetoWorker_.joinable()) {
+        vetoWorker_.join();
+    }
+}
+
+/// Hands a frame to the teammate model's thread. It runs there while the main model runs here.
+void DetectionPipeline::startVeto(const RoiFrame& frame) {
+    std::lock_guard<std::mutex> lock(vetoMutex_);
+    vetoFrame_ = &frame;
+    vetoResult_ = false;
+    vetoPending_ = true;
+    vetoCv_.notify_one();
+}
+
+/// Waits for the teammate model's answer on the frame it was given. True when it ran.
+bool DetectionPipeline::finishVeto() {
+    std::unique_lock<std::mutex> lock(vetoMutex_);
+    vetoCv_.wait(lock, [this] { return !vetoPending_ && !vetoRunning_; });
+    return vetoResult_;
+}
+
+void DetectionPipeline::vetoLoop() {
+    for (;;) {
+        const RoiFrame* frame = nullptr;
+        {
+            std::unique_lock<std::mutex> lock(vetoMutex_);
+            vetoCv_.wait(lock, [this] { return vetoStop_ || vetoPending_; });
+            if (vetoStop_ && !vetoPending_) {
+                return;
+            }
+            vetoPending_ = false;
+            vetoRunning_ = true;
+            frame = vetoFrame_;
+        }
+        vetoBatch_.count = 0;
+        const int64_t startNs = steadyNowNs();
+        const bool ok = frame != nullptr && vetoDetector_ != nullptr && vetoDetector_->detect(*frame, vetoBatch_);
+        const float ms = static_cast<float>(steadyNowNs() - startNs) * 1e-6f;
+        vetoMs_.store(smooth(vetoMs_.load(std::memory_order_relaxed), ms), std::memory_order_relaxed);
+        {
+            std::lock_guard<std::mutex> lock(vetoMutex_);
+            vetoResult_ = ok;
+            vetoRunning_ = false;
+        }
+        vetoCv_.notify_all();
     }
 }
 
@@ -219,6 +317,17 @@ void DetectionPipeline::measureCameraMotion(const RoiFrame& frame) {
         // The measurement is in capture pixels; everything else works in screen pixels.
         const float scale = frame.geometry.screenPerCapture();
         cameraMotion_->addMeasurement(lastFrameNs_, frame.captureTimeNs, shift.dx * scale, shift.dy * scale, shift.quality);
+        if (recoil_ != nullptr) {
+            // What is left of the slide once the app's own finger is taken off it. This used to throw the whole
+            // measurement away whenever the finger explained the slide, and during a burst the aim finger is moving
+            // almost every frame: the climb went uncorrected exactly when it was needed. Taking the finger's own
+            // predicted part off the slide keeps the rest, which is the weapon climbing.
+            float predictedX = 0.0f;
+            float predictedY = 0.0f;
+            cameraMotion_->predictedShiftBetween(lastFrameNs_, frame.captureTimeNs, &predictedX, &predictedY);
+            const float residual = shift.dy * scale - predictedY;
+            recoil_->addSlide(lastFrameNs_, frame.captureTimeNs, residual, shift.quality);
+        }
 #ifdef AIMBUDDY_DEBUG_HOOKS
         if (tracingMotion_.load(std::memory_order_acquire)) {
             std::lock_guard<std::mutex> lock(motionTraceMutex_);
@@ -456,14 +565,25 @@ void DetectionPipeline::recordStats(const DetectionBatch& batch, int64_t finishe
 
     if (finishedNs - lastLogNs_ >= kStatsLogIntervalNs) {
         const Stats snapshot = stats();
-        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, frame age %.1f ms, %llu frames replaced, %s",
-             snapshot.detectionsPerSecond, snapshot.inferenceMs, snapshot.frameAgeMs,
-             static_cast<unsigned long long>(snapshot.replacedFrames), snapshot.backend);
+        LOGI("Pipeline: %.1f detections/s, inference %.1f ms, teammate model %.1f ms, frame age %.1f ms, capture copy "
+             "%.1f ms, queue %.1f ms, track %.1f ms, draw age %.1f ms, %llu frames replaced, %llu teammate boxes taken, %s",
+             snapshot.detectionsPerSecond, snapshot.inferenceMs, snapshot.vetoMs, snapshot.frameAgeMs, snapshot.copyMs,
+             snapshot.queueMs, snapshot.trackMs, snapshot.drawAgeMs,
+             static_cast<unsigned long long>(snapshot.replacedFrames),
+             static_cast<unsigned long long>(vetoedBoxes_.load(std::memory_order_relaxed)), snapshot.backend);
+        if (detector_ != nullptr && finishedNs - lastBackendLogNs_ >= kBackendLogIntervalNs) {
+            lastBackendLogNs_ = finishedNs;
+            const std::string report = detector_->backendReport();
+            if (!report.empty()) {
+                LOGI("%s", report.c_str());
+            }
+        }
         float bestScore = 0.0f;
         for (int i = 0; i < batch.count; ++i) {
             bestScore = std::max(bestScore, batch.detections[i].score);
         }
-        LOGI("Last frame: %d detections, best score %.2f", batch.count, bestScore);
+        LOGI("Last frame: %d detections, best score %.2f, raw top %.2f, %d dropped by filters", batch.count, bestScore,
+             rawTopScore_.load(std::memory_order_relaxed), lastDroppedByFilter_.load(std::memory_order_relaxed));
         if (cameraMotion_ != nullptr) {
             float slidePx = 0.0f;
             float quality = 0.0f;
@@ -528,11 +648,21 @@ void DetectionPipeline::run() {
         if (frame == nullptr) {
             continue;
         }
+        const int64_t queueStartNs = steadyNowNs();
+        if (frame->publishedNs > 0 && queueStartNs >= frame->publishedNs) {
+            queueMs_.store(smooth(queueMs_.load(std::memory_order_relaxed),
+                                  static_cast<float>(queueStartNs - frame->publishedNs) * 1e-6f),
+                           std::memory_order_relaxed);
+        }
         if (!thinner_.accept(frame->captureTimeNs)) {
             capture_.mailbox().endRead();   // the phone asked for fewer detections: this frame is left out
             continue;
         }
         const bool byColour = detectsByColour();
+        const bool useVeto = !byColour && vetoDetector_ != nullptr;
+        if (useVeto) {
+            startVeto(*frame);   // the teammate model runs on its own thread, alongside the main model
+        }
         if (byColour) {
             if (appliedConfidence != kColourConfidence) {
                 tracker_.setConfig(TrackerConfig::forConfidence(kColourConfidence));   // the player's confidence is for the model
@@ -551,6 +681,20 @@ void DetectionPipeline::run() {
 #else
         const bool detected = byColour ? detectByColour(*frame, batch) : detector_->detect(*frame, batch);
 #endif
+        // A box the second model calls a teammate takes away the enemy box it covers: the 640 model calls his own squad
+        // enemies (227 of 557 teammate boxes on his frames), this one does not. The teammate model ran on its own
+        // thread while the main model ran here, so waiting for it costs only what is left of its time.
+        if (useVeto) {
+            const bool vetoOk = finishVeto();
+            if (detected && vetoOk) {
+                const int before = batch.count;
+                batch.count = vetoTeammates(batch.detections, batch.count, vetoBatch_.detections, vetoBatch_.count,
+                                            profile_, vetoProfile_);
+                if (batch.count != before) {
+                    vetoedBoxes_.fetch_add(static_cast<uint64_t>(before - batch.count), std::memory_order_relaxed);
+                }
+            }
+        }
         capture_.mailbox().endRead();  // the pixels are consumed; let the capture thread reuse the slot
         if (!detected) {
             continue;
@@ -560,11 +704,26 @@ void DetectionPipeline::run() {
             trialMarked = false;
         }
 
+        const int64_t trackStartNs = steadyNowNs();
         if (!byColour && ignoreOwnCharacter_.load(std::memory_order_relaxed)) {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
         }
+        if (!byColour && profile_.declaredClassCount > 2) {
+            float rawTop = 0.0f;
+            for (int i = 0; i < batch.count; ++i) {
+                rawTop = std::max(rawTop, batch.detections[i].score);
+            }
+            rawTopScore_.store(rawTop, std::memory_order_relaxed);
+            const int beforeFilter = batch.count;
+            batch.count = filterScreenDecor(batch.detections, batch.count, frame->rgba.data(), frame->roi.side, frame->roi.x,
+                                            frame->roi.y, frame->geometry.screenPerCapture(), frame->geometry.screenHeight);
+            lastDroppedByFilter_.store(beforeFilter - batch.count, std::memory_order_relaxed);
+        }
         const int64_t arrivedNs = steadyNowNs();
         tracker_.update(batch.detections, batch.count, batch.captureNs, &batch.scanned, arrivedNs);
+        trackMs_.store(smooth(trackMs_.load(std::memory_order_relaxed),
+                              static_cast<float>(steadyNowNs() - trackStartNs) * 1e-6f),
+                       std::memory_order_relaxed);
         if (observer_) {
             observer_(batch);
         }
@@ -585,6 +744,12 @@ DetectionPipeline::Stats DetectionPipeline::stats() const {
     stats.detectionsPerSecond = idle ? 0.0f : detectionsPerSecond_.load(std::memory_order_relaxed);
     stats.replacedFrames = capture_.mailbox().overwrittenCount();
     stats.backend = backend_.load(std::memory_order_relaxed);
+    stats.copyMs = capture_.copyMs();
+    stats.queueMs = queueMs_.load(std::memory_order_relaxed);
+    stats.vetoMs = vetoMs_.load(std::memory_order_relaxed);
+    stats.trackMs = trackMs_.load(std::memory_order_relaxed);
+    stats.drawAgeMs = drawAgeMs_.load(std::memory_order_relaxed);
+    stats.sinceResultMs = lastNs > 0 ? static_cast<float>(steadyNowNs() - lastNs) * 1e-6f : 0.0f;
     return stats;
 }
 

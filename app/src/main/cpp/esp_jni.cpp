@@ -105,7 +105,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.enabled = settings.assistEnabled && !IsZoneEditorOpen();
     config.aim.zone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     config.aim.strength = settings.aimStrength;
-    config.aim.correction = settings.aimCorrection;
+    config.aim.correction = aimbuddy::correctionForLevel(settings.aimCorrectionLevel);
     config.aim.fovRadiusPx = settings.aimFovRadius;
     config.aim.priority = settings.aimPriority;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
@@ -127,6 +127,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.learnedConfidence = settings.learnedConfidence;
 
     const aimbuddy::TouchArea fireButton = settings.fireButtonOn(displayWidth, displayHeight);
+    config.recoil = settings.recoilLevel;
     config.fire.enabled = settings.fireEnabled && displayWidth > 0.0f;
     config.fire.mode = static_cast<aimbuddy::FireMode>(settings.fireMode);
     config.fire.buttonX = fireButton.centerX;
@@ -284,6 +285,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /* reserved */) {
     // What the camera did on screen is known to the tracker and written by the pipeline.
     g_pipeline.tracker().setEgoMotion(&g_cameraMotion);
     g_pipeline.setCameraMotion(&g_cameraMotion);
+    // The weapon's climb is measured from the same slides the camera motion records, and taken off the aim there.
+    g_pipeline.setRecoilControl(&g_aimLoop.recoil());
     ncnn::create_gpu_instance();
     return JNI_VERSION_1_6;
 }
@@ -400,6 +403,28 @@ Java_com_aimbuddy_NativeBridge_loadModelFiles(JNIEnv* env, jclass /* clazz */, j
         LOGE("Failed to load the detection model");
     }
     return g_modelLoaded ? JNI_TRUE : JNI_FALSE;
+}
+
+/**
+ * @brief Loads the second model: the one that tells a teammate from an enemy, so its teammate boxes can take away the
+ * enemy boxes the main model puts on the player's own squad.
+ */
+JNIEXPORT jboolean JNICALL
+Java_com_aimbuddy_NativeBridge_loadVetoModelFiles(JNIEnv* env, jclass /* clazz */, jint format, jstring modelPath,
+                                                   jstring weightsPath, jstring roles, jboolean endToEnd,
+                                                   jint inputSize) {
+    std::lock_guard<std::mutex> lock(g_loadMutex);
+    aimbuddy::ModelFiles files;
+    if (!toModelFiles(env, format, modelPath, weightsPath, &files)) {
+        g_pipeline.unloadVetoModel();
+        return JNI_FALSE;
+    }
+    const std::string roleList = toStdString(env, roles);
+    aimbuddy::ModelProfile profile =
+        roleList.empty() ? aimbuddy::ModelProfile() : aimbuddy::ModelProfile::parseRoles(roleList, 0);
+    profile.endToEndOutput = endToEnd == JNI_TRUE;
+    profile.inputSize = inputSize > 0 ? inputSize : 0;
+    return g_pipeline.loadVetoModel(files, profile) ? JNI_TRUE : JNI_FALSE;
 }
 
 /**

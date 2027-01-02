@@ -303,8 +303,12 @@ TEST(roi_is_centred_and_clamped) {
     geometry.captureWidth = 1600;
     geometry.captureHeight = 720;
 
-    const RoiRect small = computeRoi(geometry, 50.0f, 256);      // asks for less than the model input
-    CHECK(small.side == 256);
+    // A small vision area stays small: 50 screen px radius = 100 px across, upscaled to the model input, not pinned at
+    // the model's own size - that pinning is what made the size slider look fake on a 1080 wide screen.
+    const RoiRect small = computeRoi(geometry, 50.0f, 256);
+    CHECK(small.side == 66);      // 100 screen px at 1.5 screen px per capture px
+    const RoiRect tiny = computeRoi(geometry, 10.0f, 256);       // below the floor, kept at a 32 px square
+    CHECK(tiny.side == 64);
     const RoiRect big = computeRoi(geometry, 600.0f, 256);       // asks for more than 1.75 x the model input
     CHECK(big.side == 448);
     CHECK(big.x + big.side / 2 == geometry.captureWidth / 2);    // centred horizontally
@@ -315,8 +319,54 @@ TEST(roi_is_centred_and_clamped) {
     CHECK(computeRoi(geometry, 200.0f, 0).side == 0);
 
     // A larger model sees a larger region, but never more than the capture's short edge.
-    CHECK(computeRoi(geometry, 100.0f, 416).side == 416);
+    CHECK(computeRoi(geometry, 100.0f, 416).side == 132);
     CHECK(computeRoi(geometry, 600.0f, 640).side == 720);
+}
+
+TEST(roi_is_centred_on_the_real_screen_in_landscape_and_portrait) {
+    // His phone in landscape: a 2400x1080 screen captured at 1600x720. The square the detector reads and the outline
+    // the overlay draws must both sit on the middle of the screen, whatever size the player picks.
+    CaptureGeometry landscape;
+    landscape.screenWidth = 2400;
+    landscape.screenHeight = 1080;
+    landscape.captureWidth = 1600;
+    landscape.captureHeight = 720;
+    for (int model : {320, 640}) {
+        for (float radius : {40.0f, 120.0f, 320.0f, 650.0f}) {
+            const RoiRect roi = computeRoi(landscape, radius, model);
+            CHECK(roi.side > 0);
+            CHECK(roi.x >= 0 && roi.y >= 0);
+            CHECK(roi.x + roi.side <= landscape.captureWidth);
+            CHECK(roi.y + roi.side <= landscape.captureHeight);
+            // Centred in the capture image, to the pixel.
+            CHECK(std::abs(roi.x + roi.side / 2 - landscape.captureWidth / 2) <= 1);
+            CHECK(std::abs(roi.y + roi.side / 2 - landscape.captureHeight / 2) <= 1);
+            // And the outline drawn on the screen (the region converted back to screen pixels, as the overlay does)
+            // is centred on the screen's middle, not parked at an edge.
+            const float scale = landscape.screenPerCapture();
+            const float left = static_cast<float>(roi.x) * scale;
+            const float top = static_cast<float>(roi.y) * scale;
+            const float right = static_cast<float>(roi.x + roi.side) * scale;
+            const float bottom = static_cast<float>(roi.y + roi.side) * scale;
+            CHECK_NEAR((left + right) * 0.5f, 1200.0, 1.5);
+            CHECK_NEAR((top + bottom) * 0.5f, 540.0, 1.5);
+            if (radius == 120.0f) {
+                CHECK_NEAR(right - left, 2.0f * radius, 2.0);   // the default is exactly the size asked for
+            }
+        }
+    }
+    // The same screen held upright: still centred on the middle of the display.
+    CaptureGeometry portrait;
+    portrait.screenWidth = 1080;
+    portrait.screenHeight = 2400;
+    portrait.captureWidth = 720;
+    portrait.captureHeight = 1600;
+    const RoiRect upright = computeRoi(portrait, 120.0f, 640);
+    const float uprightScale = portrait.screenPerCapture();
+    CHECK_NEAR((upright.x + upright.side * 0.5f) * uprightScale, 540.0, 1.5);
+    CHECK_NEAR((upright.y + upright.side * 0.5f) * uprightScale, 1200.0, 1.5);
+    // The default (120 px radius) is a small square: a tenth of the screen width, well inside the display.
+    CHECK_NEAR((upright.side) * uprightScale, 240.0, 1.5);
 }
 
 TEST(roi_is_empty_while_the_capture_has_another_shape_than_the_screen) {
@@ -351,7 +401,8 @@ TEST(profile_parses_role_lists) {
     const ModelProfile custom = ModelProfile::parseRoles(" head , body,teammate ,ignore", 4);
     CHECK(custom.roleOf(0) == ClassRole::kHead);
     CHECK(custom.roleOf(1) == ClassRole::kBody);
-    CHECK(custom.roleOf(2) == ClassRole::kIgnore);
+    CHECK(custom.roleOf(2) == ClassRole::kTeammate);   // drawn in green, never aimed at
+    CHECK(custom.roleOf(3) == ClassRole::kIgnore);
     CHECK(custom.declaredClassCount == 4);
     CHECK(custom.roleOf(-1) == ClassRole::kIgnore);
     CHECK(custom.roleOf(99) == ClassRole::kIgnore);
@@ -366,4 +417,29 @@ TEST(input_size_follows_from_the_anchor_count) {
     CHECK(inferInputSize(8400) == 640);
     CHECK(inferInputSize(100) == 0);
     CHECK(inferInputSize(0) == 0);
+}
+
+TEST(the_size_slider_changes_the_drawn_box) {
+    // The player's phone: 1080 x 2072, captured at the same size, model input 640. The box drawn on the screen is the
+    // region the detector reads, converted back to screen pixels - the same number the overlay draws.
+    CaptureGeometry phone;
+    phone.screenWidth = 1080;
+    phone.screenHeight = 2072;
+    phone.captureWidth = 1080;
+    phone.captureHeight = 2072;
+
+    const auto drawnSide = [&phone](float radiusPx) {
+        const RoiRect roi = computeRoi(phone, radiusPx, 640);
+        return static_cast<float>(roi.side) * phone.screenPerCapture();
+    };
+
+    // The smallest the slider goes: a small box in the middle of a big screen.
+    CHECK_NEAR(drawnSide(40.0f), 80.0, 1.0);
+    // The default: the same size as the aim circle, a fifth of the screen's width.
+    CHECK_NEAR(drawnSide(120.0f), 240.0, 1.0);
+    // Moving the slider moves the box: three values give three different sizes, in order.
+    CHECK(drawnSide(200.0f) > drawnSide(120.0f));
+    CHECK(drawnSide(400.0f) > drawnSide(200.0f));
+    // The largest: the whole short edge, and no more.
+    CHECK_NEAR(drawnSide(650.0f), 1080.0, 1.0);
 }

@@ -13,6 +13,7 @@
 #include "../core/fire_control.h"
 #include "../core/look_watch.h"
 #include "../core/model_profile.h"
+#include "../core/recoil_control.h"
 #include "../core/tracker.h"
 #include "../touch/touch_link.h"
 
@@ -28,6 +29,7 @@ struct AimLoopConfig {
     CameraResponse learned;
     float learnedConfidence = 0.0f;
     FireSettings fire;             ///< The fire finger: whether it is on, how it presses, and where the button is.
+    int recoil = 0;                ///< 0 to 5: take the weapon's measured climb off the aim, 0 off, 5 the whole climb.
 };
 
 /**
@@ -48,6 +50,10 @@ public:
 
     /// Told now and then what the camera's answer to the finger turned out to be, so it can be kept for next time.
     using LearnedSink = std::function<void(const CameraResponse& response, float confidence)>;
+
+    /// The weapon's climb, measured from the frames and taken off the aim. The pipeline feeds it, the menu reads it.
+    RecoilControl& recoil() { return recoil_; }
+    const RecoilControl& recoil() const { return recoil_; }
 
     /// What the loop is doing, for the app to show.
     struct Stats {
@@ -132,6 +138,7 @@ private:
 
     AimController controller_;
     FireControl fire_;
+    RecoilControl recoil_;
     LookWatch lookWatch_;        ///< Tells from the helper's reports whether the player is steering the camera.
     AimLoopConfig config_;
     std::thread thread_;
@@ -154,7 +161,8 @@ private:
     touch::protocol::State loggedState_ = touch::protocol::State::kStarting;   ///< What the log last said about the helper...
     bool loggedTouching_ = false;                                              ///< ...and about the assist finger...
     int loggedDeadFingers_ = 0;                                                ///< ...and about fingers the game ignored...
-    bool loggedSteering_ = false;                                              ///< ...and about the player steering the camera.
+    bool loggedSteering_ = false;
+    int64_t lastRecoilLogNs_ = 0;                                              ///< ...and about the player steering the camera.
 
     std::atomic<int64_t> displayChangedNs_{0};   ///< When the display last changed shape (steady clock).
     std::atomic<bool> fingerDown_{false};
