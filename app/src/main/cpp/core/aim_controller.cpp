@@ -362,8 +362,9 @@ void AimController::rankTargets(const TrackView* views, int count, const ModelPr
         const AimPoint point = chooseAimPoint(view, nullptr, settings_.zone);
         const float distance = std::hypot(point.x - crosshairX_, point.y - crosshairY_);
         const bool isLocked = view.id == lockedId;
-        const float reach = isLocked ? settings_.fovRadiusPx * kLockedFovSlack : settings_.fovRadiusPx;
-        if (distance > reach) {
+        // Any person the model sees inside the vision square is pursued: the aim circle is a guide, not a gate.
+        const float zone = settings_.fovRadiusPx;
+        if (std::fabs(point.x - crosshairX_) > zone || std::fabs(point.y - crosshairY_) > zone) {
             continue;
         }
         const float metric = priorityMetric(settings_.priority, view, distance);

@@ -105,7 +105,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.enabled = settings.assistEnabled && !IsZoneEditorOpen();
     config.aim.zone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     config.aim.strength = settings.aimStrength;
-    config.aim.fovRadiusPx = settings.aimFovRadius;
+    config.aim.fovRadiusPx = settings.detectionZoneRadius;   // the vision square, not the aim circle, decides what is aimed at
     config.aim.priority = settings.aimPriority;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
     config.aim.setSwitching(static_cast<aimbuddy::Switching>(settings.aimSwitching));
