@@ -35,7 +35,7 @@ adb logcat -c
 # app goes to the background, so it is read again before every tap instead of trusted from the add-time log line.
 pill_frame() {
     adb shell dumpsys window windows 2>/dev/null | awk '
-        /Window #/ { app = ($0 ~ /com\.aimbuddy\.g/) }
+        /Window #/ { app = ($0 ~ /com\.aimbuddy\.k/) }
         app && /mFrame=\[/ {
             match($0, /mFrame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]/)
             s = substr($0, RSTART + 7, RLENGTH - 7)
