@@ -93,7 +93,7 @@ object BundledModel {
         // partly hidden people.
         Shipped(
             id = "bundled-ch-320",
-            title = "شخص سريع · صيني",
+            title = "صيني سريع",
             description = "YOLOv8n على CrowdHuman، 320: صنف واحد فقط، شخص (بلا أصناف أخرى)",
             param = "ch320_ch.param",
             weights = "ch320_ch.bin",
@@ -102,7 +102,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-ch-640",
-            title = "شخص دقيق · صيني",
+            title = "صيني دقيق",
             description = "YOLOv8n على CrowdHuman، 640: صنف واحد فقط، شخص (بلا أصناف أخرى)",
             param = "ch640_ch.param",
             weights = "ch640_ch.bin",
