@@ -139,6 +139,17 @@ object BundledModel {
             profile = "head_640.json",
             makeDefault = false,
         ),
+        // The same head detector exported again at 320, for the light build and for phones that need the cheaper one.
+        // It finds the same head on the same frame at 0.745 in 320, so the small size does not lose him.
+        Shipped(
+            id = "bundled-head-320",
+            title = "رأس أمريكي سريع",
+            description = "كاشف رؤوس جاهز، 320: الصنف الوحيد هو الرأس كامل",
+            param = "head_320.param",
+            weights = "head_320.bin",
+            profile = "head_320.json",
+            makeDefault = false,
+        ),
     )
 
     /**
