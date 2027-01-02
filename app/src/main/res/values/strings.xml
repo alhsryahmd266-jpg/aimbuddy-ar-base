@@ -130,6 +130,14 @@
     <string name="models_import_pick_both">اختار ملف .tflite، أو ملفَي .param و.bin بتوع موديل مع بعض.</string>
     <string name="models_import_failed">الموديل ده مش قادر يتستورد.</string>
     <string name="models_none_installed">مفيش موديلات مسطّبة.</string>
+
+    <!-- The models that ship inside the app: listed at once, copied one at a time when one is picked. -->
+    <string name="models_shipped_title">موديلات البرنامج</string>
+    <string name="models_shipped_footer">بتتنقل وقت ما تختار بس: اضغط نزّل على الموديل اللي عايزه، وهتشوف حجمه وتقدم النقل.</string>
+    <string name="models_shipped_get">نزّل</string>
+    <string name="models_shipped_copying">بينقل…</string>
+    <string name="models_shipped_no_room">المساحة مش كفاية: الموديل محتاج %1$s والمساحة المتاحة %2$s.</string>
+    <string name="models_shipped_failed">النقل ما كملش. جرّب تاني.</string>
     <string name="models_guide_title">جيب موديل كشف</string>
     <string name="models_guide_download_title">نزّل واحد</string>
     <string name="models_guide_download_text">دوس «نزّل» على الموديل العام اللي تحت. تنزيل صغير.</string>

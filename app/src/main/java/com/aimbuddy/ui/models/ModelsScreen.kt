@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.aimbuddy.BundledModel
 import com.aimbuddy.InstalledModel
 import com.aimbuddy.ModelSource
 import com.aimbuddy.R
@@ -85,6 +86,7 @@ fun ModelsScreen(
     onGet: (StoreModelDefinition) -> Unit,
     onCancel: () -> Unit,
     onLoadStore: () -> Unit,
+    onInstallShipped: (String) -> Unit,
 ) {
     // With no model yet, the store is the tab with something to do.
     var tab by rememberSaveable { mutableIntStateOf(if (state.installed.isEmpty()) 1 else 0) }
@@ -120,7 +122,7 @@ fun ModelsScreen(
         }
         // No store in this build: its entries are written by the server in English, and this app is Arabic. What is
         // here is every model on the phone, the six that ship with it included.
-        installedTab(state, running, onUse, onRequestDelete = { deleting = it })
+        installedTab(state, running, onUse, onRequestDelete = { deleting = it }, onInstallShipped = onInstallShipped)
     }
 
     deleting?.let { model ->
@@ -192,16 +194,69 @@ private fun LazyStaggeredGridScope.installedTab(
     running: Boolean,
     onUse: (String) -> Unit,
     onRequestDelete: (InstalledModel) -> Unit,
+    onInstallShipped: (String) -> Unit,
 ) {
     if (state.installed.isEmpty()) {
         item { EmptyNote(stringResource(R.string.models_none_installed)) }
-        return
-    }
-    item {
-        Group(footer = if (running) stringResource(R.string.models_next_start) else null) {
-            state.installed.forEach { model ->
-                row { InstalledRow(model, active = model.id == state.activeId, onUse = onUse, onRequestDelete = onRequestDelete) }
+    } else {
+        item {
+            Group(footer = if (running) stringResource(R.string.models_next_start) else null) {
+                state.installed.forEach { model ->
+                    row { InstalledRow(model, active = model.id == state.activeId, onUse = onUse, onRequestDelete = onRequestDelete) }
+                }
             }
+        }
+    }
+    // The models that ship inside the app and are not on the phone yet. They are listed with the room they need and
+    // copied one at a time, when he picks one: nothing is unpacked just because the screen was opened.
+    val waiting = state.shipped.filter { shipped -> state.installed.none { it.id == shipped.id } }
+    if (waiting.isNotEmpty()) {
+        item {
+            Group(
+                title = stringResource(R.string.models_shipped_title),
+                footer = stringResource(R.string.models_shipped_footer),
+            ) {
+                waiting.forEach { shipped ->
+                    row {
+                        ShippedRow(
+                            model = shipped,
+                            transfer = state.transfer?.takeIf { it.modelId == shipped.id },
+                            anotherIsRunning = state.transfer != null && state.transfer.modelId != shipped.id,
+                            onInstall = onInstallShipped,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One model that ships inside the app and is not on the phone: what it is, how much room it needs, and a way to copy it. */
+@Composable
+private fun ShippedRow(
+    model: BundledModel.ShippedInfo,
+    transfer: Transfer?,
+    anotherIsRunning: Boolean,
+    onInstall: (String) -> Unit,
+) {
+    ModelRow(
+        id = model.id,
+        title = model.title,
+        lines = listOfNotNull(model.description.takeIf { it.isNotBlank() }, formatBytes(model.sizeBytes)),
+        below = {
+            if (transfer != null) {
+                TransferLine(transfer)
+            }
+        },
+    ) {
+        when {
+            transfer != null -> Text(
+                text = stringResource(R.string.models_shipped_copying),
+                style = MaterialTheme.typography.labelLarge,
+                color = AppTheme.palette.textDim,
+            )
+            anotherIsRunning -> Unit
+            else -> SmallPill(text = stringResource(R.string.models_shipped_get), onClick = { onInstall(model.id) })
         }
     }
 }

@@ -296,6 +296,7 @@ class MainActivity : AppCompatActivity() {
                         onGet = viewModel::downloadModel,
                         onCancel = viewModel::cancelDownload,
                         onLoadStore = viewModel::loadStore,
+                        onInstallShipped = viewModel::installShipped,
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         settings = settings,

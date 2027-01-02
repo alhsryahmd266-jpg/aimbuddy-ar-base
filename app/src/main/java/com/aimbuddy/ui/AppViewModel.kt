@@ -99,6 +99,8 @@ data class Transfer(val modelId: String, val progress: TransferProgress = Transf
 data class ModelsState(
     val installed: List<InstalledModel> = emptyList(),
     val activeId: String? = null,
+    /** The models that ship inside the app, on the phone or not: the list shows all of them and copies one on a tap. */
+    val shipped: List<BundledModel.ShippedInfo> = emptyList(),
     val transfer: Transfer? = null,
     val failedId: String? = null,
     val failure: TransferFailure? = null,
@@ -189,7 +191,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // The six COCO models that ship inside the app: unpacked once, on first run, so a fresh install has models to
         // pick from without downloading anything.
-        BundledModel.installIfMissing(application)
+        BundledModel.installActiveIfMissing(application)
         refreshModels()
         // Loading the native library takes a moment, so it is not done while the first screen is drawn.
         settingsLoaded = viewModelScope.launch(Dispatchers.Default) {
@@ -412,7 +414,71 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         catalog.tidy()
         migrateLegacyModel()
         _models.update {
-            it.copy(installed = catalog.getInstalledModels(), activeId = catalog.getActiveModel()?.id)
+            it.copy(
+                installed = catalog.getInstalledModels(),
+                activeId = catalog.getActiveModel()?.id,
+                shipped = runCatching { BundledModel.shippedInfo(context) }.getOrDefault(emptyList()),
+            )
+        }
+    }
+
+    /**
+     * Copies one of the models that ship inside the app onto the phone, when the player picks it, and only that one.
+     * The room it needs is known before anything is written, so a model that cannot fit says so instead of failing
+     * half way through.
+     */
+    fun installShipped(id: String) {
+        if (_models.value.transfer != null) {
+            return
+        }
+        val info = _models.value.shipped.firstOrNull { it.id == id }
+        _models.update {
+            it.copy(
+                transfer = Transfer(id, TransferProgress(bytesTotal = info?.sizeBytes ?: 0L)),
+                failedId = null,
+                failure = null,
+            )
+        }
+        work.launch {
+            var shownAtMs = 0L
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    BundledModel.install(context, id) { done, total ->
+                        // The screen is told a few times a second, not at every buffer written.
+                        val nowMs = SystemClock.elapsedRealtime()
+                        if (done == total || nowMs - shownAtMs >= PROGRESS_INTERVAL_MS) {
+                            shownAtMs = nowMs
+                            _models.update { state ->
+                                state.copy(transfer = state.transfer?.copy(progress = TransferProgress(done, total)))
+                            }
+                        }
+                    }
+                }.getOrElse { error ->
+                    Log.w(TAG, "Installing $id failed: ${error.message}")
+                    BundledModel.InstallResult.Failed(error.message ?: "unknown")
+                }
+            }
+            when (result) {
+                is BundledModel.InstallResult.Installed -> {
+                    refreshModels()
+                    _messages.tryEmit(UiMessage(R.string.models_next_start))
+                }
+                is BundledModel.InstallResult.NotEnoughRoom -> {
+                    _models.update { it.copy(failedId = id) }
+                    _messages.tryEmit(
+                        UiMessage(
+                            R.string.models_shipped_no_room,
+                            formatBytes(result.requiredBytes),
+                            formatBytes(result.availableBytes),
+                        )
+                    )
+                }
+                is BundledModel.InstallResult.Failed -> {
+                    Log.w(TAG, "Installing $id failed: ${result.reason}")
+                    _messages.tryEmit(UiMessage(R.string.models_shipped_failed))
+                }
+            }
+            _models.update { it.copy(transfer = null) }
         }
     }
 

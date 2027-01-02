@@ -169,7 +169,7 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             return true   // a colour is looked for: there is no model to load
         }
         // The models ship inside the app: make sure they are on the phone before one is chosen.
-        BundledModel.installIfMissing(this)
+        BundledModel.installActiveIfMissing(this)
         val catalog = ModelCatalog(this)
         catalog.tidy()
         val model = catalog.getActiveModel() ?: catalog.getInstalledModels().firstOrNull()?.also {
