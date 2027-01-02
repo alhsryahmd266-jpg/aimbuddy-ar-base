@@ -214,9 +214,9 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         if (!gpuLoaded_) {
             gpuNet_.clear();
             // The model runs on the cpu: the GPU was tried and could not take it, and that is what the screen says.
-            detectorBackendNote() = "vulkan could not load the model, running on the cpu";
+            aimbuddy::detectorBackendNote() = "vulkan could not load the model, running on the cpu";
         } else {
-            detectorBackendNote() = "vulkan";
+            aimbuddy::detectorBackendNote() = "vulkan";
         }
     }
     if (shouldStop()) {
@@ -240,10 +240,10 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         useGpu = false;
         gpuNet_.clear();
         gpuLoaded_ = false;
-        detectorBackendNote() = "vulkan read the model differently, running on the cpu";
+        aimbuddy::detectorBackendNote() = "vulkan read the model differently, running on the cpu";
     }
     if (!useGpu && gpuLoaded_) {
-        detectorBackendNote() = "vulkan was slower than the cpu";
+        aimbuddy::detectorBackendNote() = "vulkan was slower than the cpu";
     }
     useBackend(useGpu ? Backend::kVulkan : Backend::kCpu);
     LOGI("Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms)", backendName(), cpuMs,
