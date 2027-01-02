@@ -29,6 +29,11 @@ constexpr int kGpuTypeCpu = 3;
 constexpr float kProbeGrey = 0.45f;
 
 /// Options that suit both backends: low memory, half precision where the hardware allows it.
+std::string& backendNote() {
+    static std::string note = "cpu";
+    return note;
+}
+
 void applyCommonOptions(ncnn::Option& opt) {
     opt.lightmode = true;
     opt.use_packing_layout = true;
@@ -208,6 +213,10 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         gpuLoaded_ = loadNet(gpuNet_, paramPath_.c_str(), binPath_.c_str());
         if (!gpuLoaded_) {
             gpuNet_.clear();
+            // The model runs on the cpu: the GPU was tried and could not take it, and that is what the screen says.
+            backendNote() = "vulkan could not load the model, running on the cpu";
+        } else {
+            backendNote() = "vulkan";
         }
     }
     if (shouldStop()) {
@@ -231,6 +240,10 @@ void NcnnDetector::chooseBackend(const std::function<bool()>& shouldStop, bool m
         useGpu = false;
         gpuNet_.clear();
         gpuLoaded_ = false;
+        backendNote() = "vulkan read the model differently, running on the cpu";
+    }
+    if (!useGpu && gpuLoaded_) {
+        backendNote() = "vulkan was slower than the cpu";
     }
     useBackend(useGpu ? Backend::kVulkan : Backend::kCpu);
     LOGI("Backend: %s (CPU %.1f ms with %d threads, GPU %.1f ms)", backendName(), cpuMs,

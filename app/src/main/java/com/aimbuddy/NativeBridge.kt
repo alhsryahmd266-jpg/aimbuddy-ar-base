@@ -56,6 +56,9 @@ object NativeBridge {
     /** Why the last model load failed, in words for the screen; empty when it worked. */
     external fun lastModelError(): String
 
+    /** Which backend the detector runs on, and what happened to the one it did not use. */
+    external fun lastBackendNote(): String
+
     /** The session log as UTF-8: the lines logged since the app started, oldest first (see SessionLogShare). */
     @JvmStatic
     external fun sessionLog(): ByteArray

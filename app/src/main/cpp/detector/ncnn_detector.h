@@ -21,6 +21,13 @@ namespace aimbuddy {
  * must be clearly faster to be chosen, and it must give the CPU's answer to a test picture: a driver
  * that is fast and wrong is not used.
  */
+/**
+ * Why the detector runs on the backend it runs on: which one was tried and what happened to it. Written by the
+ * detector, read by the screen when a start fails, so a GPU that cannot load says so instead of looking like a model
+ * that will not load.
+ */
+std::string& backendNote();
+
 class NcnnDetector final : public Detector {
 public:
     NcnnDetector() = default;

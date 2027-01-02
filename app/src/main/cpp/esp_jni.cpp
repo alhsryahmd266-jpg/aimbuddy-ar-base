@@ -375,6 +375,10 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_resetSettings(JNIEnv* /* e
 /// Why the last model load failed, in words the player can read on the screen. Empty when it worked.
 static std::string g_lastModelError;
 
+JNIEXPORT jstring JNICALL Java_com_aimbuddy_NativeBridge_lastBackendNote(JNIEnv* env, jclass /* clazz */) {
+    return env->NewStringUTF(aimbuddy::backendNote().c_str());
+}
+
 JNIEXPORT jstring JNICALL Java_com_aimbuddy_NativeBridge_lastModelError(JNIEnv* env, jclass /* clazz */) {
     return env->NewStringUTF(g_lastModelError.c_str());
 }

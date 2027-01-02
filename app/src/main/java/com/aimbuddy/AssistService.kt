@@ -181,16 +181,22 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             return false
         }
         val profile = ModelProfileSpec.readFor(model.files.modelPath)
+        // What is on the phone when the start is attempted: how many models, how big their files really are, and the
+        // room left. A copy that came out short, or a disk that is full, reads exactly like a model that will not
+        // load, and only these numbers tell them apart.
+        val installed = catalog.getInstalledModels()
+        installed.forEach {
+            val param = java.io.File(it.files.modelPath)
+            val bin = it.files.weightsPath?.let { path -> java.io.File(path) }
+            Log.i(TAG, "model ${it.id}: param=${param.length()} bin=${bin?.length() ?: -1L} canUse=${it.canUse()}")
+        }
+        val activeParam = java.io.File(model.files.modelPath)
+        val activeBin = model.files.weightsPath?.let { java.io.File(it) }
+        val diag = "models=${installed.size} active=${model.id} param=${activeParam.length()} " +
+            "bin=${activeBin?.length() ?: -1L} free=${filesDir.usableSpace}"
         val loaded = NativeBridge.loadModel(model.files, profile)
         if (!loaded) {
-            // What was on the phone when it failed: the files' real sizes and the room left. A copy that is short or
-            // a disk that is full reads exactly like a model that will not load, and only these numbers tell them apart.
-            val param = java.io.File(model.files.modelPath)
-            val bin = model.files.weightsPath?.let { java.io.File(it) }
-            AssistFailure.record(
-                "model=${model.id} param=${param.length()} bin=${bin?.length() ?: -1L} " +
-                    "free=${filesDir.usableSpace} err=${NativeBridge.lastModelError()}"
-            )
+            AssistFailure.record("$diag backend=${NativeBridge.lastBackendNote()} err=${NativeBridge.lastModelError()}")
         }
         return loaded
     }
