@@ -191,9 +191,11 @@ void loadFonts(AAssetManager* assets, float pixelSize) {
         LOGW("The Chinese font is missing from the app; Chinese text will show as boxes");
     }
     // Arabic, for the menu's own Arabic words. The text reaching the atlas is already joined and in drawing order (see
-    // core/arabic_text.h), so the presentation forms are what it has to carry, not the base letters alone.
+    // core/arabic_text.h), so the presentation forms are what it has to carry, not the base letters alone. Cairo was
+    // missing 36 of the 121 forms the shaper emits - every isolated alef, teh and ain among them - and drew each of
+    // them as the fallback question mark, which is what left the menu full of "؟". Amiri carries all 121.
     static const ImWchar kArabicRanges[] = {0x0020, 0x00FF, 0x0600, 0x06FF, 0xFB50, 0xFDFF, 0xFE70, 0xFEFF, 0};
-    g_arabicFont = addFont(assets, "fonts/Cairo-Regular.ttf", pixelSize, true, kArabicRanges);
+    g_arabicFont = addFont(assets, "fonts/Amiri-Regular.ttf", pixelSize, true, kArabicRanges);
     if (!g_arabicFont) {
         LOGW("The Arabic font is missing from the app; the menu stays in English rather than show boxes");
     }
