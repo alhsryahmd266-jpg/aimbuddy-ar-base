@@ -108,6 +108,25 @@ object BundledModel {
             profile = "n26_640.json",
             makeDefault = false,
         ),
+        // NanoDet-Plus: its own head (per-level GFL distributions), read by core/nanodet_decode.h. Chinese.
+        Shipped(
+            id = "bundled-nanodet-320",
+            title = "نانو صيني سريع",
+            description = "NanoDet-Plus على COCO، 320: الشخص فقط هدف",
+            param = "nanodet_320.param",
+            weights = "nanodet_320.bin",
+            profile = "nanodet_320.json",
+            makeDefault = false,
+        ),
+        Shipped(
+            id = "bundled-nanodet-416",
+            title = "نانو صيني تقيل",
+            description = "NanoDet-Plus على COCO، 416: الشخص فقط هدف",
+            param = "nanodet_416.param",
+            weights = "nanodet_416.bin",
+            profile = "nanodet_416.json",
+            makeDefault = false,
+        ),
     )
 
     /**
