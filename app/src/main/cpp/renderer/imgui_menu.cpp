@@ -1180,6 +1180,10 @@ bool drawAimTab(Settings& s) {
         s.holdBoost = static_cast<int>(holdSteps + 0.5f);
         changed = true;
     }
+    // How far one step of the aim may travel: his number, in pixels a step, changed a pixel at a time.
+    if (menu::Slider(T(Key::StepPx), &s.stepPx, 5.0f, 120.0f, "%.0f px")) {
+        changed = true;
+    }
     // The recoil: how much of the weapon's measured climb is taken off the aim. Measured from the picture, never assumed.
     if (menu::SliderInt(T(Key::RecoilLevel), &s.recoilLevel, 0, 5, "%d")) {
         changed = true;

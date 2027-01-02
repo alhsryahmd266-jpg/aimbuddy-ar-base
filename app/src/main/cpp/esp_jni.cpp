@@ -111,6 +111,8 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.aim.priority = settings.aimPriority;
     config.aim.redPriority = static_cast<float>(settings.redPriority);
     config.aim.holdBoost = static_cast<float>(settings.holdBoost);
+    // The aim steps 125 times a second: pixels a step become the speed ceiling the controller works in.
+    config.aim.maxFingerSpeedPxS = settings.stepPx * 125.0f;
     config.recoil = settings.recoilLevel;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
     config.aim.setSwitching(static_cast<aimbuddy::Switching>(settings.aimSwitching));

@@ -57,6 +57,8 @@ struct Settings {
     float aimFovRadius = 75.0f;           ///< Radius of the aim circle: 150 px across.
     int recoilLevel = 3;                  ///< 0 to 5: how much of the weapon's measured climb is taken off the aim.
                                           ///< 0 off, 5 the whole climb. Measured from the frames, never assumed.
+    float stepPx = 35.0f;                 ///< How far one step of the aim's finger may travel, screen pixels. The aim
+                                          ///< steps 125 times a second, so 35 px is 4375 px a second.
     int holdBoost = 3;                    ///< 0 to 5: how much harder the aim pulls while the player holds fire. 0 is no
                                           ///< boost at all, 5 the strongest climb.
     int redPriority = 3;                  ///< 0 to 5: how strongly a person carrying the enemy marker's red outranks one
