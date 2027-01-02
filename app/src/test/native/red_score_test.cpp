@@ -75,3 +75,29 @@ TEST(a_box_outside_the_picture_scores_nothing) {
     CHECK(redShareOf(pixels.data(), width, height, width * 4, outside) == 0.0f);
     CHECK(redShareOf(nullptr, width, height, width * 4, outside) == 0.0f);
 }
+
+TEST(the_marker_is_read_on_the_upper_half_only) {
+    // The same bright red point, once on the shoulders and once down at the legs: only the shoulders are the marker.
+    const int width = 120;
+    const int height = 200;
+    std::vector<uint8_t> pixels = flat(width, height, 60, 70, 65);
+    paint(pixels, width, 50, 40, 10, 240, 30, 30);
+    const float shoulders[4] = {20.0f, 20.0f, 100.0f, 180.0f};
+    const float marked = redShareOf(pixels.data(), width, height, width * 4, shoulders);
+    CHECK(boxIsMarkedRed(marked));
+
+    std::vector<uint8_t> legs = flat(width, height, 60, 70, 65);
+    paint(legs, width, 50, 150, 10, 240, 30, 30);
+    const float low = redShareOf(legs.data(), width, height, width * 4, shoulders);
+    CHECK(!boxIsMarkedRed(low));
+}
+
+TEST(a_big_bright_red_surface_behind_a_person_is_not_the_marker) {
+    // A red HUD bar or a red barrel filling the top of the box is red, but it is not two small points on the arms.
+    const int width = 200;
+    const int height = 200;
+    std::vector<uint8_t> pixels = flat(width, height, 60, 70, 65);
+    paint(pixels, width, 0, 0, 200, 240, 30, 30);
+    const float box[4] = {10.0f, 10.0f, 190.0f, 190.0f};
+    CHECK(!boxIsMarkedRed(redShareOf(pixels.data(), width, height, width * 4, box)));
+}
