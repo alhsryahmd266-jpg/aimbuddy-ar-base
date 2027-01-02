@@ -696,12 +696,17 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         const float timeConstant =
             lerp(kSlowestTimeConstantS, kFastestTimeConstantS, std::pow(std::clamp(strength, 0.0f, 1.0f), 0.7f));
         const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness);
-        step.x += pursuit.errorX * shrink / gainX * closing;
-        step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
+        // Above 1 - the strength the aim climbs to while the player keeps holding fire - the pull keeps growing with
+        // it, up to closing the whole remaining error in one step, which is as hard as the aim can hold a target.
+        const float pull = std::min(1.0f, closing * std::max(1.0f, settings_.strength));
+        step.x += pursuit.errorX * shrink / gainX * pull;
+        step.y += pursuit.errorY * shrink / gainY * pull * yDirection;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
-    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::clamp(settings_.strength, 0.0f, 1.0f));
+    // Above 1 - the strength the aim climbs to while the player keeps holding fire - the allowance keeps growing with
+    // it, so a hold that lasts outruns a target that runs.
+    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::max(0.0f, settings_.strength));
     float allowed = settings_.maxFingerSpeedPxS * speedShare * dt;
 
     // While the camera's response is not known well, only a little finger travel may be on its

@@ -45,6 +45,7 @@ constexpr int kThreadNice = -8;
 constexpr int kFireLiftRepeats = 3;
 
 /// Control steps the aim takes to reach full strength once the player's fire finger goes down: the ramp he asked for.
+/// The strength does not stop there: it goes on rising at the same rate for as long as the finger stays down.
 constexpr int kStrengthRampSteps = 4;
 
 /// How much steering (0 to 1) the log calls the player steering; it calls them stopped well below that.
@@ -291,8 +292,9 @@ void AimLoop::stepWhileActive(int64_t nowNs) {
  * Aims while the player is holding fire, and only then.
  *
  * The moment their fire finger goes down the aim starts closing on the target, and its strength rises from their
- * setting to full over the first few steps of the hold and stays there for as long as the hold lasts. The moment
- * the finger lifts, the assist's finger comes off and nothing more is done until it goes down again.
+ * setting to full over the first few steps and then keeps climbing for as long as the hold lasts, with no ceiling, so
+ * a target that runs cannot get away from it. The moment the finger lifts, the assist's finger comes off and nothing
+ * more is done until it goes down again; the climb starts over from his setting.
  */
 void AimLoop::aimWhileFiring(int64_t nowNs, const PlayerInput& player) {
     if (!player.firing) {
@@ -317,10 +319,12 @@ void AimLoop::aimWhileFiring(int64_t nowNs, const PlayerInput& player) {
             loggedFireHeld_ = true;
         }
     }
-    const float ramp = std::min(1.0f, static_cast<float>(nowNs - firingSinceNs_) /
-                                          static_cast<float>(kStrengthRampSteps * kActivePeriodNs));
+    // His rule: the strength keeps climbing for as long as the fire is held, with no ceiling, so the target cannot
+    // get away. It rises from his setting to full over the first few steps and then goes on rising at that same rate.
+    const float steps = static_cast<float>(nowNs - firingSinceNs_) / static_cast<float>(kActivePeriodNs);
+    const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps);
     AimSettings ramped = config_.aim;
-    ramped.strength = config_.aim.strength + (1.0f - config_.aim.strength) * ramp;
+    ramped.strength = config_.aim.strength + perStep * steps;
     controller_.setSettings(ramped);
     sendOutput(controller_.step(nowNs, *tracker_, *profile_, player));
     stepFire(nowNs);
