@@ -113,18 +113,9 @@ fun ModelsScreen(
         } else if (guided) {
             ready(onDone = onBack)
         }
-        item {
-            Segmented(
-                options = listOf(stringResource(R.string.models_installed), stringResource(R.string.models_store)),
-                selected = tab,
-                onSelect = { tab = it },
-            )
-        }
-        if (tab == 0) {
-            installedTab(state, running, onUse, onRequestDelete = { deleting = it })
-        } else {
-            storeTab(state, onGet, onCancel, onLoadStore)
-        }
+        // No store in this build: its entries are written by the server in English, and this app is Arabic. What is
+        // here is every model on the phone, the six that ship with it included.
+        installedTab(state, running, onUse, onRequestDelete = { deleting = it })
     }
 
     deleting?.let { model ->
