@@ -137,6 +137,7 @@ enum class Key : int {
     // Fire finger
     FireTitle,
     FireEnable,
+    HoldBoost,
     FireHint,
     FireMode,
     FireModeHold,
@@ -271,6 +272,7 @@ inline const char* kTranslations[static_cast<int>(Key::Count)][kSpokenColumns] =
 
     /* FireTitle */            {"Fire finger (experimental)", "开火手指（实验性）", "Палец огня (экспериментально)"},
     /* FireEnable */           {"Press the fire button on target", "瞄准目标时按下开火键", "Нажимать кнопку огня на цели"},
+    /* HoldBoost */            {"Stickiness while firing", "开火时的黏附", "Сцепление при стрельбе"},
     /* FireHint */             {"A second finger presses the game's fire button while the aim stays on a target. Works only with the aim on. Games may notice it.",
                                 "瞄准停在目标上时，第二根手指会按下游戏的开火键。仅在开启瞄准时有效。游戏可能会察觉。",
                                 "Второй палец нажимает кнопку огня, пока прицел на цели. Работает только с включённым прицеливанием. Игра может это заметить."},
@@ -395,6 +397,7 @@ inline const char* kArabic[static_cast<int>(Key::Count)] = {
     /* NotInStreamerMode */ "مش متاح في وضع الستريمر اللي مش بيرسم حاجة فوق اللعبة. اقفله عشان تستخدمه.",
     /* FireTitle */ "صباع الضرب (تجريبي)",
     /* FireEnable */ "دوس زرار الضرب على الهدف",
+    /* HoldBoost */ "الالتصاق وانت ضاغط",
     /* FireHint */ "صباع تاني بيدوس زرار الضرب والتصويب على الهدف. بيشتغل بس والتصويب شغال. الألعاب ممكن تلاحظه.",
     /* FireMode */ "طريقة الضرب",
     /* FireModeHold */ "مستمر",

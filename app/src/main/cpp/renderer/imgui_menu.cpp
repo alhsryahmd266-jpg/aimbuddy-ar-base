@@ -1175,6 +1175,14 @@ bool drawAimTab(Settings& s) {
 
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
+    // The fire finger, here as well as in the app's own settings: while it is held the aim pulls harder and holds its
+    // target harder, and letting go puts both back.
+    changed |= ImGui::Checkbox(T(Key::FireEnable), &s.fireEnabled);
+    float holdSteps = static_cast<float>(s.holdBoost);
+    if (menu::Slider(T(Key::HoldBoost), &holdSteps, 0.0f, 5.0f, "%.0f")) {
+        s.holdBoost = static_cast<int>(holdSteps + 0.5f);
+        changed = true;
+    }
     // His 0-5 scale, kept as the 0-1 the controller works in.
     float strengthSteps = s.aimStrength * 5.0f;
     if (menu::Slider(T(Key::AimStrength), &strengthSteps, 0.0f, 5.0f, "%.0f")) {

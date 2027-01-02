@@ -383,6 +383,15 @@ void AimLoop::aimStep(int64_t nowNs, const PlayerInput& player) {
         const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps) *
                               (config_.aim.holdBoost / 3.0f);
         settings.strength = config_.aim.strength + perStep * steps;
+        // His ask: while the fire is held it is not the pull alone that rises, the target is also held harder. A rival
+        // has to be closer to take the lock, and a target that slips out of sight is waited for longer. Both are taken
+        // from his setting, so letting go puts them back exactly as they were.
+        const float hold = config_.aim.holdBoost;
+        if (hold > 0.0f) {
+            settings.switchRatio = std::max(0.20f, config_.aim.switchRatio - 0.07f * hold);
+            settings.switchHoldSeconds = config_.aim.switchHoldSeconds * (1.0f + 0.35f * hold);
+            settings.lockLossSeconds = config_.aim.lockLossSeconds * (1.0f + 0.50f * hold);
+        }
     } else if (firingSinceNs_ != 0) {
         firingSinceNs_ = 0;
         if (loggedFireHeld_) {
