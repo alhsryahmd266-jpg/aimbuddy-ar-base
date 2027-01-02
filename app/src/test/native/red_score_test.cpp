@@ -101,3 +101,17 @@ TEST(a_big_bright_red_surface_behind_a_person_is_not_the_marker) {
     const float box[4] = {10.0f, 10.0f, 190.0f, 190.0f};
     CHECK(!boxIsMarkedRed(redShareOf(pixels.data(), width, height, width * 4, box)));
 }
+
+TEST(a_head_box_reads_the_marker_on_the_shoulders_under_it) {
+    const int width = 120;
+    const int height = 120;
+    std::vector<uint8_t> pixels = flat(width, height, 60, 70, 65);   // a grey scene
+    // A head box, and the marker's glow on the shoulders just under it, where a head detector's box cannot reach.
+    const float headBox[4] = {30.0f, 20.0f, 60.0f, 50.0f};
+    paint(pixels, width, 34, 52, 6, 235, 30, 30);
+    const float inBox = redShareOf(pixels.data(), width, height, width * 4, headBox);
+    const float shoulders = redShareOfBand(pixels.data(), width, height, width * 4, headBox, 100, 100 + kShoulderBandPercent);
+    CHECK(!boxIsMarkedRed(inBox));       // the box alone misses it
+    CHECK(boxIsMarkedRed(shoulders));    // the band under the box finds it
+    CHECK((headBox[3] - headBox[1]) <= kHeadBoxMaxAspect * (headBox[2] - headBox[0]));   // head shaped, so it is read that way
+}

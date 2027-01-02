@@ -603,7 +603,16 @@ void DetectionPipeline::scoreMarkerRed(const RoiFrame& frame, Detection* detecti
             (detection.x + detection.width * 0.5f - insetX) * capturePerScreen - static_cast<float>(frame.roi.x),
             (detection.y + detection.height * 0.5f - insetY) * capturePerScreen - static_cast<float>(frame.roi.y),
         };
-        detection.redShare = redShareOf(frame.rgba.data(), side, side, side * 4, box);
+        float share = redShareOf(frame.rgba.data(), side, side, side * 4, box);
+        // A head detector boxes the head alone, and the marker's glow sits on the shoulders just under it: for a box
+        // that is barely taller than it is wide, the band below the box is read as well and the better of the two
+        // counts. A whole person's box is tall, and the band under it is the ground, so it is left alone.
+        if (detection.height <= kHeadBoxMaxAspect * detection.width) {
+            const float below = redShareOfBand(frame.rgba.data(), side, side, side * 4, box, 100,
+                                               100 + kShoulderBandPercent);
+            share = std::max(share, below);
+        }
+        detection.redShare = share;
     }
 }
 
