@@ -32,6 +32,7 @@ struct AimSettings {
     AimZone zone = AimZone::kHead;      ///< Which part of a target to steer towards.
     float strength = 0.6f;              ///< How quickly the aim closes on a target: his setting, 0 to 1, and more while the
                                         ///< player holds fire, which goes on raising it past 1 for as long as the hold lasts.
+                                        ///< It raises how hard the aim pulls, never the finger's own speed limit.
     float fovRadiusPx = 220.0f;         ///< Targets further than this from the crosshair are left alone.
     int priority = 0;                   ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
     float yieldWhileLooking = 0.4f;     ///< Fraction of the assist kept while the player is steering themselves (at full steering).
@@ -71,7 +72,8 @@ struct AimOutput {
 /// What the player is doing with their own hands, when it is known.
 struct PlayerInput {
     float steering = 0.0f;  ///< 0 to 1: how much the player's own finger is steering the camera (0 when it is still, or not known).
-    bool firing = true;     ///< One of the player's own fingers is on the fire button: the only time the aim moves.
+    bool firing = false;    ///< One of the player's own fingers is on the fire button. It never turns the aim off: it makes
+                            ///< it climb, stronger and faster, for as long as the finger stays there.
 };
 
 /// What the controller saw and did on its latest step. For diagnostics, tests and the overlay.

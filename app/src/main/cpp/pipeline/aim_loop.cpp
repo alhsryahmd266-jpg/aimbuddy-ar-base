@@ -263,7 +263,7 @@ void AimLoop::stepWhileActive(int64_t nowNs) {
             keepHeartbeat(nowNs, kHeartbeatNs);
             return;
         }
-        aimWhileFiring(nowNs, readPlayer(nowNs));
+        aimStep(nowNs, readPlayer(nowNs));
 #ifdef AIMBUDDY_DEBUG_HOOKS
         recordTrace(nowNs);
 #endif
@@ -289,43 +289,37 @@ void AimLoop::stepWhileActive(int64_t nowNs) {
 }
 
 /**
- * Aims while the player is holding fire, and only then.
+ * One aiming step. The aim is always on: any person inside the vision square is pursued whether or not the player's
+ * finger is anywhere. Holding fire only makes it stronger - the moment their fire finger goes down the strength rises
+ * quickly from their setting to full over the first few steps and then keeps climbing with no ceiling for as long as
+ * the hold lasts, so a target that runs cannot get away from it. On release it falls back to his setting. The finger's
+ * own speed limit stays his setting throughout.
  *
- * The moment their fire finger goes down the aim starts closing on the target, and its strength rises from their
- * setting to full over the first few steps and then keeps climbing for as long as the hold lasts, with no ceiling, so
- * a target that runs cannot get away from it. The moment the finger lifts, the assist's finger comes off and nothing
- * more is done until it goes down again; the climb starts over from his setting.
+ * The fire button only ever adds: when the helper cannot read it, the aim goes on at the strength he set.
  */
-void AimLoop::aimWhileFiring(int64_t nowNs, const PlayerInput& player) {
-    if (!player.firing) {
-        if (firingSinceNs_ != 0) {
-            firingSinceNs_ = 0;
-            if (loggedFireHeld_) {
-                LOGI("The player let go of fire: the aim stops");
-                loggedFireHeld_ = false;
-            }
-            controller_.release();
-            sendOutput(controller_.step(nowNs, *tracker_, *profile_, PlayerInput()));
-            if (fire_.isDown()) {
-                sendFire(fire_.release());
+void AimLoop::aimStep(int64_t nowNs, const PlayerInput& player) {
+    AimSettings settings = config_.aim;
+    if (player.firing) {
+        if (firingSinceNs_ == 0) {
+            firingSinceNs_ = nowNs;
+            if (!loggedFireHeld_) {
+                LOGI("The player is holding fire: the aim climbs");
+                loggedFireHeld_ = true;
             }
         }
-        return;
-    }
-    if (firingSinceNs_ == 0) {
-        firingSinceNs_ = nowNs;
-        if (!loggedFireHeld_) {
-            LOGI("The player is holding fire: the aim runs");
-            loggedFireHeld_ = true;
+        // His rule: the strength keeps climbing for as long as the fire is held, with no ceiling. It rises from his
+        // setting to full over the first few steps and then goes on rising at that same rate.
+        const float steps = static_cast<float>(nowNs - firingSinceNs_) / static_cast<float>(kActivePeriodNs);
+        const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps);
+        settings.strength = config_.aim.strength + perStep * steps;
+    } else if (firingSinceNs_ != 0) {
+        firingSinceNs_ = 0;
+        if (loggedFireHeld_) {
+            LOGI("The player let go of fire: the aim is back to his setting");
+            loggedFireHeld_ = false;
         }
     }
-    // His rule: the strength keeps climbing for as long as the fire is held, with no ceiling, so the target cannot
-    // get away. It rises from his setting to full over the first few steps and then goes on rising at that same rate.
-    const float steps = static_cast<float>(nowNs - firingSinceNs_) / static_cast<float>(kActivePeriodNs);
-    const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps);
-    AimSettings ramped = config_.aim;
-    ramped.strength = config_.aim.strength + perStep * steps;
-    controller_.setSettings(ramped);
+    controller_.setSettings(settings);
     sendOutput(controller_.step(nowNs, *tracker_, *profile_, player));
     stepFire(nowNs);
 }

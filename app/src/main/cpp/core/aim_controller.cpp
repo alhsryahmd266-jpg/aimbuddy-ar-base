@@ -704,9 +704,8 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
-    // Above 1 - the strength the aim climbs to while the player keeps holding fire - the allowance keeps growing with
-    // it, so a hold that lasts outruns a target that runs.
-    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::max(0.0f, settings_.strength));
+    // The finger's speed stays his: holding fire raises how hard the aim pulls, not how fast the finger may move.
+    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::clamp(settings_.strength, 0.0f, 1.0f));
     float allowed = settings_.maxFingerSpeedPxS * speedShare * dt;
 
     // While the camera's response is not known well, only a little finger travel may be on its

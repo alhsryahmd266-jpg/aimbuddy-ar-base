@@ -109,7 +109,7 @@ private:
     void reportLearned(int64_t nowNs);
     void syncDisplayWithHelper();
     void stepWhileActive(int64_t nowNs);
-    void aimWhileFiring(int64_t nowNs, const PlayerInput& player);
+    void aimStep(int64_t nowNs, const PlayerInput& player);
     void logChanges(touch::protocol::State state);
     void standDown(int64_t nowNs);
     void forgetFinger(int64_t nowNs);
