@@ -36,7 +36,7 @@ object BundledModel {
     private val shipped = listOf(
         Shipped(
             id = "bundled-n11-320",
-            title = "11 سريع",
+            title = "11 سريع · عالمي",
             description = "YOLO11n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n11_320.param",
             weights = "n11_320.bin",
@@ -45,7 +45,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n11-640",
-            title = "11 دقيق",
+            title = "11 دقيق · عالمي",
             description = "YOLO11n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n11_640.param",
             weights = "n11_640.bin",
@@ -54,7 +54,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n8-320",
-            title = "8 سريع",
+            title = "8 سريع · عالمي",
             description = "YOLOv8n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n8_320.param",
             weights = "n8_320.bin",
@@ -63,7 +63,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n8-640",
-            title = "8 دقيق",
+            title = "8 دقيق · عالمي",
             description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n8_640.param",
             weights = "n8_640.bin",
@@ -72,7 +72,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n26-320",
-            title = "26 سريع",
+            title = "26 سريع · عالمي",
             description = "YOLO26n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n26_320.param",
             weights = "n26_320.bin",
@@ -81,7 +81,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n26-640",
-            title = "26 دقيق",
+            title = "26 دقيق · عالمي",
             description = "YOLO26n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n26_640.param",
             weights = "n26_640.bin",
@@ -93,7 +93,7 @@ object BundledModel {
         // partly hidden people.
         Shipped(
             id = "bundled-ch-320",
-            title = "شخص سريع",
+            title = "شخص سريع · صيني",
             description = "YOLOv8n على CrowdHuman، 320: صنف واحد فقط، شخص (بلا أصناف أخرى)",
             param = "ch320_ch.param",
             weights = "ch320_ch.bin",
@@ -102,7 +102,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-ch-640",
-            title = "شخص دقيق",
+            title = "شخص دقيق · صيني",
             description = "YOLOv8n على CrowdHuman، 640: صنف واحد فقط، شخص (بلا أصناف أخرى)",
             param = "ch640_ch.param",
             weights = "ch640_ch.bin",
