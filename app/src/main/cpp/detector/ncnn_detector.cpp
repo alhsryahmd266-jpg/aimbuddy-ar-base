@@ -356,7 +356,7 @@ bool NcnnDetector::decodeScrfd(const std::vector<ncnn::Mat>& outputs, const RoiF
     std::sort(scores.begin(), scores.end(), byRows);
     std::sort(boxes.begin(), boxes.end(), byRows);
 
-    const float minScore = minScore_.load(std::memory_order_relaxed);
+    const float minScore = this->minScore();
     ModelBox found[kMaxDetections];
     int count = 0;
     for (size_t strideIndex = 0; strideIndex < 3; ++strideIndex) {

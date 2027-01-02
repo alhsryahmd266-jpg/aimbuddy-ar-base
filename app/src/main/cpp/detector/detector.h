@@ -86,6 +86,9 @@ public:
     /// Lowest score worth reporting; weaker candidates are dropped while decoding. Thread safe.
     void setMinScore(float score) { minScore_.store(score, std::memory_order_relaxed); }
 
+    /// The same floor, for a decoder of a head that is not YOLO's.
+    float minScore() const { return minScore_.load(std::memory_order_relaxed); }
+
 protected:
     Detector() = default;
 
