@@ -18,7 +18,8 @@ adb shell wm dismiss-keyguard
 adb logcat -c
 adb shell am start -W -n $PKG/com.aimbuddy.MainActivity
 sleep 8
-adb exec-out screencap -p > gate/k-01-models.png
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep -o 'text="[^"]*"' | grep -v 'text=""' | tr '\n' ' '; echo; }
+shot() { adb exec-out screencap -p > "gate/$1"; echo "K: shot $1"; }
 find_center() {
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
@@ -34,36 +35,40 @@ tap_text() {
     if [ -n "$C" ]; then set -- $C; adb shell input tap "$1" "$2"; return 0; fi
     return 1
 }
-# First-run notice, then back to the home screen.
+sleep 6
+echo "K: screen 1"; dump
 tap_text "Got it" || true
-sleep 2
-adb shell input keyevent 4
-sleep 4
-adb exec-out screencap -p > gate/k-02-home.png
-# Models -> Store -> download AimBuddy General
+sleep 3
+shot k-01-home.png
+echo "K: screen 2"; dump
 tap_text "Models" || true
-sleep 4
-tap_text "Store" || true
-sleep 3
+sleep 5
+shot k-02-models.png
+echo "K: screen 3"; dump
 tap_text "Get" 2 || tap_text "Get" 1 || true
-sleep 45
-adb exec-out screencap -p > gate/k-03-download.png
+sleep 5
+shot k-03-get.png
+echo "K: screen 4"; dump
+sleep 40
+shot k-04-downloaded.png
+echo "K: screen 5"; dump
 adb shell input keyevent 4
-sleep 3
-adb shell input keyevent 4
-sleep 3
-adb exec-out screencap -p > gate/k-04-home-ready.png
+sleep 4
+shot k-05-back.png
+echo "K: screen 6"; dump
 tap_text "Start" || true
 sleep 8
+shot k-06-start.png
+echo "K: screen 7"; dump
 if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
     C=$(find_center "Start now" || true)
     if [ -z "$C" ]; then C="1770 690"; fi
     set -- $C
     adb shell input tap "$1" "$2"
-    sleep 10
+    sleep 12
 fi
-adb exec-out screencap -p > gate/k-05-overlay.png
-# The bar's window frame
+shot k-07-overlay.png
+echo "K: screen 8"; dump
 FRAME=$(adb shell dumpsys window windows 2>/dev/null | awk '
     /Window #/ { app = ($0 ~ /com\.aimbuddy\.k/) }
     app && /mFrame=\[/ {
@@ -78,16 +83,16 @@ if [ -n "$FRAME" ]; then
     BX=$1; BY=$2; BW=$3; BH=$4
     echo "K: tapping the toggle"
     adb shell input tap $((BX + BW * 3 / 4)) $((BY + BH / 2))
-    sleep 4
-    adb exec-out screencap -p > gate/k-06-toggle.png
+    sleep 5
+    shot k-08-toggle.png
     echo "K: tapping the gear"
     adb shell input tap $((BX + BW / 5)) $((BY + BH / 2))
-    sleep 4
-    adb exec-out screencap -p > gate/k-07-settings.png
+    sleep 5
+    shot k-09-settings.png
 fi
 adb shell input keyevent KEYCODE_HOME
 sleep 3
-adb exec-out screencap -p > gate/k-08-launcher.png
+adb exec-out screencap -p > gate/k-10-launcher.png
 adb logcat -d > gate/k-logcat.txt 2>/dev/null || true
 grep -iE "OverlayController|AssistService|AimBuddy|AndroidRuntime|FATAL" gate/k-logcat.txt | tail -40 || true
 echo "K: done"
