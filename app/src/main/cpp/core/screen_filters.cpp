@@ -6,6 +6,14 @@ namespace aimbuddy {
 
 namespace {
 
+/// The ally squad tile colours: purple and orange.
+bool isAllyTileColour(const uint8_t* px) {
+    const int r = px[0], g = px[1], b = px[2];
+    const bool purple = b >= 110 && r >= 80 && g + 40 <= b && g + 25 <= r;
+    const bool orange = r >= 150 && g >= 60 && g <= 180 && b <= 90 && r - b >= 90;
+    return purple || orange;
+}
+
 /// Bright and colourless: the white of a name plate and of interface text.
 bool nearWhite(const uint8_t* px) {
     const int r = px[0], g = px[1], b = px[2];
@@ -38,9 +46,7 @@ bool hasAllyPlate(const Detection& d, const uint8_t* pixels, int side, int roiX,
             if (nearWhite(px)) {
                 ++white;
             }
-            const int hi = std::max(px[0], std::max(px[1], px[2]));
-            const int lo = std::min(px[0], std::min(px[1], px[2]));
-            if (hi >= 120 && hi - lo >= 60) {
+            if (isAllyTileColour(px)) {
                 ++coloured;
             }
             ++total;
