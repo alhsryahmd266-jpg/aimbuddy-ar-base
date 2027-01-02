@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aimbuddy.BuildConfig
 import com.aimbuddy.InstalledModel
+import com.aimbuddy.BundledModel
 import com.aimbuddy.ModelCatalog
 import com.aimbuddy.ModelCheck
 import com.aimbuddy.ModelImportPlan
@@ -186,6 +187,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val settingsLoaded: Job
 
     init {
+        // The six COCO models that ship inside the app: unpacked once, on first run, so a fresh install has models to
+        // pick from without downloading anything.
+        BundledModel.installIfMissing(application)
         refreshModels()
         // Loading the native library takes a moment, so it is not done while the first screen is drawn.
         settingsLoaded = viewModelScope.launch(Dispatchers.Default) {
