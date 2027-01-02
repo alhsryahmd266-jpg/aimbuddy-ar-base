@@ -27,7 +27,7 @@ struct Settings {
     // --- What is drawn ---
     float boxColor[3] = {1.0f, 0.2f, 0.2f};
     int boxThickness = 2;                 ///< Pixels, 1 to 6.
-    bool showLabels = true;               ///< Confidence next to each box.
+    bool showLabels = false;               ///< Confidence next to each box.
     bool showAimPoint = true;             ///< A marker where the assist aims.
     bool showSnapLine = false;            ///< A line to the nearest target...
     int snapLineFrom = 0;                 ///< ...from 0 the crosshair, 1 the middle of the top of the screen, 2 of its bottom.
