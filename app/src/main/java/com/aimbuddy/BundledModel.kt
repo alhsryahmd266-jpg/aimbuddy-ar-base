@@ -127,6 +127,18 @@ object BundledModel {
             profile = "nanodet_416.json",
             makeDefault = false,
         ),
+        // A head detector trained on heads rather than faces: one class, the whole head, a normal YOLO head so the
+        // app's own decoder reads it. American, as Ahmed named it. Tested on his own gameplay frame before being added:
+        // it finds the enemy's head there at 0.70.
+        Shipped(
+            id = "bundled-head-640",
+            title = "رأس أمريكي تقيل",
+            description = "كاشف رؤوس جاهز، 640: الصنف الوحيد هو الرأس كامل",
+            param = "head_640.param",
+            weights = "head_640.bin",
+            profile = "head_640.json",
+            makeDefault = false,
+        ),
     )
 
     /**
