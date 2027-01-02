@@ -35,21 +35,12 @@ object BundledModel {
 
     private val shipped = listOf(
         Shipped(
-            id = "bundled-codm-int8",
-            title = "كول اوف ديوتي — سريع",
-            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، int8)",
-            param = "bundled/rneg-int8.param",
-            weights = "bundled/rneg-int8.bin",
-            profile = "bundled/rneg.json",
-            makeDefault = false,
-        ),
-        Shipped(
-            id = "bundled-codm",
-            title = "كول اوف ديوتي — دقيق",
-            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، float)",
-            param = "bundled/rneg.param",
-            weights = "bundled/rneg.bin",
-            profile = "bundled/rneg.json",
+            id = "bundled-yolo11n",
+            title = "YOLO11n — أشخاص",
+            description = "موديل جاهز من Ultralytics على COCO (80 صنف)، 320: الشخص فقط هدف",
+            param = "yolo11n.param",
+            weights = "yolo11n.bin",
+            profile = "yolo11n.json",
             makeDefault = true,
         ),
     )
@@ -115,6 +106,12 @@ object BundledModel {
      * is read as "teammate", which is what the class is.
      */
     fun vetoModel(context: Context): ModelFiles.Tflite? {
+        // K runs the COCO YOLO11n model: its classes are not the teammate model's, and allies are told by the badge.
+        return null
+    }
+
+    @Suppress("unused")
+    private fun unusedVetoModel(context: Context): ModelFiles.Tflite? {
         val folder = File(File(context.filesDir, "veto"), "codm")
         val model = File(folder, "codm.tflite")
         val description = File(folder, "codm.json")
