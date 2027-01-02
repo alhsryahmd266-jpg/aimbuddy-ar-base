@@ -582,7 +582,8 @@ void DetectionPipeline::recordStats(const DetectionBatch& batch, int64_t finishe
         for (int i = 0; i < batch.count; ++i) {
             bestScore = std::max(bestScore, batch.detections[i].score);
         }
-        LOGI("Last frame: %d detections, best score %.2f", batch.count, bestScore);
+        LOGI("Last frame: %d detections, best score %.2f, raw top %.2f, %d dropped by filters", batch.count, bestScore,
+             rawTopScore_.load(std::memory_order_relaxed), lastDroppedByFilter_.load(std::memory_order_relaxed));
         if (cameraMotion_ != nullptr) {
             float slidePx = 0.0f;
             float quality = 0.0f;
@@ -708,8 +709,15 @@ void DetectionPipeline::run() {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
         }
         if (!byColour) {
+            float rawTop = 0.0f;
+            for (int i = 0; i < batch.count; ++i) {
+                rawTop = std::max(rawTop, batch.detections[i].score);
+            }
+            rawTopScore_.store(rawTop, std::memory_order_relaxed);
+            const int beforeFilter = batch.count;
             batch.count = filterScreenDecor(batch.detections, batch.count, frame->rgba.data(), frame->roi.side, frame->roi.x,
                                             frame->roi.y, frame->geometry.screenPerCapture(), frame->geometry.screenHeight);
+            lastDroppedByFilter_.store(beforeFilter - batch.count, std::memory_order_relaxed);
         }
         const int64_t arrivedNs = steadyNowNs();
         tracker_.update(batch.detections, batch.count, batch.captureNs, &batch.scanned, arrivedNs);

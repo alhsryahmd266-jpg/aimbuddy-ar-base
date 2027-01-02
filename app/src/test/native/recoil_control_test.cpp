@@ -86,7 +86,7 @@ TEST(recoil_fades_after_the_burst) {
     climb(recoil, 500.0f, 1'000'000'000);
     recoil.setFiringKnown(true, false, 1'100'000'000);
     int64_t now = 1'100'000'000;
-    for (int i = 0; i < 200; ++i) {   // two seconds of steps with nothing climbing
+    for (int i = 0; i < 1400; ++i) {   // eleven seconds of steps with nothing climbing
         now += 8'000'000;
         recoil.step(now);
     }

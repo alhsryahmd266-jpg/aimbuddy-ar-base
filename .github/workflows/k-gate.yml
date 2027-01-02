@@ -60,22 +60,22 @@ jobs:
       - name: Build G
         run: |
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
-            -Paimbuddy.applicationId=com.aimbuddy.k2 \
-            -Paimbuddy.appLabel='K 2.0' \
-            -Paimbuddy.versionName=K-2.0 \
-            -Paimbuddy.versionCode=2
+            -Paimbuddy.applicationId=com.aimbuddy.k21 \
+            -Paimbuddy.appLabel='K 2.1' \
+            -Paimbuddy.versionName=K-2.1 \
+            -Paimbuddy.versionCode=3
 
       - name: Check the label and the package in the built APK
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -E "^package:|^application-label:" | head -3
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'K 2.0'" || { echo "label is not K 2.0"; exit 1; }
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.k2'" || { echo "package is not com.aimbuddy.k2"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "application-label:'K 2.1'" || { echo "label is not K 2.1"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.k21'" || { echo "package is not com.aimbuddy.k21"; exit 1; }
           # It must be impossible for this APK to replace the aim app he already has: a different package is a different app.
           if "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "package: name='com.aimbuddy.g'"; then
             echo "this APK carries the old package name and could replace the installed app"; exit 1
           fi
-          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='K-2.0'" || { echo "versionName is not K-2.0"; exit 1; }
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$APK" | grep -q "versionName='K-2.1'" || { echo "versionName is not K-2.1"; exit 1; }
 
       - name: Try it on Android 12
         uses: reactivecircus/android-emulator-runner@v2

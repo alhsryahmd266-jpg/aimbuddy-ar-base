@@ -161,7 +161,8 @@ private:
     touch::protocol::State loggedState_ = touch::protocol::State::kStarting;   ///< What the log last said about the helper...
     bool loggedTouching_ = false;                                              ///< ...and about the assist finger...
     int loggedDeadFingers_ = 0;                                                ///< ...and about fingers the game ignored...
-    bool loggedSteering_ = false;                                              ///< ...and about the player steering the camera.
+    bool loggedSteering_ = false;
+    int64_t lastRecoilLogNs_ = 0;                                              ///< ...and about the player steering the camera.
 
     std::atomic<int64_t> displayChangedNs_{0};   ///< When the display last changed shape (steady clock).
     std::atomic<bool> fingerDown_{false};

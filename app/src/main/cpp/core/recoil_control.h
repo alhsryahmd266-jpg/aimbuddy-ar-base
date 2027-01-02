@@ -69,10 +69,10 @@ public:
     void reset();
 
 private:
-    static constexpr float kMinClimbPxPerSecond = 40.0f;   ///< Below this the slide is noise, not a weapon.
+    static constexpr float kMinClimbPxPerSecond = 15.0f;   ///< Below this the slide is noise, not a weapon.
     static constexpr float kFullStrength = 1.0f;           ///< Cancels the whole measured climb.
     static constexpr float kAmbiguousStrength = 0.5f;      ///< When the finger could explain it too, take half.
-    static constexpr float kForgetPerSecond = 1.6f;        ///< How fast the climb fades once firing stops.
+    static constexpr float kForgetPerSecond = 0.6f;        ///< How fast the climb fades once firing stops.
     static constexpr float kMaxStepSeconds = 0.05f;        ///< A long gap between steps is not one big jump.
 
     bool enabled_ = false;

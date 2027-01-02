@@ -6,7 +6,7 @@
 # are uploaded only so a human can see what the run looked like when a check fails.
 set -eu
 
-PKG=com.aimbuddy.k2
+PKG=com.aimbuddy.k21
 APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
 START_X=${START_X:-556}
 START_Y=${START_Y:-360}
@@ -35,7 +35,7 @@ adb logcat -c
 # app goes to the background, so it is read again before every tap instead of trusted from the add-time log line.
 pill_frame() {
     adb shell dumpsys window windows 2>/dev/null | awk '
-        /Window #/ { app = ($0 ~ /com\.aimbuddy\.k2/) }
+        /Window #/ { app = ($0 ~ /com\.aimbuddy\.k21/) }
         app && /mFrame=\[/ {
             match($0, /mFrame=\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]/)
             s = substr($0, RSTART + 7, RLENGTH - 7)

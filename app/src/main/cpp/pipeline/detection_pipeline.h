@@ -213,7 +213,9 @@ private:
     std::unique_ptr<Detector> vetoDetector_;  ///< The 320 model that knows a teammate from an enemy; null when there is none.
     ModelProfile vetoProfile_;            ///< What each class of that model means.
     DetectionBatch vetoBatch_;            ///< Its last answer, reused so a frame does not allocate.
-    std::atomic<uint64_t> vetoedBoxes_{0};  ///< Boxes it has taken away as teammates since the pipeline started.
+    std::atomic<uint64_t> vetoedBoxes_{0};
+    std::atomic<int> lastDroppedByFilter_{0};   ///< Boxes the screen filters dropped on the last frame.
+    std::atomic<float> rawTopScore_{0.0f};      ///< Best score the model gave before any filter.  ///< Boxes it has taken away as teammates since the pipeline started.
     std::atomic<float> vetoMs_{0.0f};     ///< What that model costs a frame, so the delay it adds is not a mystery.
     // The teammate model runs on its own thread alongside the main model, so its time overlaps the main model's.
     std::thread vetoWorker_;

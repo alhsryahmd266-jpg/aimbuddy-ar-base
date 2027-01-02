@@ -8,7 +8,7 @@ namespace aimbuddy {
 namespace {
 
 /// How much of a new measurement is taken: the climb is a steady rate, and one frame's slide is a noisy look at it.
-constexpr float kMeasurementWeight = 0.35f;
+constexpr float kMeasurementWeight = 0.6f;
 
 /// How long after the fire finger goes quiet a slide still counts as the weapon's climb, in seconds.
 constexpr float kAfterFireWindowS = 0.25f;

@@ -783,8 +783,11 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         // so it changes how much of the remaining error is taken each cycle and nothing else.
         const float pull = std::clamp(settings_.correction, 0.0f, kMaxCorrection);
         const float closing = (1.0f - std::exp(-dt / timeConstant)) * stability_ * (1.0f - kBlindClosingLoss * blindness) * pull;
+        // The recoil move already takes the crosshair down this step, so it is taken off the error the feedback closes on:
+        // otherwise the feedback pulls the aim straight back up to the head and cancels the correction.
+        const float recoilOffsetY = player.recoilPx / gainY * yDirection;
         step.x += pursuit.errorX * shrink / gainX * closing;
-        step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
+        step.y += (pursuit.errorY * shrink / gainY * closing * yDirection) - recoilOffsetY * closing;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.

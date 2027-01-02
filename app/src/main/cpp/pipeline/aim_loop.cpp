@@ -209,6 +209,13 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
     recoil_.setEnabled(config_.recoil);
     recoil_.setFiringKnown(config_.fire.enabled, fire_.isDown(), nowNs);
     player.recoilPx = recoil_.step(nowNs);
+    // What the recoil control measured and did, about once a second, so a phone log shows whether the correction ran.
+    if (config_.recoil && nowNs - lastRecoilLogNs_ >= 1000000000LL) {
+        lastRecoilLogNs_ = nowNs;
+        const RecoilControl::Stats rs = recoil_.stats();
+        LOGI("Recoil: climb %.0f px/s, applied %.2f px this step, %s, %s", rs.climbPxPerSecond, rs.appliedPx,
+             rs.measuring ? "measuring" : "idle", rs.onFallback ? "fallback" : "trusted");
+    }
     // The log says when the player starts and stops steering (with some slack, so it does not flicker).
     if (player.steering > kLoggedSteering && !loggedSteering_) {
         LOGI("The player is steering the camera");

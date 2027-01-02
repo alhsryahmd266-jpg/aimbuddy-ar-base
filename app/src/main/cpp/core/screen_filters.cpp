@@ -6,7 +6,15 @@ namespace aimbuddy {
 
 namespace {
 
-/// The ally squad tile colours: purple, orange, cyan and green (the numbered 1 to 4 tiles).
+/// Bright and colourless: the white of the six squares of an ally mark.
+bool nearWhite(const uint8_t* px) {
+    const int r = px[0], g = px[1], b = px[2];
+    const int hi = std::max(r, std::max(g, b));
+    const int lo = std::min(r, std::min(g, b));
+    return hi >= 205 && hi - lo <= 30;
+}
+
+/// One of the four ally tile colours: purple, orange, cyan, green.
 bool isAllyTileColour(const uint8_t* px) {
     const int r = px[0], g = px[1], b = px[2];
     const bool purple = b >= 110 && r >= 80 && g + 40 <= b && g + 25 <= r;
@@ -16,59 +24,85 @@ bool isAllyTileColour(const uint8_t* px) {
     return purple || orange || cyan || green;
 }
 
-/// Bright and colourless: the white of a name plate and of interface text.
-bool nearWhite(const uint8_t* px) {
-    const int r = px[0], g = px[1], b = px[2];
-    const int hi = std::max(r, std::max(g, b));
-    const int lo = std::min(r, std::min(g, b));
-    return hi >= 190 && hi - lo <= 45;
+/// A dark pixel, like the digit inside a tile.
+bool isDark(const uint8_t* px) {
+    return px[0] < 90 && px[1] < 90 && px[2] < 90;
 }
 
-/// True when six white bars are stacked in the strip just above the box: the squadmate's name plate.
-bool hasAllyPlate(const Detection& d, const uint8_t* pixels, int side, int roiX, int roiY, float perCapture) {
-    if (perCapture <= 0.0f) {
+/// Six separate white squares stacked above the box: each a short bright run, with a dark gap between them.
+bool hasSixWhiteSquares(const uint8_t* pixels, int side, int left, int right, int top, int bottom) {
+    const int span = right - left + 1;
+    if (span < 3) {
         return false;
     }
-    const int left = std::max(0, static_cast<int>((d.x) / perCapture) - roiX);
-    const int right = std::min(side - 1, static_cast<int>((d.x + d.width) / perCapture) - roiX);
-    const int bottom = std::min(side - 1, static_cast<int>(d.y / perCapture) - roiY);
-    const int strip = std::max(4, static_cast<int>((d.height * 0.35f) / perCapture));
-    const int top = std::max(0, bottom - strip);
-    if (right - left < 4 || bottom - top < 3) {
-        return false;
-    }
-    int bars = 0;
-    bool inBar = false;
-    int coloured = 0;
-    int total = 0;
+    int squares = 0;
+    bool inSquare = false;
+    int squareRows = 0;
     for (int y = top; y <= bottom; ++y) {
         int white = 0;
+        int first = -1, last = -1;
         for (int x = left; x <= right; ++x) {
-            const uint8_t* px = &pixels[(y * side + x) * 4];
-            if (nearWhite(px)) {
+            if (nearWhite(&pixels[(y * side + x) * 4])) {
                 ++white;
+                if (first < 0) first = x;
+                last = x;
             }
-            if (isAllyTileColour(px)) {
-                ++coloured;
+        }
+        // A square is a compact bright run: at least 2 px wide, not the whole strip.
+        const bool row = white >= 2 && (last - first + 1) <= span && white * 100 >= (last - first + 1) * 70;
+        if (row) {
+            if (!inSquare) {
+                ++squares;
+                squareRows = 0;
             }
-            ++total;
+            ++squareRows;
+            inSquare = true;
+        } else if (inSquare && white == 0) {
+            inSquare = false;
         }
-        const int span = right - left + 1;
-        const bool bar = white * 100 >= span * 25;
-        if (bar && !inBar) {
-            ++bars;
-        }
-        inBar = bar;
     }
-    // The ally mark: six white squares (or the numbered coloured badge) over the head.
-    return bars >= 6 || (total > 0 && coloured * 100 >= total * 8);
+    return squares >= 6;
 }
 
-/// True when the inside of the box is rows of bright text: interface panels, not a figure.
-bool looksLikeInterfaceText(const Detection& d, const uint8_t* pixels, int side, int roiX, int roiY, float perCapture) {
-    if (perCapture <= 0.0f) {
+/// A compact saturated block of one of the four tile colours with a dark digit inside: the squad tile.
+bool hasNumberedTile(const uint8_t* pixels, int side, int left, int right, int top, int bottom) {
+    const int span = right - left + 1;
+    if (span < 4) {
         return false;
     }
+    int bestRun = 0;
+    int run = 0;
+    for (int y = top; y <= bottom; ++y) {
+        int coloured = 0;
+        int dark = 0;
+        int first = -1, last = -1;
+        for (int x = left; x <= right; ++x) {
+            const uint8_t* px = &pixels[(y * side + x) * 4];
+            if (isAllyTileColour(px)) {
+                ++coloured;
+                if (first < 0) first = x;
+                last = x;
+            } else if (isDark(px)) {
+                ++dark;
+            }
+        }
+        // A tile row: the coloured span is a compact block, most of it coloured, with a dark digit in the middle.
+        const bool row = coloured >= 3 && (last - first + 1) >= 3 && coloured * 100 >= (last - first + 1) * 60 &&
+                         dark >= 1 && (last - first + 1) <= span;
+        if (row) {
+            ++run;
+            if (run > bestRun) {
+                bestRun = run;
+            }
+        } else {
+            run = 0;
+        }
+    }
+    return bestRun >= 4;
+}
+
+/// True when rows of bright text fill the inside of the box: interface panels, not a figure.
+bool looksLikeInterfaceText(const Detection& d, const uint8_t* pixels, int side, int roiX, int roiY, float perCapture) {
     const int left = std::max(0, static_cast<int>(d.x / perCapture) - roiX);
     const int right = std::min(side - 1, static_cast<int>((d.x + d.width) / perCapture) - roiX);
     const int top = std::max(0, static_cast<int>(d.y / perCapture) - roiY);
@@ -85,11 +119,11 @@ bool looksLikeInterfaceText(const Detection& d, const uint8_t* pixels, int side,
             }
         }
         const int span = right - left + 1;
-        if (white * 100 >= span * 18) {
+        if (white * 100 >= span * 25) {
             ++textRows;
         }
     }
-    return textRows >= 3;
+    return textRows >= 4;
 }
 
 }  // namespace
@@ -102,16 +136,26 @@ int filterScreenDecor(Detection* detections, int count, const uint8_t* pixels, i
     int kept = 0;
     for (int i = 0; i < count; ++i) {
         const Detection& d = detections[i];
-        // The HUD lives in the top and bottom strips of the screen.
-        if (screenHeight > 0) {
-            const float centreY = d.y + d.height * 0.5f;
-            if (centreY < screenHeight * 0.10f || centreY > screenHeight * 0.90f) {
+        // The HUD lives only in the top and bottom bands of the screen.
+        const float centreY = d.y + d.height * 0.5f;
+        const bool inBand = screenHeight > 0 && (centreY < screenHeight * 0.10f || centreY > screenHeight * 0.88f);
+        if (inBand) {
+            if (pixels != nullptr && looksLikeInterfaceText(d, pixels, side, roiX, roiY, screenPerCapture)) {
                 continue;
             }
+            continue;   // anything boxed in the HUD bands is interface, not a figure
         }
-        if (pixels != nullptr && (hasAllyPlate(d, pixels, side, roiX, roiY, screenPerCapture) ||
-                                  looksLikeInterfaceText(d, pixels, side, roiX, roiY, screenPerCapture))) {
-            continue;
+        if (pixels != nullptr && screenPerCapture > 0.0f) {
+            const int left = std::max(0, static_cast<int>(d.x / screenPerCapture) - roiX);
+            const int right = std::min(side - 1, static_cast<int>((d.x + d.width) / screenPerCapture) - roiX);
+            const int bottom = std::min(side - 1, static_cast<int>(d.y / screenPerCapture) - roiY);
+            const int strip = std::max(4, static_cast<int>((d.height * 0.35f) / screenPerCapture));
+            const int top = std::max(0, bottom - strip);
+            if (right - left >= 3 && bottom - top >= 3 &&
+                (hasSixWhiteSquares(pixels, side, left, right, top, bottom) ||
+                 hasNumberedTile(pixels, side, left, right, top, bottom))) {
+                continue;
+            }
         }
         if (kept != i) {
             detections[kept] = detections[i];
