@@ -1234,7 +1234,7 @@ bool drawAimTab(Settings& s) {
     changed |= menu::Choice(T(Key::AimCorrection), &s.aimCorrectionLevel, corrections, 6);
     // The recoil: a switch, and a line that says how it is measuring when the fire finger is off.
     changed |= menu::SliderInt(T(Key::RecoilControl), &s.recoilLevel, 0, 5, "%d");
-    if (s.recoilControl && aimbuddy::aimLoop().recoil().stats().onFallback) {
+    if (s.recoilLevel > 0 && aimbuddy::aimLoop().recoil().stats().onFallback) {
         menu::Footnote(T(Key::RecoilFallback));
     }
     // The aim circle's size slider sits with the vision box's, in the detector section, so the two are set together.
