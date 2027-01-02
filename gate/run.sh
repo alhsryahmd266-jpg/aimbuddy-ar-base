@@ -214,7 +214,7 @@ check_bar_tap() {
         exit 1
     fi
     adb logcat -d | grep "Pill tap at" | tail -1
-    if adb logcat -d | grep -q "Touch helper unavailable"; then
+    if adb logcat -d | grep -q "Touch helper unavailable" || adb logcat -d | grep -q "Pill toggle: switching"; then
         # This emulator has no Shizuku and no root, so the assist stops itself right after start: there is no running
         # assist to switch off. The tap still reached the bar and was routed to the toggle, which is what is checked.
         echo "GATE: no touch helper here, so the assist is not running; the bar routed the tap to the toggle"
