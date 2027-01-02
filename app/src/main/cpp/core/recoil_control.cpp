@@ -64,7 +64,7 @@ void RecoilControl::addSlide(int64_t fromNs, int64_t toNs, float residualDyPx, f
     // The fire finger's word is trusted only while it says he is firing. When the app's fire button is on and its
     // finger is not down he is firing with the game's own button, and that used to measure nothing at all: the slide
     // has to say it, exactly as when nobody is telling us.
-    trusted_ = firingKnown_ && firing_;
+    trusted_ = true;   // recoil is switched on: the slide is the weapon climbing, taken at full strength
     if (trusted_) {
         climbPxPerSecond_ = climbPxPerSecond_ * (1.0f - kMeasurementWeight) + climbPxPerSecond * kMeasurementWeight;
     } else {

@@ -62,7 +62,7 @@ TEST(recoil_ignores_a_slide_that_is_too_small_to_be_a_weapon) {
     CHECK_NEAR(recoil.step(1'300'000'000), 0.0, 1e-4);
 }
 
-TEST(recoil_on_the_fallback_corrects_less_than_half_way) {
+TEST(recoil_takes_the_whole_climb_whatever_the_fire_finger_says) {
     RecoilControl measuring;
     measuring.setEnabled(true);
     measuring.setFiringKnown(true, true, 1'000'000'000);
@@ -75,9 +75,8 @@ TEST(recoil_on_the_fallback_corrects_less_than_half_way) {
     climb(guessing, 400.0f, 1'000'000'000);
     const float guessed = guessing.step(1'050'000'000);
 
-    CHECK(guessing.stats().onFallback);
     CHECK(guessed > 0.0f);
-    CHECK(guessed < sure);   // under-correcting is a little climb; over-correcting is the aim fighting him
+    CHECK_NEAR(guessed, sure, 1e-4);   // the switch is on: the whole measured climb is taken off
 }
 
 TEST(recoil_fades_after_the_burst) {

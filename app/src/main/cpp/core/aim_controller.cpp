@@ -227,6 +227,24 @@ AimOutput AimController::step(int64_t nowNs, const Tracker& tracker, const Model
     if (!beginPursuit(nowNs, response, tracker, profile, &pursuit)) {
         // Nobody to follow: let go. A lock that is only briefly out of sight keeps the finger down, still.
         AimOutput out;
+        if (player.recoilPx != 0.0f) {
+            // The weapon's climb is taken off even with nobody locked: a finger of its own pushes the aim down.
+            const float gainY = std::max(response.gainY, 0.05f);
+            const float yDirection = response.invertY ? -1.0f : 1.0f;
+            const float move = player.recoilPx / gainY * yDirection;
+            if (!touching_) {
+                touching_ = true;
+                fingerX_ = settings_.anchorX;
+                fingerY_ = settings_.anchorY;
+                out = {AimAction::kTouchDown, fingerX_, fingerY_};
+            } else {
+                fingerY_ += move;
+                motion_->recordFinger(nowNs, static_cast<int64_t>(dt * 1e9f), 0.0f, move);
+                out = {AimAction::kTouchMove, fingerX_, fingerY_};
+            }
+            noteFinger();
+            return out;
+        }
         if (lockedTrackId() < 0) {
             out = lift();
             endRun();
@@ -769,11 +787,6 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         step.y += pursuit.errorY * shrink / gainY * closing * yDirection;
     }
 
-    // The weapon's climb, taken off the aim: the scene has to go back down by what it climbed this step.
-    if (player.recoilPx != 0.0f) {
-        step.y += player.recoilPx / gainY * yDirection;
-    }
-
     // A speed limit keeps a big error from becoming a sudden flick.
     const float speedShare = lerp(kMinSpeedShare, 1.0f, strengthBase);
     float allowed = settings_.maxFingerSpeedPxS * speedShare * strengthExtra * dt;
@@ -792,6 +805,10 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         const float scale = length > 0.0f ? allowed / length : 0.0f;
         step.x *= scale;
         step.y *= scale;
+    }
+    // The weapon's climb, taken off the aim after the clamp: the correction is not the aim's own move and is never cut.
+    if (player.recoilPx != 0.0f) {
+        step.y += player.recoilPx / gainY * yDirection;
     }
     return step;
 }
