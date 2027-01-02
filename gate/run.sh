@@ -6,7 +6,7 @@
 # are uploaded only so a human can see what the run looked like when a check fails.
 set -eu
 
-PKG=com.aimbuddy.g18
+PKG=com.aimbuddy.k
 APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
 START_X=${START_X:-556}
 START_Y=${START_Y:-360}
@@ -257,6 +257,23 @@ echo "GATE: tap the bar to stop"
 check_bar_tap off
 echo "GATE: tap the bar to start again"
 check_bar_tap on
+
+# One tap on the gear and «الإعدادات» opens the settings menu, over the game, without opening the app.
+FRAME=$(pill_frame)
+set -- $FRAME
+GEAR_X=$(( $1 + $3 / 5 ))
+GEAR_Y=$(( $2 + $4 / 2 ))
+echo "GATE: tapping the gear at $GEAR_X,$GEAR_Y"
+adb logcat -c
+adb shell input tap "$GEAR_X" "$GEAR_Y"
+sleep 5
+adb exec-out screencap -p > gate/06-settings.png
+adb logcat -d | grep -E "Pill tap at|menu" | tail -5 || true
+R=$(resumed)
+if echo "$R" | grep -q "$PKG"; then
+    echo "GATE FAIL: the app came to the front on the gear tap"
+    exit 1
+fi
 
 dump_log final
 echo "GATE: PASS - start, stop from the bar, start again from the bar, and the app never came to the front"
