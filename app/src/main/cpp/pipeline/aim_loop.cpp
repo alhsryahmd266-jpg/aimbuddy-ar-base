@@ -377,7 +377,11 @@ void AimLoop::aimStep(int64_t nowNs, const PlayerInput& player) {
         // His rule: the strength keeps climbing for as long as the fire is held, with no ceiling. It rises from his
         // setting to full over the first few steps and then goes on rising at that same rate.
         const float steps = static_cast<float>(nowNs - firingSinceNs_) / static_cast<float>(kActivePeriodNs);
-        const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps);
+        // His slider, 0 to 5: 0 leaves the aim at his strength while he holds fire, 3 is the climb it has always had,
+        // 5 is the strongest. It raises how hard the aim pulls, never the finger's own speed limit, and it still has no
+        // ceiling for as long as the hold lasts.
+        const float perStep = (1.0f - config_.aim.strength) / static_cast<float>(kStrengthRampSteps) *
+                              (config_.aim.holdBoost / 3.0f);
         settings.strength = config_.aim.strength + perStep * steps;
     } else if (firingSinceNs_ != 0) {
         firingSinceNs_ = 0;

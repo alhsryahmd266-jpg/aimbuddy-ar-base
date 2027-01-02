@@ -53,6 +53,8 @@ struct Settings {
     int aimZone = 0;                      ///< Part of a target to steer towards: 0 head, 1 chest, 2 centre.
     float aimStrength = 0.6f;             ///< 0 to 1: how quickly the aim closes on a target.
     float aimFovRadius = 75.0f;           ///< Radius of the aim circle: 150 px across.
+    int holdBoost = 3;                    ///< 0 to 5: how much harder the aim pulls while the player holds fire. 0 is no
+                                          ///< boost at all, 5 the strongest climb.
     int redPriority = 3;                  ///< 0 to 5: how strongly a person carrying the enemy marker's red outranks one
                                           ///< without it. 0 is none at all (the closest wins); 5 dominates the choice.
     int aimPriority = 0;                  ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.

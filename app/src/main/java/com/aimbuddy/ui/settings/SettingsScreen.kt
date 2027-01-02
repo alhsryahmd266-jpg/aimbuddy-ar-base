@@ -360,6 +360,27 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
+            // His slider: how much harder the aim pulls while he holds fire. 0 leaves it at his strength, 5 is the
+            // strongest climb. The climb itself still has no ceiling while the hold lasts.
+            val boost = settings.int("holdBoost", 3).coerceIn(0, 5).toFloat()
+            SliderRow(
+                title = stringResource(R.string.s_hold_boost),
+                value = boost,
+                range = 0f..5f,
+                steps = 5,
+                valueText = "${boost.roundToInt()}",
+                onValueChange = { actions.set("holdBoost", it.roundToInt().toString()) },
+            )
+        }
+        row {
+            // The fire finger's own switch, beside the strength it boosts, so it is set here and not over the game.
+            SwitchRow(
+                title = stringResource(R.string.s_fire_enable),
+                checked = settings.bool("fireEnabled", false),
+                onCheckedChange = { actions.set("fireEnabled", if (it) "1" else "0") },
+            )
+        }
+        row {
             // His scale: 0 leaves the red marker out of the choice entirely, 5 lets it dominate it.
             val red = settings.int("redPriority", 3).coerceIn(0, 5).toFloat()
             SliderRow(
@@ -404,13 +425,6 @@ private fun FireGroup(settings: SettingsView, actions: SettingsActions) {
     val enabled = settings.bool("fireEnabled", false)
     val mode = settings.int("fireMode", 1).coerceIn(0, 2)
     Group(title = stringResource(R.string.settings_fire), footer = stringResource(R.string.s_fire_footer)) {
-        row {
-            SwitchRow(
-                title = stringResource(R.string.s_fire_enable),
-                checked = enabled,
-                onCheckedChange = { actions.set("fireEnabled", if (it) "1" else "0") },
-            )
-        }
         if (!enabled) {
             return@Group
         }

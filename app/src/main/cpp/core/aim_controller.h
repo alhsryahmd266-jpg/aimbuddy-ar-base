@@ -35,6 +35,9 @@ struct AimSettings {
                                         ///< It raises how hard the aim pulls, never the finger's own speed limit.
     float fovRadiusPx = 220.0f;         ///< Targets further than this from the crosshair are left alone.
     int priority = 0;                   ///< Which target to prefer: 0 closest to the crosshair, 1 biggest, 2 most certain.
+    float holdBoost = 3.0f;             ///< 0 to 5: how much harder the aim pulls while the player holds fire. 0 leaves
+                                        ///< the aim at his strength while the fire is held; 3 is the rate it has always
+                                        ///< climbed at; 5 is the strongest climb.
     float redPriority = 3.0f;           ///< 0 to 5: how strongly the enemy marker's red outranks everything else. 0 is
                                         ///< none at all; 5 is more than the width of any screen.
     float yieldWhileLooking = 0.4f;     ///< Fraction of the assist kept while the player is steering themselves (at full steering).
