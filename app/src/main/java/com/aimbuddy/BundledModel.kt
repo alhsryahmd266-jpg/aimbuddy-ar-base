@@ -173,6 +173,18 @@ object BundledModel {
             profile = "headex_320.json",
             makeDefault = false,
         ),
+        // YOLO26n-pose at 320, a test model: it finds the whole body and seventeen keypoints. Its output carries the
+        // keypoints after the class score, which this app does not read yet, so it is here to be tried and measured,
+        // not to aim with. Named «اختباري» because that is what it is.
+        Shipped(
+            id = "bundled-test-pose-320",
+            title = "اختباري",
+            description = "YOLO26n-pose على 320: الجسم كامل و١٧ نقطة، للاختبار",
+            param = "pose_320.param",
+            weights = "pose_320.bin",
+            profile = "pose_320.json",
+            makeDefault = false,
+        ),
     )
 
     /**
