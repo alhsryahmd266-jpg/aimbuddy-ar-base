@@ -48,6 +48,9 @@ private:
      */
     bool detectByKind(const ncnn::Mat& input, const RoiFrame& frame, std::chrono::steady_clock::time_point start,
                       DetectionBatch& batch);
+    /// NanoDet-Plus's head: four strides of class scores and GFL box distributions.
+    bool decodeNanodet(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
+                       std::chrono::steady_clock::time_point start, DetectionBatch& batch) const;
     /// SCRFD's head: three strides of scores and boxes, read into boxes and put on the screen.
     bool decodeScrfd(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
                      std::chrono::steady_clock::time_point start, DetectionBatch& batch) const;

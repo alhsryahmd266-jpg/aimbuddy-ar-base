@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../core/output_agreement.h"
+#include "../core/nanodet_decode.h"
 #include "../core/scrfd_decode.h"
 #include "../settings.h"
 #include "../utils/logger.h"
@@ -315,8 +316,9 @@ bool NcnnDetector::detectByKind(const ncnn::Mat& input, const RoiFrame& frame,
     switch (kind_) {
         case ModelKind::kScrfd:
             return decodeScrfd(outputs, frame, start, batch);
-        case ModelKind::kYolo:
         case ModelKind::kNanodet:
+            return decodeNanodet(outputs, frame, start, batch);
+        case ModelKind::kYolo:
         case ModelKind::kPicodet:
         case ModelKind::kBlazeface:
         default:
@@ -324,6 +326,65 @@ bool NcnnDetector::detectByKind(const ncnn::Mat& input, const RoiFrame& frame,
             // refused at load time rather than run and silently find nothing.
             return false;
     }
+}
+
+bool NcnnDetector::decodeNanodet(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
+                                 std::chrono::steady_clock::time_point start, DetectionBatch& batch) const {
+    // The classification tensor has one value per class a row; the box tensor has four sides of eight bins. The strides
+    // arrive in whatever order the network wrote them, so both lists are sorted by row count: the largest is the finest.
+    struct Part {
+        const float* data;
+        int rows;
+        int cols;
+    };
+    std::vector<Part> scores;
+    std::vector<Part> boxes;
+    for (const ncnn::Mat& tensor : outputs) {
+        const int cols = tensor.w;
+        const int rows = tensor.h;
+        if (rows <= 0 || cols <= 0) {
+            continue;
+        }
+        if (cols == kNanodetBoxValues) {
+            boxes.push_back({tensorData(tensor), rows, cols});
+        } else {
+            scores.push_back({tensorData(tensor), rows, cols});
+        }
+    }
+    if (scores.size() != 4 || boxes.size() != 4) {
+        LOGE("The NanoDet model did not give four strides of scores and boxes");
+        return false;
+    }
+    const auto byRows = [](const Part& a, const Part& b) { return a.rows > b.rows; };
+    std::sort(scores.begin(), scores.end(), byRows);
+    std::sort(boxes.begin(), boxes.end(), byRows);
+
+    const float minScore = this->minScore();
+    ModelBox found[kMaxDetections];
+    int count = 0;
+    for (size_t strideIndex = 0; strideIndex < 4; ++strideIndex) {
+        if (scores[strideIndex].rows != boxes[strideIndex].rows) {
+            LOGE("The NanoDet model's scores and boxes disagree at stride %d", kNanodetStrides[strideIndex]);
+            return false;
+        }
+        count += decodeNanodetStride(scores[strideIndex].data, boxes[strideIndex].data, scores[strideIndex].rows,
+                                     scores[strideIndex].cols, kNanodetStrides[strideIndex], inputSize_, minScore,
+                                     found + count, kMaxDetections - count);
+    }
+    count = scrfdSuppress(found, count, 0.45f);
+
+    batch.count = count;
+    for (int i = 0; i < count; ++i) {
+        batch.detections[i] = mapToScreen(found[i], frame.roi, frame.geometry, inputSize_);
+    }
+    const float screenPerCapture = frame.geometry.screenPerCapture();
+    batch.scanned.left = static_cast<float>(frame.roi.x) * screenPerCapture;
+    batch.scanned.top = static_cast<float>(frame.roi.y) * screenPerCapture;
+    batch.scanned.right = static_cast<float>(frame.roi.x + frame.roi.side) * screenPerCapture;
+    batch.scanned.bottom = static_cast<float>(frame.roi.y + frame.roi.side) * screenPerCapture;
+    batch.captureNs = frame.captureTimeNs;
+    batch.inferenceMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
+    return true;
 }
 
 bool NcnnDetector::decodeScrfd(const std::vector<ncnn::Mat>& outputs, const RoiFrame& frame,
