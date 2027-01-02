@@ -108,6 +108,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.aim.strength = settings.aimStrength;
     config.aim.fovRadiusPx = settings.detectionZoneRadius;   // the vision square, not the aim circle, decides what is aimed at
     config.aim.priority = settings.aimPriority;
+    config.aim.redPriority = static_cast<float>(settings.redPriority);
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
     config.aim.setSwitching(static_cast<aimbuddy::Switching>(settings.aimSwitching));
     const aimbuddy::TouchArea touchArea = settings.touchAreaOn(displayWidth, displayHeight);

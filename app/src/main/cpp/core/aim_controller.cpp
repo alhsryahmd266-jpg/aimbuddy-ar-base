@@ -10,7 +10,10 @@ namespace aimbuddy {
 namespace {
 
 /// Taken off a marked target's rank so that it comes before every unmarked one, whatever their distance or size.
-constexpr float kMarkedRedBonus = 1.0e6f;
+/// One step of the red priority, in pixels of distance: at his default 3 a person carrying the marker is preferred up to
+/// 750 px further away than one without it, and at 5 up to 1250 px, more than the width of a phone screen. At 0 the
+/// marker counts for nothing and the closest target wins.
+constexpr float kRedStepPx = 250.0f;
 
 /// Step length assumed for the first step, and the range a measured step is clamped to.
 constexpr float kFirstStepS = 1.0f / 90.0f;
@@ -374,7 +377,9 @@ void AimController::rankTargets(const TrackView* views, int count, const ModelPr
         }
         // A person carrying the enemy marker's red glow comes first, whatever the distance; among the marked, and
         // among the unmarked, the player's own rule decides. A person without red is still a target.
-        const float metric = priorityMetric(settings_.priority, view, distance) - (boxIsMarkedRed(view.redShare) ? kMarkedRedBonus : 0.0f);
+        const float redBonus = settings_.redPriority * kRedStepPx;
+        const float metric = priorityMetric(settings_.priority, view, distance) -
+                             (redBonus > 0.0f && boxIsMarkedRed(view.redShare) ? redBonus : 0.0f);
         if (best->index < 0 || metric < best->metric) {
             *best = {i, metric};
         }

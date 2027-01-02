@@ -360,6 +360,18 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
+            // His scale: 0 leaves the red marker out of the choice entirely, 5 lets it dominate it.
+            val red = settings.int("redPriority", 3).coerceIn(0, 5).toFloat()
+            SliderRow(
+                title = stringResource(R.string.s_red_priority),
+                value = red,
+                range = 0f..5f,
+                steps = 5,
+                valueText = "${red.roundToInt()}",
+                onValueChange = { actions.set("redPriority", it.roundToInt().toString()) },
+            )
+        }
+        row {
             SegmentedRow(
                 title = stringResource(R.string.s_prefer),
                 options = listOf(stringResource(R.string.s_nearest), stringResource(R.string.s_largest), stringResource(R.string.s_certain)),

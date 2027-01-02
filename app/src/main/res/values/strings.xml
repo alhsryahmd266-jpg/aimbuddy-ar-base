@@ -2,7 +2,7 @@
 <resources>
 
     <!-- The name under the icon: its own, so E 1.1 sits beside the other builds rather than over them. -->
-    <string name="app_name">E 1.6</string>
+    <string name="app_name">E 1.7</string>
 
     <!-- Home -->
     <string name="status_ready">جاهز</string>
@@ -175,6 +175,7 @@
     <string name="s_corrections">التصحيحات</string>
     <string name="s_corrections_footer">قد إيه كل دورة بتسحب التصويب على الهدف بعد ما يتقفل. ١ هو شد التطبيق الأصلي؛ أقل يعني التصويب بيصحح شوية وانت تكمل، وأكتر يعني بيسحب بقوة ويفضل يصحح.</string>
     <string name="s_reach">دايرة التصويب</string>
+    <string name="s_red_priority">أولوية العلامة الحمرا</string>
     <string name="s_prefer">اختيار الهدف</string>
     <string name="s_nearest">أقرب للتصويب</string>
     <string name="s_largest">الأكبر</string>
