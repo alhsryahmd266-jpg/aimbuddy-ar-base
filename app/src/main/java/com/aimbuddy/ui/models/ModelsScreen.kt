@@ -38,8 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.aimbuddy.InstalledModel
 import com.aimbuddy.ModelSource
@@ -418,6 +423,28 @@ private fun transferSummary(progress: TransferProgress): String {
 private const val SECONDS_PER_MINUTE = 60L
 
 /**
+ * The model's name with its speed word, سريع or تقيل, in its own colour, so which model is the fast one and which is
+ * the heavy one reads at a glance and without opening anything. A name with neither word is left plain.
+ */
+@Composable
+private fun speedStyled(title: String): AnnotatedString {
+    val cut = title.lastIndexOf(' ')
+    if (cut <= 0) {
+        return AnnotatedString(title)
+    }
+    val tail = title.substring(cut + 1)
+    val colour = when {
+        tail.contains("سريع") -> AppTheme.palette.success
+        tail.contains("تقيل") -> AppTheme.palette.warning
+        else -> return AnnotatedString(title)
+    }
+    return buildAnnotatedString {
+        append(title.substring(0, cut + 1))
+        withStyle(SpanStyle(color = colour, fontWeight = FontWeight.SemiBold)) { append(tail) }
+    }
+}
+
+/**
  * The row both lists use: a tile, a title with up to two short lines under it, and what the player
  * can do with the model at the end. The row can be tapped when [onClick] is given.
  */
@@ -444,10 +471,12 @@ private fun ModelRow(
         Spacer(Modifier.width(Space.m))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = speedStyled(title),
                 style = MaterialTheme.typography.titleMedium,
                 color = AppTheme.palette.text,
-                maxLines = 1,
+                // Two lines, because the names are Arabic and a name cut to "رأس دق..." does not say whether the model
+                // is the fast one or the heavy one. Nothing is shortened now.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             // The first line (what the model is for) may take three lines of text, so a description is not cut
