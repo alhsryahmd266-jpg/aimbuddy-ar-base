@@ -8,6 +8,7 @@
 #include <thread>
 #include <vector>
 
+#include "../core/accessibility_touch.h"
 #include "../core/aim_controller.h"
 #include "../core/camera_motion.h"
 #include "../core/fire_control.h"
@@ -66,6 +67,12 @@ public:
 
     /// Sets where the loop reads the player's wishes from. Call while stopped.
     void setConfigSource(ConfigSource source) { source_ = std::move(source); }
+
+    /// The aim's finger when there is no touch helper: the app's accessibility service takes the places from here.
+    AccessibilityTouch& accessibilityTouch() { return accessibility_; }
+
+    /// Whether the app's accessibility service is connected, so the aim may run without the helper. Set from the app.
+    void setAccessibilityAvailable(bool available) { accessibilityAvailable_.store(available, std::memory_order_release); }
 
     /// Sets where the measured camera response is reported. Call while stopped.
     void setLearnedSink(LearnedSink sink) { learnedSink_ = std::move(sink); }
@@ -133,6 +140,8 @@ private:
 
     AimController controller_;
     FireControl fire_;
+    AccessibilityTouch accessibility_;         ///< The fallback finger, when the helper is not there.
+    std::atomic<bool> accessibilityAvailable_{false};
     LookWatch lookWatch_;        ///< Tells from the helper's reports whether the player is steering the camera.
     AimLoopConfig config_;
     std::thread thread_;

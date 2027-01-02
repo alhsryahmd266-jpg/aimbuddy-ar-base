@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The fallback finger. It sends the aim's movement when the touch helper is not there, and nothing else: it does not
+  read the screen, it does not take the player's touches, and it is never used while the helper is connected.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canPerformGestures="true"
+    android:description="@string/accessibility_description"
+    android:notificationTimeout="100" />

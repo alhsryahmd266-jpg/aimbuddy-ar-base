@@ -30,8 +30,11 @@
     <string name="shutdown_all_hint">بيقفل التصويب، ويشيل الشريط والمربعات من الشاشة، ويوقف الخدمة اللي شغالة في الخلفية.</string>
     <string name="row_settings">الإعدادات</string>
     <string name="touch_shizuku">Shizuku</string>
+    <string name="accessibility_label">AimBuddy — بديل اللمس</string>
+    <string name="accessibility_description">بيحرّك التصويب لما Shizuku مش موجود. بيبعت حركة بس، ومش بيقرا الشاشة. أبطأ من Shizuku.</string>
     <string name="touch_root">روت</string>
     <string name="touch_not_set_up">مش متظبط</string>
+    <string name="touch_accessibility">إمكانية الوصول (بديل)</string>
     <string name="touch_test_stop_first">وقّف التصويب الأول: هو اللي ماسك الشاشة.</string>
     <string name="touch_test_wait">اختبار اللمس لسه شغال. جرّب بعد لحظة.</string>
     <string name="touch_reach_with">الوصول للشاشة عن طريق</string>

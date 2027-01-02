@@ -649,6 +649,37 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_touchDisconnect(JNIEnv* /*
  * @brief What the touch helper last reported
  * @return state in the low byte (touch::protocol::State), reason in the next 16 bits; 1 << 24 is set while connected
  */
+/// Whether the app's accessibility service is connected, so the aim may run without the touch helper.
+JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_setAccessibilityAvailable(JNIEnv* /* env */, jclass /* clazz */,
+                                                                               jboolean available) {
+    g_aimLoop.setAccessibilityAvailable(available == JNI_TRUE);
+}
+
+/// Counts up with every place the aim loop wants the fallback finger. The app reads it and takes the latest place.
+JNIEXPORT jlong JNICALL Java_com_aimbuddy_NativeBridge_aimFallbackSequence(JNIEnv* /* env */, jclass /* clazz */) {
+    return static_cast<jlong>(g_aimLoop.accessibilityTouch().sequence());
+}
+
+/// What the fallback finger should do now: 0 nothing, 1 down, 2 move, 3 up.
+JNIEXPORT jint JNICALL Java_com_aimbuddy_NativeBridge_aimFallbackAction(JNIEnv* /* env */, jclass /* clazz */) {
+    aimbuddy::AccessibilityTouch::Action action = aimbuddy::AccessibilityTouch::Action::kNone;
+    g_aimLoop.accessibilityTouch().take(g_aimLoop.accessibilityTouch().sequence(), &action, nullptr, nullptr, nullptr);
+    return static_cast<jint>(action);
+}
+
+/// Where the fallback finger should be, in display pixels.
+JNIEXPORT jfloat JNICALL Java_com_aimbuddy_NativeBridge_aimFallbackX(JNIEnv* /* env */, jclass /* clazz */) {
+    float x = 0.0f;
+    g_aimLoop.accessibilityTouch().take(g_aimLoop.accessibilityTouch().sequence(), nullptr, &x, nullptr, nullptr);
+    return static_cast<jfloat>(x);
+}
+
+JNIEXPORT jfloat JNICALL Java_com_aimbuddy_NativeBridge_aimFallbackY(JNIEnv* /* env */, jclass /* clazz */) {
+    float y = 0.0f;
+    g_aimLoop.accessibilityTouch().take(g_aimLoop.accessibilityTouch().sequence(), nullptr, nullptr, &y, nullptr);
+    return static_cast<jfloat>(y);
+}
+
 JNIEXPORT jint JNICALL Java_com_aimbuddy_NativeBridge_touchStatus(JNIEnv* /* env */, jclass /* clazz */) {
     const int connected = g_touchLink.isConnected() ? 1 : 0;
     return (connected << 24) | (static_cast<int>(g_touchLink.reason()) << 8) | static_cast<int>(g_touchLink.state());

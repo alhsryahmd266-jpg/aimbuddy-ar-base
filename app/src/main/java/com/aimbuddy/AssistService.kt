@@ -243,7 +243,13 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         if (isWorthRestarting(reason) && helperRestarts.tryUse(SystemClock.elapsedRealtime())) {
             startTouchHelper()
         } else {
-            AssistState.setTouch(AssistState.Touch.Unavailable(reason, TouchHelper.Reason.describe(reason)))
+            // The helper is not there. If the accessibility service is on, the aim still moves - slower and rougher,
+            // but it moves. It is never preferred over the helper: that path is tried first, always.
+            if (AimAccessibilityService.isConnected()) {
+                AssistState.setTouch(AssistState.Touch.Connected(TouchHelper.Route.ACCESSIBILITY))
+            } else {
+                AssistState.setTouch(AssistState.Touch.Unavailable(reason, TouchHelper.Reason.describe(reason)))
+            }
         }
     }
 

@@ -132,7 +132,8 @@ void AimLoop::run() {
         refreshConfig(nowNs);
         link_->pollReports();
 
-        const bool active = config_.enabled && link_->isConnected();
+        // The helper first, always; the app's accessibility service only when the helper is not there.
+        const bool active = config_.enabled && (link_->isConnected() || accessibilityAvailable_.load(std::memory_order_acquire));
         if (active) {
             syncDisplayWithHelper();
             stepWhileActive(nowNs);
@@ -229,15 +230,28 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
 }
 
 void AimLoop::sendOutput(const AimOutput& output) {
+    const bool throughHelper = link_->isConnected();
     switch (output.action) {
         case AimAction::kTouchDown:
-            link_->aimDown(output.x, output.y);
+            if (throughHelper) {
+                link_->aimDown(output.x, output.y);
+            } else {
+                accessibility_.post(AccessibilityTouch::Action::kDown, output.x, output.y);
+            }
             break;
         case AimAction::kTouchMove:
-            link_->aimMove(output.x, output.y);
+            if (throughHelper) {
+                link_->aimMove(output.x, output.y);
+            } else {
+                accessibility_.post(AccessibilityTouch::Action::kMove, output.x, output.y);
+            }
             break;
         case AimAction::kTouchUp:
-            link_->aimUp();
+            if (throughHelper) {
+                link_->aimUp();
+            } else {
+                accessibility_.post(AccessibilityTouch::Action::kUp, 0.0f, 0.0f);
+            }
             break;
         case AimAction::kNone:
             break;
@@ -246,6 +260,18 @@ void AimLoop::sendOutput(const AimOutput& output) {
 
 void AimLoop::stepWhileActive(int64_t nowNs) {
     wasActive_ = true;
+    if (!link_->isConnected()) {
+        // No helper: the accessibility service is the finger. There is no touchscreen to take over, no player finger
+        // report and no heartbeat to keep, so the aim simply runs and its places go to the mailbox the app reads.
+        const Display display = currentDisplay();
+        if (display.width > 0 && display.height > 0) {
+            controller_.setCrosshair(static_cast<float>(display.width) * 0.5f, static_cast<float>(display.height) * 0.5f);
+        }
+        aimStep(nowNs, readPlayer(nowNs));
+        fingerDown_.store(controller_.isTouching(), std::memory_order_relaxed);
+        lockedTrack_.store(controller_.lockedTrackId(), std::memory_order_relaxed);
+        return;
+    }
     const touch::protocol::State state = link_->state();
     if (state == touch::protocol::State::kMerging) {
         if (!wasMerging_) {
@@ -404,6 +430,7 @@ void AimLoop::forgetFinger(int64_t nowNs) {
 }
 
 void AimLoop::standDown(int64_t nowNs) {
+    accessibility_.reset();   // the fallback finger comes off with the assist
     if (!wasActive_) {
         if (link_->isConnected()) {
             keepHeartbeat(nowNs, kIdleHeartbeatNs);   // a helper that hears nothing for a few seconds shuts itself down

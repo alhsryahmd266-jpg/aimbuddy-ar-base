@@ -258,6 +258,7 @@ private fun HomeList(
     val touchValue = when {
         route == TouchHelper.Route.ROOT -> stringResource(R.string.touch_root)
         route == TouchHelper.Route.SHIZUKU -> stringResource(R.string.touch_shizuku)
+        route == TouchHelper.Route.ACCESSIBILITY -> stringResource(R.string.touch_accessibility)
         touchAccess.shizuku == ShizukuStatus.READY -> stringResource(R.string.touch_shizuku)
         touchAccess.root == RootShell.Status.ALLOWED -> stringResource(R.string.touch_root)
         else -> stringResource(R.string.touch_not_set_up)

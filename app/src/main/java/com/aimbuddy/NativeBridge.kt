@@ -77,6 +77,25 @@ object NativeBridge {
     @JvmStatic
     external fun saveSettings()
 
+    /** Whether the app's accessibility service is connected, so the aim may move without the touch helper. */
+    @JvmStatic
+    external fun setAccessibilityAvailable(available: Boolean)
+
+    /** Counts up with every place the aim loop wants the fallback finger. */
+    @JvmStatic
+    external fun aimFallbackSequence(): Long
+
+    /** What the fallback finger should do: 0 nothing, 1 down, 2 move, 3 up. */
+    @JvmStatic
+    external fun aimFallbackAction(): Int
+
+    /** Where the fallback finger should be, in display pixels. */
+    @JvmStatic
+    external fun aimFallbackX(): Float
+
+    @JvmStatic
+    external fun aimFallbackY(): Float
+
     /** Loads the detection model, with what its description says about it (see [ModelProfileSpec]). */
     fun loadModel(files: ModelFiles, spec: ModelProfileSpec): Boolean =
         loadModelFiles(files.formatCode, files.modelPath, files.weightsPath, spec.roles, spec.endToEnd, spec.inputSize)

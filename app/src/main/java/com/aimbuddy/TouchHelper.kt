@@ -51,7 +51,7 @@ class TouchHelper(private val context: Context) {
     }
 
     /** Which route started the helper. */
-    enum class Route { SHIZUKU, ROOT }
+    enum class Route { SHIZUKU, ROOT, ACCESSIBILITY }
 
     /** How starting the helper went. */
     sealed interface Outcome {
