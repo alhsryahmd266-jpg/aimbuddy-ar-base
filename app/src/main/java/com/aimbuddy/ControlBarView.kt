@@ -9,13 +9,11 @@ import android.graphics.Typeface
 import android.view.View
 
 /**
- * The floating control: a small strip over the game, split into three parts the way the player drew it.
+ * The floating control: the rectangular bar the player drew.
  *
- * From the left: a dot grid to drag it by, the gear with «الإعدادات» which opens the settings in one tap, a divider,
- * and «تشغيل / إيقاف» with the red round power button, which starts and stops the assist. Nothing here ever opens the
- * app: a tap on the right half starts or stops, a tap on the gear opens the settings, a tap on the dots does nothing.
- *
- * There is no long press, and the strip is kept small on purpose: it sits over the game, so it stays out of the way.
+ * From the left: the dot-grid grip, the gear with «الإعدادات» which opens the settings in one tap, a thin divider,
+ * then the white dot, «تشغيل / إيقاف» with «مساعد اللعب بالذكاء الاصطناعي» under it, and the big red round power
+ * button at the right, which starts and stops the assist. There is no long press, and nothing here ever opens the app.
  */
 class ControlBarView(context: Context) : View(context) {
 
@@ -31,41 +29,57 @@ class ControlBarView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private fun dp(value: Float): Float = value * density
 
-    private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6121212.toInt() }
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE61B202B.toInt() }
+
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(3f)
+        color = 0x336EA8FF
+    }
 
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(1f)
-        color = 0x40FFFFFF
+        strokeWidth = dp(1.2f)
+        color = 0x66FFFFFF.toInt()
     }
 
     private val divider = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1f)
-        color = 0x33FFFFFF
+        color = 0x44FFFFFF
     }
 
     private val dots = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt() }
 
     private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(1.6f)
+        strokeWidth = dp(1.7f)
         color = 0xFFEDEDED.toInt()
     }
 
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFF2F2F2.toInt()
-        textSize = dp(11f)
+        color = 0xFFF4F6FA.toInt()
+        textSize = dp(14f)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
-    private val power = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE03B3B.toInt() }
+    private val subtitle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xCCD6DCE8.toInt()
+        textSize = dp(8.5f)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+    }
 
-    private val powerDim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7A2020.toInt() }
+    private val whiteDot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+
+    private val power = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE5352F.toInt() }
+
+    private val powerDim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8A2420.toInt() }
+
+    private val powerGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55E5352F }
 
     private val powerGlyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(2f)
+        strokeWidth = dp(2.4f)
         color = 0xFFFFFFFF.toInt()
         strokeCap = Paint.Cap.ROUND
     }
@@ -75,37 +89,50 @@ class ControlBarView(context: Context) : View(context) {
     /** What a tap at [x] inside the bar does. */
     fun actionAt(x: Float): BarTap = barTapFor(x, width, settingsWidthPx(), handleWidthPx())
 
-    /** True when a tap at [x] inside the bar lands on the settings side. */
+    /** True when a tap at [x] inside the bar lands on the gear and «الإعدادات» side. */
     fun isSettingsTap(x: Float): Boolean = actionAt(x) == BarTap.Settings
 
+    /** Where the settings side ends and the start/stop side begins, in view pixels. */
+    private fun splitX(): Float = handleWidthPx() + settingsWidthPx().toFloat()
+
+    private fun rightEdge(): Float = width - dp(28f) - powerRadius() - dp(12f)
+
+    private fun powerRadius(): Float = minOf(height * 0.31f, dp(15f))
+
     override fun onDraw(canvas: Canvas) {
-        val radius = height * 0.28f
-        corners.set(1f, 1f, width - 1f, height - 1f)
+        val radius = height * 0.30f
+        corners.set(dp(2f), dp(2f), width - dp(2f), height - dp(2f))
         canvas.drawRoundRect(corners, radius, radius, body)
+        canvas.drawRoundRect(RectF(dp(0.5f), dp(0.5f), width - dp(0.5f), height - dp(0.5f)), radius, radius, glow)
         canvas.drawRoundRect(corners, radius, radius, edge)
 
-        val handle = handleWidthPx().toFloat()
-        val split = handle + settingsWidthPx().toFloat()
         val cy = height / 2f
-
-        drawHandle(canvas, handle, cy)
-        drawGear(canvas, handle + dp(11f), cy, minOf(height * 0.16f, dp(8f)))
+        drawHandle(canvas, handleWidthPx() / 2f, cy)
+        val gearCx = dp(44f)
+        drawGear(canvas, gearCx, cy, dp(9f))
         label.textAlign = Paint.Align.LEFT
-        canvas.drawText(settingsLabel(), handle + dp(22f), cy + label.textSize * 0.36f, label)
+        canvas.drawText(settingsLabel(), dp(58f), cy + label.textSize * 0.36f, label)
 
+        val split = splitX()
         canvas.drawLine(split, height * 0.22f, split, height * 0.78f, divider)
 
-        val powerCx = width - dp(19f)
+        val powerCx = width - dp(28f)
+        val powerR = powerRadius()
+        val dotX = split + dp(11f)
+        canvas.drawCircle(dotX, cy, dp(2.6f), whiteDot)
+
         label.textAlign = Paint.Align.RIGHT
-        canvas.drawText(toggleLabel(), powerCx - dp(16f), cy + label.textSize * 0.36f, label)
-        drawPower(canvas, powerCx, cy, minOf(dp(11f), height * 0.34f))
+        canvas.drawText(toggleLabel(), rightEdge(), cy - dp(2f), label)
+        subtitle.textAlign = Paint.Align.RIGHT
+        canvas.drawText(subtitleLabel(), rightEdge(), cy + dp(11f), subtitle)
+
+        drawPower(canvas, powerCx, cy, powerR)
     }
 
     /** The dot grid the player drags the strip by: two columns of three. */
-    private fun drawHandle(canvas: Canvas, handleWidth: Float, cy: Float) {
-        val cx = handleWidth / 2f
-        val gap = dp(3.4f)
-        val dot = dp(1.1f)
+    private fun drawHandle(canvas: Canvas, cx: Float, cy: Float) {
+        val gap = dp(3.6f)
+        val dot = dp(1.15f)
         for (column in 0 until 2) {
             for (row in 0 until 3) {
                 val x = cx + (column - 0.5f) * gap
@@ -117,14 +144,14 @@ class ControlBarView(context: Context) : View(context) {
 
     /** A gear: a ring with eight teeth, the usual sign for settings. */
     private fun drawGear(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
-        canvas.drawCircle(cx, cy, radius * 0.62f, icon)
+        canvas.drawCircle(cx, cy, radius * 0.60f, icon)
         for (tooth in 0 until 8) {
             val angle = tooth * Math.PI / 4.0
             val cos = Math.cos(angle).toFloat()
             val sin = Math.sin(angle).toFloat()
             canvas.drawLine(
-                cx + cos * radius * 0.62f,
-                cy + sin * radius * 0.62f,
+                cx + cos * radius * 0.60f,
+                cy + sin * radius * 0.60f,
                 cx + cos * radius,
                 cy + sin * radius,
                 icon,
@@ -132,44 +159,38 @@ class ControlBarView(context: Context) : View(context) {
         }
     }
 
-    /** The round power button: red while the assist is off and lit while it runs. */
+    /** The big red round power button, with its glow, lit while the assist runs. */
     private fun drawPower(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        canvas.drawCircle(cx, cy, radius + dp(3.5f), powerGlow)
         canvas.drawCircle(cx, cy, radius, if (running) power else powerDim)
-        if (running) {
-            canvas.drawCircle(cx, cy, radius + dp(2.5f), Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = dp(1.5f)
-                color = 0x55E03B3B
-            })
-        }
-        // The power sign: a ring with a gap at the top and a line through it.
-        val arc = RectF(cx - radius * 0.42f, cy - radius * 0.42f, cx + radius * 0.42f, cy + radius * 0.42f)
-        val path = Path().apply {
-            addArc(arc, -70f, 320f)
-        }
+        canvas.drawCircle(cx, cy, radius - dp(1f), Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(1.2f)
+            color = 0x33FFFFFF
+        })
+        val arc = RectF(cx - radius * 0.40f, cy - radius * 0.40f, cx + radius * 0.40f, cy + radius * 0.40f)
+        val path = Path().apply { addArc(arc, -70f, 320f) }
         canvas.drawPath(path, powerGlyph)
-        canvas.drawLine(cx, cy - radius * 0.62f, cx, cy - radius * 0.06f, powerGlyph)
+        canvas.drawLine(cx, cy - radius * 0.58f, cx, cy - radius * 0.05f, powerGlyph)
     }
 
     private fun settingsLabel(): String = context.getString(R.string.bar_settings)
 
-    private fun toggleLabel(): String =
-        context.getString(if (running) R.string.bar_stop else R.string.bar_start)
+    private fun toggleLabel(): String = context.getString(R.string.bar_toggle)
+
+    private fun subtitleLabel(): String = context.getString(R.string.bar_subtitle)
 
     /** The dot grid at the far left, a fixed width. */
     private fun handleWidthPx(): Int = minOf(dp(HANDLE_WIDTH_DP).toInt(), width / 4)
 
-    /** The gear and its label, a fixed width, so the toggle keeps everything to their right. */
-    private fun settingsWidthPx(): Int = minOf(dp(SETTINGS_WIDTH_DP).toInt(), width / 2)
+    /** The gear and its label, measured, so the settings end never takes taps meant for start and stop. */
+    private fun settingsWidthPx(): Int {
+        val end = dp(58f) + label.measureText(settingsLabel()) + dp(4f)
+        return maxOf(end.toInt() - handleWidthPx(), 0)
+    }
 
     private companion object {
         /** The dot grid: wide enough to find with a thumb, narrow enough to leave the rest to the two buttons. */
-        const val HANDLE_WIDTH_DP = 20f
-
-        /**
-         * The gear and «الإعدادات»: a fixed width, not a share of the bar. A share made the settings end most of the
-         * bar on a wide one, so a tap meant for start and stop opened the settings instead.
-         */
-        const val SETTINGS_WIDTH_DP = 74f
+        const val HANDLE_WIDTH_DP = 22f
     }
 }

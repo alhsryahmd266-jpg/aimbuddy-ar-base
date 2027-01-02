@@ -248,7 +248,7 @@
     <string name="notification_text">دوس تفتح. استخدم «إيقاف» توقفه في أي وقت.</string>
     <string name="notification_menu">القائمة</string>
     <string name="notification_stop">إيقاف</string>
-    <string name="overlay_button_description">زر التصويب: دوسة تشغّل وتوقف. امسك تفتح القائمة.</string>
+    <string name="overlay_button_description">شريط التحكم: الإعدادات على الشمال، وتشغيل وإيقاف على اليمين.</string>
 
     <!-- First run -->
     <string name="notice_title">مجاني ومفتوح المصدر</string>
@@ -260,4 +260,6 @@
     <string name="bar_settings">الإعدادات</string>
     <string name="bar_start">تشغيل</string>
     <string name="bar_stop">إيقاف</string>
+    <string name="bar_toggle">تشغيل / إيقاف</string>
+    <string name="bar_subtitle">مساعد اللعب بالذكاء الاصطناعي</string>
 </resources>

@@ -553,8 +553,8 @@ class OverlayController(
         const val OPACITY_MARGIN = 0.01f
         const val MIN_PASS_THROUGH_ALPHA = 0.05f
         /** The bar is a rectangle: wider than tall, so a thumb finds the button without looking. */
-        const val ICON_WIDTH_DP = 196
-        const val ICON_HEIGHT_DP = 40
+        const val ICON_WIDTH_DP = 300
+        const val ICON_HEIGHT_DP = 48
         const val ICON_START_X = 40
         const val ICON_START_Y = 120
         /** How far the bar sits from the bottom edge in landscape, in dp. */
