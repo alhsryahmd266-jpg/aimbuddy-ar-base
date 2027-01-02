@@ -108,26 +108,6 @@ object BundledModel {
             profile = "n26_640.json",
             makeDefault = false,
         ),
-        // The face-only pair: they see a head and nothing else, so they are named for that. Their own decoder reads
-        // SCRFD's head (see core/scrfd_decode.h), which is not a YOLO head.
-        Shipped(
-            id = "bundled-scrfd-320",
-            title = "رأس فقط سريع",
-            description = "SCRFD على الوجوه فقط، 320: الصنف الوحيد هو الرأس",
-            param = "scrfd_320.param",
-            weights = "scrfd_320.bin",
-            profile = "scrfd_320.json",
-            makeDefault = false,
-        ),
-        Shipped(
-            id = "bundled-scrfd-640",
-            title = "رأس فقط تقيل",
-            description = "SCRFD على الوجوه فقط، 640: الصنف الوحيد هو الرأس",
-            param = "scrfd_640.param",
-            weights = "scrfd_640.bin",
-            profile = "scrfd_640.json",
-            makeDefault = false,
-        ),
     )
 
     /**
