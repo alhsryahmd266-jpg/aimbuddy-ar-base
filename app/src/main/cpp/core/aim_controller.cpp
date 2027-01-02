@@ -704,9 +704,9 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
-    // The finger's speed stays his: holding fire raises how hard the aim pulls, not how fast the finger may move.
-    const float speedShare = lerp(kMinSpeedShare, 1.0f, std::clamp(settings_.strength, 0.0f, 1.0f));
-    float allowed = settings_.maxFingerSpeedPxS * speedShare * dt;
+    // His 35 px a step is a hard ceiling whatever the strength: the strength sets how hard the aim pulls, not how far
+    // the finger may go in one step.
+    float allowed = settings_.maxFingerSpeedPxS * dt;
 
     // While the camera's response is not known well, only a little finger travel may be on its
     // way at a time. A wrong guess then costs a small overshoot instead of a swing, and the

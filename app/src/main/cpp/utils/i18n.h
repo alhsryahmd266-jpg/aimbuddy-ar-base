@@ -12,6 +12,9 @@
 #define AIMBUDDY_I18N_H
 
 #include <atomic>
+#include <string>
+
+#include "../core/arabic_text.h"
 
 // AIMBUDDY_VERSION is injected by the Gradle CMake configuration (see app/build.gradle).
 // The fallback keeps standalone IDE indexing happy.
@@ -25,8 +28,12 @@ enum class Language : int {
     English = 0,
     Chinese = 1,
     Russian = 2,
-    Count = 3,
+    Arabic = 3,
+    Count = 4,
 };
+
+/// The languages that are translated in the table below (Arabic has its own, because it is joined and reordered).
+constexpr int kSpokenColumns = 3;
 
 inline std::atomic<int> g_currentLanguage{static_cast<int>(Language::English)};
 
@@ -43,6 +50,7 @@ inline const char* LanguageName(int language) {
     switch (static_cast<Language>(language)) {
         case Language::Chinese: return "中文";
         case Language::Russian: return "Русский";
+        case Language::Arabic: return "العربية";
         default: return "English";
     }
 }
@@ -172,7 +180,7 @@ enum class Key : int {
 };
 
 // Rows are keys, columns are languages: kTranslations[key][language].
-inline const char* kTranslations[static_cast<int>(Key::Count)][static_cast<int>(Language::Count)] = {
+inline const char* kTranslations[static_cast<int>(Key::Count)][kSpokenColumns] = {
     // English | 中文 | Русский
     /* AppTitle */             {"AimBuddy v" AIMBUDDY_VERSION, "AimBuddy v" AIMBUDDY_VERSION, "AimBuddy v" AIMBUDDY_VERSION},
     /* TabVisuals */           {"Visuals", "视觉", "Визуал"},
@@ -309,10 +317,138 @@ inline const char* kTranslations[static_cast<int>(Key::Count)][static_cast<int>(
     /* ResetAllConfirm */      {"Tap again to reset", "再次点击以重置", "Нажмите ещё раз для сброса"},
 };
 
+
+/// The words of the overlay menu in Arabic, one for every key, in the same order as Key. An empty entry shows
+/// the English word. They are written as they read: T() joins the letters and puts them in drawing order.
+inline const char* kArabic[static_cast<int>(Key::Count)] = {
+    /* AppTitle */ "AimBuddy v",
+    /* TabVisuals */ "الشكل",
+    /* TabAim */ "التصويب",
+    /* TabInfo */ "معلومات",
+    /* Close */ "إغلاق",
+    /* StopService */ "إيقاف AimBuddy",
+    /* ShowLabels */ "أرقام الثقة",
+    /* ShowSnapLine */ "خط لأقرب هدف",
+    /* SnapLineFrom */ "الخط يبدأ من",
+    /* SnapLineCrosshair */ "وسط الشاشة",
+    /* SnapLineTop */ "فوق",
+    /* SnapLineBottom */ "تحت",
+    /* ShowAimPoint */ "علامة نقطة التصويب",
+    /* ShowDetectionArea */ "إطار مساحة الكشف",
+    /* ShowAimReach */ "دايرة مدى التصويب",
+    /* ShowCount */ "عدد الأهداف",
+    /* ShowPerformance */ "قراءة الأداء",
+    /* BoxColor */ "لون المربع",
+    /* BoxThickness */ "تخانة المربع",
+    /* Confidence */ "ثقة الكشف",
+    /* DetectionZone */ "مساحة الكشف",
+    /* IgnoreOwnCharacter */ "استبعد شخصيتك",
+    /* IgnoreOwnCharacterHint */ "في ألعاب المنظور الثالث، للموديل اللي مش بيستبعدك لوحده.",
+    /* ShowAnchor */ "إظهار منطقة اللمس",
+    /* AnchorOpacity */ "شفافية منطقة اللمس",
+    /* StreamerMode */ "وضع الستريمر",
+    /* StreamerModeHint */ "مفيش أي رسم فوق اللعبة، والزر بيختفي. القائمة مش بتظهر في التسجيل: بيبان مكانها مربع أسود.",
+    /* Language */ "اللغة",
+    /* AssistEnable */ "تشغيل التصويب",
+    /* HelperOff */ "مساعد اللمس: مش شغال",
+    /* HelperIdle */ "مساعد اللمس: جاهز",
+    /* HelperWaiting */ "ارفع صوابعك من الشاشة عشان يبدأ",
+    /* HelperActive */ "مساعد اللمس: شغال",
+    /* ReasonNoTouchscreen */ "مفيش شاشة لمس",
+    /* ReasonDenied */ "مفيش صلاحية لقراءة شاشة اللمس",
+    /* ReasonVirtualDenied */ "مش قادر يعمل شاشة لمس وهمية",
+    /* ReasonGrab */ "برنامج تاني ماسك شاشة اللمس",
+    /* ReasonHeartbeat */ "مساعد اللمس بطل يرد",
+    /* ReasonEscape */ "اتوقف بزرار الصوت",
+    /* AimZone */ "التصويب على",
+    /* ZoneHead */ "الراس",
+    /* ZoneChest */ "الصدر",
+    /* ZoneCentre */ "النص",
+    /* AimStrength */ "القوة",
+    /* AimRadius */ "نص قطر الهدف",
+    /* AimPriority */ "اختيار الهدف بـ",
+    /* PriorityNearest */ "الأقرب للوسط",
+    /* PriorityLargest */ "الأكبر على الشاشة",
+    /* PriorityCertain */ "الأوضح",
+    /* AimAfterLanding */ "بعد ما يوصل",
+    /* AfterKeepFollowing */ "يفضل يتابع",
+    /* AfterOneCorrection */ "تصحيحة واحدة",
+    /* AimSwitching */ "تغيير الهدف",
+    /* SwitchSticky */ "متمسك",
+    /* SwitchBalanced */ "متوازن",
+    /* SwitchQuick */ "سريع",
+    /* CalibrationTitle */ "معايرة اللعبة",
+    /* CalibrationHint */ "الرقمين دول بيوصفوا رد فعل اللعبة على الصباع. لو غلط، التصويب هيعدي الهدف أو يزحف.",
+    /* CameraSensitivity */ "حساسية الكاميرا",
+    /* ResponseDelay */ "تأخير الاستجابة",
+    /* InvertVertical */ "اعكس الرأسي",
+    /* TouchAreaTitle */ "منطقة اللمس",
+    /* TouchAreaHint */ "صباع AimBuddy بيلمس الشاشة جوه الدايرة دي. سيبها في مكان فاضي بتلف بيه الكاميرا. لو فوق زرار زي الضرب أو السكوب، هيضغطه والبندقية هتضرب لوحدها.",
+    /* AnchorX */ "المكان أفقي",
+    /* AnchorY */ "المكان رأسي",
+    /* AnchorSize */ "الحجم",
+    /* ResetTouchArea */ "إرجاع منطقة اللمس",
+    /* MoveTouchArea */ "حرّكها أو كبّرها على الشاشة",
+    /* FineTune */ "ضبط دقيق",
+    /* ZoneEditorHint */ "اسحب الدايرة تتحرك، واسحب النقطة تكبر.",
+    /* Done */ "تم",
+    /* NotInStreamerMode */ "مش متاح في وضع الستريمر اللي مش بيرسم حاجة فوق اللعبة. اقفله عشان تستخدمه.",
+    /* FireTitle */ "صباع الضرب (تجريبي)",
+    /* FireEnable */ "دوس زرار الضرب على الهدف",
+    /* FireHint */ "صباع تاني بيدوس زرار الضرب والتصويب على الهدف. بيشتغل بس والتصويب شغال. الألعاب ممكن تلاحظه.",
+    /* FireMode */ "طريقة الضرب",
+    /* FireModeHold */ "مستمر",
+    /* FireModeTap */ "دوسات سريعة",
+    /* FireModeBurst */ "رشقات",
+    /* FireRate */ "دوسة في الثانية",
+    /* FireBurstTaps */ "دوسات في الرشقة",
+    /* FireDelay */ "استنى على الهدف",
+    /* FireVary */ "غيّر الدوسات شوية",
+    /* ShowFireButton */ "إظهار زرار الضرب",
+    /* PlaceFireButton */ "حطّه على زرار الضرب في اللعبة",
+    /* ResetFireButton */ "إرجاع زرار الضرب",
+    /* FireEditorHint */ "اسحب الدايرة على زرار الضرب في اللعبة، واسحب النقطة تكبر.",
+    /* DetectColour */ "كشف اللون",
+    /* ColourNotLearned */ "لسه مفيش لون متعلم",
+    /* ColourLearned */ "اللون اتعلم",
+    /* LearnColour */ "علّم اللون",
+    /* LearnColourHint */ "دوس الزر، وبعدين المس اللون اللي عايزه جوه المربع الأزرق، زي لون حدود العدو. القائمة بتقفل وانت بتختار.",
+    /* PickTheColour */ "المس اللون جوه المربع الأزرق",
+    /* Cancel */ "إلغاء",
+    /* LearnFound */ "اللون اتعلم",
+    /* LearnNotFound */ "مفيش لون واضح هناك",
+    /* ColourTolerance */ "سماحية اللون",
+    /* ColourMinHeight */ "أصغر هدف",
+    /* InfoTitle */ "AimBuddy (مفتوح المصدر)",
+    /* InfoVersion */ "النسخة: " AIMBUDDY_VERSION,
+    /* InfoOverlayFps */ "إطارات القائمة في الثانية",
+    /* InfoDetectionsPerSecond */ "كشف في الثانية",
+    /* InfoDelay */ "التأخير من الشاشة للنتيجة",
+    /* InfoTargets */ "الأهداف في الشاشة",
+    /* InfoScreen */ "الشاشة",
+    /* InfoTip */ "نصيحة: ابدأ بالإعدادات الافتراضية، وبعدين غيّر حاجة واحدة كل مرة.",
+    /* ResetAllSettings */ "إرجاع كل الإعدادات",
+    /* ResetAllConfirm */ "دوس تاني للإرجاع",
+};
+
 /// The text for a key in the current language; English when that language has none.
 inline const char* T(Key key) {
     int language = GetLanguage();
-    if (language < 0 || language >= static_cast<int>(Language::Count)) {
+    if (language == static_cast<int>(Language::Arabic)) {
+        // Joined and put in drawing order, since the menu's font engine does neither. A few buffers take turns so two
+        // words asked for in one expression both stay whole.
+        static thread_local std::string shaped[8];
+        static thread_local int turn = 0;
+        const char* arabic = kArabic[static_cast<int>(key)];
+        if (arabic[0] == '\0') {
+            return kTranslations[static_cast<int>(key)][static_cast<int>(Language::English)];
+        }
+        std::string& buffer = shaped[turn];
+        turn = (turn + 1) % 8;
+        buffer = arabic::shape(arabic);
+        return buffer.c_str();
+    }
+    if (language < 0 || language >= static_cast<int>(kSpokenColumns)) {
         language = 0;
     }
     const int index = static_cast<int>(key);

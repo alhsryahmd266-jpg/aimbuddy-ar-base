@@ -137,8 +137,21 @@ unsigned char* readAsset(AAssetManager* assets, const char* name, size_t* size) 
     return buffer;
 }
 
-/// Adds a font that ships in the app to the atlas. `merge` puts its glyphs into the previous font. Returns false if it is missing.
-bool addFont(AAssetManager* assets, const char* name, float pixelSize, bool merge) {
+/// The language the menu can actually show: Arabic only when its font made it into the atlas.
+int spokenLanguage(int language) {
+    if (language == static_cast<int>(aimbuddy::i18n::Language::Arabic) && !g_arabicFont) {
+        return static_cast<int>(aimbuddy::i18n::Language::English);
+    }
+    return language;
+}
+
+/// Whether the Arabic font was added to the atlas. Without it Arabic would be drawn as boxes, so the menu stays in
+/// English instead.
+bool g_arabicFont = false;
+
+/// Adds a font that ships in the app to the atlas. `merge` puts its glyphs into the previous font. `ranges` limits the
+/// characters it carries (null for the font's own). Returns false if it is missing.
+bool addFont(AAssetManager* assets, const char* name, float pixelSize, bool merge, const ImWchar* ranges = nullptr) {
     size_t size = 0;
     unsigned char* data = readAsset(assets, name, &size);
     if (data == nullptr) {
@@ -148,6 +161,9 @@ bool addFont(AAssetManager* assets, const char* name, float pixelSize, bool merg
     config.FontDataOwnedByAtlas = true;
     config.MergeMode = merge;
     config.PixelSnapH = true;
+    if (ranges != nullptr) {
+        config.GlyphRanges = ranges;
+    }
     if (ImGui::GetIO().Fonts->AddFontFromMemoryTTF(data, static_cast<int>(size), pixelSize, &config) == nullptr) {
         IM_FREE(data);
         return false;
@@ -170,6 +186,13 @@ void loadFonts(AAssetManager* assets, float pixelSize) {
     }
     if (!addFont(assets, "fonts/NotoSansSC-Subset.ttf", pixelSize, true)) {
         LOGW("The Chinese font is missing from the app; Chinese text will show as boxes");
+    }
+    // Arabic, for the menu's own Arabic words. The text reaching the atlas is already joined and in drawing order (see
+    // core/arabic_text.h), so the presentation forms are what it has to carry, not the base letters alone.
+    static const ImWchar kArabicRanges[] = {0x0020, 0x00FF, 0x0600, 0x06FF, 0xFB50, 0xFDFF, 0xFE70, 0xFEFF, 0};
+    g_arabicFont = addFont(assets, "fonts/Cairo-Regular.ttf", pixelSize, true, kArabicRanges);
+    if (!g_arabicFont) {
+        LOGW("The Arabic font is missing from the app; the menu stays in English rather than show boxes");
     }
 }
 
@@ -1095,8 +1118,8 @@ bool drawVisualsTab(Settings& s) {
     changed |= ImGui::Checkbox(T(Key::StreamerMode), &s.streamerMode);
     menu::Footnote(T(Key::StreamerModeHint));
     const char* languages[] = {aimbuddy::i18n::LanguageName(0), aimbuddy::i18n::LanguageName(1),
-                               aimbuddy::i18n::LanguageName(2)};
-    if (menu::Choice(T(Key::Language), &s.language, languages, 3)) {
+                               aimbuddy::i18n::LanguageName(2), aimbuddy::i18n::LanguageName(3)};
+    if (menu::Choice(T(Key::Language), &s.language, languages, 4)) {
         aimbuddy::i18n::SetLanguage(s.language);
         changed = true;
     }
@@ -1145,7 +1168,12 @@ bool drawAimTab(Settings& s) {
 
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
-    changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 1.0f, "%.2f");
+    // His 0-5 scale, kept as the 0-1 the controller works in.
+    float strengthSteps = s.aimStrength * 5.0f;
+    if (menu::Slider(T(Key::AimStrength), &strengthSteps, 0.0f, 5.0f, "%.0f")) {
+        s.aimStrength = strengthSteps / 5.0f;
+        changed = true;
+    }
     changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 25.0f, 650.0f, "%.0f px");
     const char* priorities[] = {T(Key::PriorityNearest), T(Key::PriorityLargest), T(Key::PriorityCertain)};
     changed |= menu::Choice(T(Key::AimPriority), &s.aimPriority, priorities, 3);
@@ -1463,7 +1491,7 @@ Java_com_aimbuddy_OverlayNative_attach(JNIEnv* env, jclass /* clazz */, jobject 
     }
     ImGui::GetIO().DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
     g_scroller = aimbuddy::DragScroller(dp(kScrollSlopDp));
-    aimbuddy::i18n::SetLanguage(aimbuddy::settingsStore().get().language);
+    aimbuddy::i18n::SetLanguage(spokenLanguage(aimbuddy::settingsStore().get().language));
     g_streamerModeApplied = false;   // a new window starts unsecured; the next frame tells Kotlin if it should not be
     g_lastTick = {};
     g_hasDrawn = false;              // a new surface shows nothing yet
@@ -1523,7 +1551,7 @@ Java_com_aimbuddy_OverlayNative_drawFrame(JNIEnv* /* env */, jclass /* clazz */)
         ImGui::NewFrame();
 
         const Settings settings = aimbuddy::settingsStore().get();
-        aimbuddy::i18n::SetLanguage(settings.language);
+        aimbuddy::i18n::SetLanguage(spokenLanguage(settings.language));
 
         const ImVec2 origin(static_cast<float>(g_overlayOriginX.load(std::memory_order_relaxed)),
                             static_cast<float>(g_overlayOriginY.load(std::memory_order_relaxed)));

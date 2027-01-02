@@ -85,7 +85,7 @@ TEST(settings_are_clamped_when_read) {
     CHECK_NEAR(loaded.confidence, 0.1, 1e-6);
     CHECK(loaded.boxThickness == 6);
     CHECK_NEAR(loaded.sceneGain, 0.1, 1e-6);
-    CHECK(loaded.language == 2);
+    CHECK(loaded.language == 3);        // Arabic is the last language now
     CHECK_NEAR(loaded.anchorRadius, 500.0, 1e-6);
     CHECK(loaded.aimAfterLanding == 1);
     CHECK(loaded.aimSwitching == 0);
@@ -119,7 +119,7 @@ TEST(a_number_that_is_not_finite_is_refused) {
 TEST(an_integer_too_big_for_its_type_is_clamped_not_wrapped) {
     const Settings loaded = SettingsStore::parse("boxThickness=4294967297\nlanguage=4294967298\ntouchBackend=-4294967297\n");
     CHECK(loaded.boxThickness == 6);   // not 1
-    CHECK(loaded.language == 2);       // not 2 by luck of the wrap: the largest value
+    CHECK(loaded.language == 3);       // not 3 by luck of the wrap: the largest language there is
     CHECK(loaded.touchBackend == 0);   // not 2147483647 wrapped back to a valid one
 }
 

@@ -308,13 +308,15 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
             )
         }
         row {
-            val strength = settings.float("aimStrength", 0.6f)
+            // Shown on the 0-5 scale he sets it on; kept as the 0-1 the controller works in.
+            val strength = settings.float("aimStrength", 0.6f) * 5f
             SliderRow(
                 title = stringResource(R.string.s_strength),
                 value = strength,
-                range = 0f..1f,
-                valueText = "${(strength * 100).roundToInt()}%",
-                onValueChange = { actions.set("aimStrength", it.toString()) },
+                range = 0f..5f,
+                steps = 4,
+                valueText = "${strength.roundToInt()}",
+                onValueChange = { actions.set("aimStrength", (it / 5f).toString()) },
             )
         }
         row {

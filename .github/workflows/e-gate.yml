@@ -4,7 +4,7 @@ name: e-gate
 on:
   workflow_dispatch:
   push:
-    branches: [ e-up ]
+    branches: [ e-up, e12 ]
     paths:
       - 'app/**'
       - 'gradle.properties'

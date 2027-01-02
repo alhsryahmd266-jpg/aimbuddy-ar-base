@@ -229,7 +229,7 @@ void Settings::clamp() {
     fireY = clampTo(fireY, 0.02f, 0.98f);
     fireRadius = clampTo(fireRadius, 30.0f, 150.0f);
     touchBackend = std::clamp(touchBackend, 0, 2);
-    language = std::clamp(language, 0, 2);
+    language = std::clamp(language, 0, 3);
 }
 
 Settings Settings::resetKeepingLanguage() const {
