@@ -25,7 +25,9 @@ struct TouchArea {
  */
 struct Settings {
     // --- What is drawn ---
-    float boxColor[3] = {1.0f, 0.2f, 0.2f};
+    /// The box drawn on a person: green for every person, the same green as the aim circle, so the box never looks like
+    /// the enemy's red marker. His call.
+    float boxColor[3] = {0.235f, 0.922f, 0.353f};
     int boxThickness = 2;                 ///< Pixels, 1 to 6.
     bool showLabels = true;               ///< Confidence next to each box.
     bool showAimPoint = true;             ///< A marker where the assist aims.
