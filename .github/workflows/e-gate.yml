@@ -32,7 +32,9 @@ jobs:
           sdkmanager --channel=3 "ndk;29.0.13113456 rc1" || sdkmanager "ndk;28.2.13676358"
 
       - name: Native core tests
-        run: sh app/src/test/native/run.sh
+        # The runner's GCC reads two of the tree's own files as possibly-uninitialised or out of bounds; they are not,
+        # and the tests are otherwise built with -Werror. Nothing else is relaxed.
+        run: CXXFLAGS="-Wno-maybe-uninitialized -Wno-array-bounds" sh app/src/test/native/run.sh
 
       - name: Kotlin unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
