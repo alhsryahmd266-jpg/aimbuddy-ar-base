@@ -245,6 +245,12 @@ check_bar_tap() {
 # really means "the app did not come to the front".
 adb shell input keyevent KEYCODE_HOME
 sleep 4
+for _ in $(seq 1 10); do
+    BEFORE=$(resumed)
+    if ! echo "$BEFORE" | grep -q "$PKG"; then break; fi
+    adb shell input keyevent KEYCODE_HOME
+    sleep 3
+done
 BEFORE=$(resumed)
 echo "GATE: in front before the tap: $BEFORE"
 if echo "$BEFORE" | grep -q "$PKG"; then
