@@ -47,7 +47,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-ch-640",
-            title = "صيني دقيق",
+            title = "صيني تقيل",
             description = "YOLOv8n على CrowdHuman، 640: صنف واحد فقط، شخص (بلا أصناف أخرى)",
             param = "ch640_ch.param",
             weights = "ch640_ch.bin",
@@ -65,7 +65,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n8-640",
-            title = "٨ أمريكي دقيق",
+            title = "٨ أمريكي تقيل",
             description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n8_640.param",
             weights = "n8_640.bin",
@@ -83,7 +83,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n11-640",
-            title = "١١ أمريكي دقيق",
+            title = "١١ أمريكي تقيل",
             description = "YOLO11n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n11_640.param",
             weights = "n11_640.bin",
@@ -101,7 +101,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n26-640",
-            title = "٢٦ أمريكي دقيق",
+            title = "٢٦ أمريكي تقيل",
             description = "YOLO26n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n26_640.param",
             weights = "n26_640.bin",
@@ -121,7 +121,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-scrfd-640",
-            title = "رأس فقط دقيق",
+            title = "رأس فقط تقيل",
             description = "SCRFD على الوجوه فقط، 640: الصنف الوحيد هو الرأس",
             param = "scrfd_640.param",
             weights = "scrfd_640.bin",
