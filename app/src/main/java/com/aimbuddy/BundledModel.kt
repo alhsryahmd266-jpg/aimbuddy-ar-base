@@ -88,6 +88,27 @@ object BundledModel {
             profile = "n26_640.json",
             makeDefault = false,
         ),
+        // A person-only model: one class, and that class is a person, so it can never call a
+        // teammate or an object an enemy. Trained on CrowdHuman, which is full of overlapping,
+        // partly hidden people.
+        Shipped(
+            id = "bundled-ch-320",
+            title = "شخص سريع",
+            description = "YOLOv8n على CrowdHuman، 320: صنف واحد فقط، شخص (بلا أصناف أخرى)",
+            param = "ch320_ch.param",
+            weights = "ch320_ch.bin",
+            profile = "ch320_ch.json",
+            makeDefault = false,
+        ),
+        Shipped(
+            id = "bundled-ch-640",
+            title = "شخص دقيق",
+            description = "YOLOv8n على CrowdHuman، 640: صنف واحد فقط، شخص (بلا أصناف أخرى)",
+            param = "ch640_ch.param",
+            weights = "ch640_ch.bin",
+            profile = "ch640_ch.json",
+            makeDefault = false,
+        ),
     )
 
     /**

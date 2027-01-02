@@ -4,9 +4,13 @@
 #include <time.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "../utils/logger.h"
+
+/// True while the player is moving the touch area on screen (renderer/imgui_menu.cpp).
+extern "C" bool IsZoneEditorOpen();
 
 namespace aimbuddy {
 
@@ -23,6 +27,10 @@ constexpr int64_t kConfigRefreshNs = 100'000'000;
 
 /// How often what was learned about the camera is passed on to be kept.
 constexpr int64_t kLearnedReportNs = 5'000'000'000;
+
+/// How often the state of the whole aim path is written to the log, so a run that draws boxes and never moves a
+/// finger says which condition is stopping it.
+constexpr int64_t kStatusNs = 1'000'000'000;
 
 /// Wait before asking the helper again to take the touchscreen over.
 constexpr int64_t kEngageRetryNs = 500'000'000;
@@ -141,6 +149,12 @@ void AimLoop::run() {
             standDown(nowNs);
         }
 
+        // A line a second saying what the whole path is doing: which condition, if any, is holding the finger.
+        if (nowNs - lastStatusNs_ >= kStatusNs) {
+            lastStatusNs_ = nowNs;
+            logStatus(nowNs);
+        }
+
         // Sleep to the next step on an absolute clock so the rate does not drift; after a long
         // stall start afresh rather than trying to catch up with a burst of steps.
         nextNs += active ? kActivePeriodNs : kIdlePeriodNs;
@@ -156,6 +170,33 @@ void AimLoop::run() {
     config_.enabled = false;
     standDown(steadyNowNs());
     LOGI("Aim loop stopped");
+}
+
+void AimLoop::logStatus(int64_t nowNs) {
+    const Stats state = stats();
+    const Display display = currentDisplay();
+    TrackView views[kMaxTracks];
+    const int count = tracker_->snapshot(nowNs, views, kMaxTracks, false);
+    const float crosshairX = static_cast<float>(display.width) * 0.5f;
+    const float crosshairY = static_cast<float>(display.height) * 0.5f;
+    const float zone = config_.aim.fovRadiusPx;
+    int inSquare = 0;
+    int aimable = 0;
+    for (int i = 0; i < count; ++i) {
+        if (std::fabs(views[i].centerX - crosshairX) > zone || std::fabs(views[i].centerY - crosshairY) > zone) {
+            continue;
+        }
+        ++inSquare;
+        if (profile_->roleOf(views[i].classId) == ClassRole::kBody && views[i].opacity >= 1.0f &&
+            views[i].phase != TrackPhase::kTentative) {
+            ++aimable;
+        }
+    }
+    LOGI("Status: aim %s, zone editor %s, helper %s (state %d, reason %d), accessibility %s, finger %s, tracked %d, in square %d, aimable %d, locked %d, square %.0f px",
+         config_.enabled ? "on" : "off", IsZoneEditorOpen() ? "open" : "closed",
+         state.helperConnected ? "connected" : "not connected", static_cast<int>(state.helperState),
+         static_cast<int>(state.helperReason), accessibilityAvailable_.load(std::memory_order_relaxed) ? "yes" : "no",
+         state.fingerDown ? "down" : "up", count, inSquare, aimable, state.lockedTrack, static_cast<double>(zone));
 }
 
 void AimLoop::refreshConfig(int64_t nowNs) {

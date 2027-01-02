@@ -118,6 +118,7 @@ private:
     void stepWhileActive(int64_t nowNs);
     void aimStep(int64_t nowNs, const PlayerInput& player);
     void logChanges(touch::protocol::State state);
+    void logStatus(int64_t nowNs);
     void standDown(int64_t nowNs);
     void forgetFinger(int64_t nowNs);
     void sendOutput(const AimOutput& output);
@@ -146,6 +147,7 @@ private:
     AimLoopConfig config_;
     std::thread thread_;
     std::atomic<bool> running_{false};
+    int64_t lastStatusNs_ = 0;
 
     mutable std::mutex displayMutex_;
     Display display_;
