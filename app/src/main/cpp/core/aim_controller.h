@@ -310,6 +310,9 @@ private:
     int64_t runStartNs_ = 0;       ///< When the run began; 0 when no finger has been down since the last one ended.
     int64_t ignoredSinceNs_ = 0;   ///< Since when the game has looked to be ignoring the finger; 0 when it has not.
     int64_t mayTouchAfterNs_ = 0;  ///< The wait before the finger may go down again after the game ignored it.
+    mutable float lastTargetVelocityX_ = 0.0f;   ///< The locked target's velocity on the last step, to notice a sharp turn.
+    mutable float lastTargetVelocityY_ = 0.0f;
+    mutable int lastVelocityTrackId_ = -1;       ///< Which target that velocity belonged to.
     int deadStreak_ = 0;           ///< Times in a row the game ignored the finger; sets how long the wait is.
 
     bool touching_ = false;

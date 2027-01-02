@@ -15,6 +15,12 @@ namespace {
 /// marker counts for nothing and the closest target wins.
 constexpr float kRedStepPx = 250.0f;
 
+/// A target slower than this is not turning, it is standing: the feed-forward is not dropped for it.
+constexpr float kTurnSpeedPxS = 60.0f;
+
+/// The cosine of the angle between two velocities that counts as a sharp turn: 0.5 is sixty degrees.
+constexpr float kSharpTurnCosine = 0.5f;
+
 /// Step length assumed for the first step, and the range a measured step is clamped to.
 constexpr float kFirstStepS = 1.0f / 90.0f;
 constexpr float kMinStepS = 0.002f;
@@ -712,7 +718,24 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     // It does not know whether the player's thumb is already turning the camera along with the target.
     // If it is, the two overshoot a little and the feedback below takes the excess back, which leaves the
     // assist helping a runner only a little, where it helps a strafing target a good deal.
-    const float followShare = pursuit.movingShare * std::clamp(0.5f + settings_.strength, 0.0f, 1.0f) * (1.0f - blindness);
+    // A target that turns sharply is not chased in the direction it was going: the feed-forward is dropped for this
+    // step, and built again from the new direction as the new velocity settles. Otherwise the aim would keep pulling
+    // the old way for a moment after the target has already gone the other way.
+    float turnShare = 1.0f;
+    const float speedNow = std::hypot(body.velocityX, body.velocityY);
+    const float speedBefore = std::hypot(lastTargetVelocityX_, lastTargetVelocityY_);
+    if (body.id == lastVelocityTrackId_ && speedNow > kTurnSpeedPxS && speedBefore > kTurnSpeedPxS) {
+        const float cosAngle = (body.velocityX * lastTargetVelocityX_ + body.velocityY * lastTargetVelocityY_) /
+                               (speedNow * speedBefore);
+        if (cosAngle < kSharpTurnCosine) {
+            turnShare = 0.0f;
+        }
+    }
+    lastVelocityTrackId_ = body.id;
+    lastTargetVelocityX_ = body.velocityX;
+    lastTargetVelocityY_ = body.velocityY;
+    const float followShare = pursuit.movingShare * std::clamp(0.5f + settings_.strength, 0.0f, 1.0f) *
+                              (1.0f - blindness) * turnShare;
     step.x += body.velocityX / gainX * dt * followShare;
     step.y += body.velocityY / gainY * dt * followShare * yDirection;
 
