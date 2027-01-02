@@ -6,7 +6,7 @@ name: k-gate
 on:
   workflow_dispatch:
   push:
-    branches: [ k-full ]
+    branches: [ k22 ]
     paths:
       - 'app/**'
       - 'gate/**'
