@@ -468,8 +468,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     _messages.tryEmit(
                         UiMessage(
                             R.string.models_shipped_no_room,
-                            formatBytes(result.requiredBytes),
-                            formatBytes(result.availableBytes),
+                            listOf(formatBytes(result.requiredBytes), formatBytes(result.availableBytes)),
                         )
                     )
                 }
