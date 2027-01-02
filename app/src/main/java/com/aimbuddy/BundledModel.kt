@@ -139,6 +139,17 @@ object BundledModel {
             profile = "head_320.json",
             makeDefault = false,
         ),
+        // YOLO26n at 320, a whole-body detector rather than a head one: it found 27 of 30 soldiers on his frames at
+        // 14.9 ms, against 28 at 18.3 for the head model above. Ahmed's call, and its licence is AGPL-3.0.
+        Shipped(
+            id = "bundled-yolo26-320",
+            title = "رأس دقيق وسريع",
+            description = "YOLO26n على COCO، 320: الشخص كامل هدف، أسرع من رأس ١",
+            param = "head26_320.param",
+            weights = "head26_320.bin",
+            profile = "head26_320.json",
+            makeDefault = false,
+        ),
         // The same head detector exported again at 192, so the list carries a faster sibling rather than a replacement:
         // 6.8 ms a frame against 18.3 at 320 on one thread here. Finds most of the same heads, misses the small ones.
         Shipped(
