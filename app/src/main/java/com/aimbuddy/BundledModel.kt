@@ -161,6 +161,18 @@ object BundledModel {
             profile = "head_192.json",
             makeDefault = false,
         ),
+        // wesjos YOLO26n on CrowdHuman, head and full body, at 320: the most accurate of the head detectors measured
+        // on his thirty frames, 29 of 30 with one box on a parachute canopy, at 19.5 ms. Its classes are head at 0 and
+        // person at 1, so class 0, the one this app aims at, is the head. Licence AGPL-3.0, which he accepted.
+        Shipped(
+            id = "bundled-headex-320",
+            title = "رأس مهم جدا",
+            description = "YOLO26n على CrowdHuman (رأس وجسم كامل)، 320: الأدق على إطارات اللعب، الصنف ٠ هو الرأس",
+            param = "headex_320.param",
+            weights = "headex_320.bin",
+            profile = "headex_320.json",
+            makeDefault = false,
+        ),
     )
 
     /**
