@@ -56,6 +56,10 @@ public:
     void fireUp();
     /// Tells the helper where the player's own fire button is, so it can say whether a finger of theirs is on it.
     void setFireArea(float x, float y, float radius);
+    /// The second finger of the two-finger build: it holds the recoil down while the aim finger corrects.
+    void recoilDown(float x, float y);
+    void recoilMove(float x, float y);
+    void recoilUp();
     void ping();
 
     /// Reads what the helper has said, without waiting.

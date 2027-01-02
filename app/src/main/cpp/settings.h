@@ -91,10 +91,10 @@ namespace Config {
     // Rendering Configuration
     // ============================================================================
     
-    /// Default ESP box color for ENEMY (RGB, 0-255) - Red for enemies
+    /// Default ESP box color for ENEMY (RGB, 0-255) - yellow, so a box is never taken for the enemy's red marker
     constexpr uint8_t ENEMY_BOX_COLOR_R = 255;
-    constexpr uint8_t ENEMY_BOX_COLOR_G = 0;
-    constexpr uint8_t ENEMY_BOX_COLOR_B = 0;
+    constexpr uint8_t ENEMY_BOX_COLOR_G = 209;
+    constexpr uint8_t ENEMY_BOX_COLOR_B = 41;
     
     /// Default ESP box color for SELF (RGB, 0-255) - Blue for self
     constexpr uint8_t SELF_BOX_COLOR_R = 0;
@@ -108,8 +108,8 @@ namespace Config {
     
     /// Fallback/default box color
     constexpr uint8_t DEFAULT_BOX_COLOR_R = 255;
-    constexpr uint8_t DEFAULT_BOX_COLOR_G = 0;
-    constexpr uint8_t DEFAULT_BOX_COLOR_B = 0;
+    constexpr uint8_t DEFAULT_BOX_COLOR_G = 209;
+    constexpr uint8_t DEFAULT_BOX_COLOR_B = 41;
     
     /// Default box thickness in pixels (thicker for visibility)
     constexpr int DEFAULT_BOX_THICKNESS = 2;

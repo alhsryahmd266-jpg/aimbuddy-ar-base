@@ -53,6 +53,7 @@ struct AimSettings {
     float lockLossSeconds = 0.15f;      ///< How long a lost target is waited for before letting go.
     float switchRatio = 0.6f;           ///< A rival must be this much closer to take over the lock...
     float switchHoldSeconds = 0.15f;    ///< ...for this long. (Set both together with setSwitching.)
+    bool splitVertical = false;         ///< Two fingers: this one corrects across, and a second one takes the vertical correction.
 };
 
 /// What the controller wants done with the assist's finger this step.

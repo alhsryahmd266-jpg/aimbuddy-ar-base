@@ -37,6 +37,9 @@ enum class Request : uint8_t {
     kFireDown = 12,  ///< a, b: position (float bits) in display pixels of the finger that presses the fire button.
     kFireUp = 13,    ///< Lift the fire finger. Sent again after a lift, since a request the helper cannot take is dropped.
     kFireArea = 14,  ///< a, b: the centre (float bits) of the player's own fire button in display pixels; c: its radius.
+    kRecoilDown = 15,///< a, b: position (float bits) in display pixels of the second finger, the one that holds recoil down.
+    kRecoilMove = 16,
+    kRecoilUp = 17,
 };
 
 /// What the helper tells the app.

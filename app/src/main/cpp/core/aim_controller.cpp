@@ -724,6 +724,9 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
     const float room = std::max(0.0f, travelCapFor(motion_->confidence(), blindness) - std::hypot(pendingX, pendingY));
     allowed = std::min(allowed, room);
 
+    if (settings_.splitVertical) {
+        step.y = 0.0f;   // the second finger takes the climb: this one only corrects across
+    }
     const float length = std::hypot(step.x, step.y);
     if (length > allowed) {
         const float scale = length > 0.0f ? allowed / length : 0.0f;

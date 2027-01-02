@@ -109,6 +109,8 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.aim.fovRadiusPx = settings.detectionZoneRadius;   // the vision square, not the aim circle, decides what is aimed at
     config.aim.priority = settings.aimPriority;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
+    // This is the two-finger build: the aim finger corrects across, and a second finger takes the vertical correction.
+    config.aim.splitVertical = true;
     config.aim.setSwitching(static_cast<aimbuddy::Switching>(settings.aimSwitching));
     const aimbuddy::TouchArea touchArea = settings.touchAreaOn(displayWidth, displayHeight);
     config.aim.anchorX = touchArea.centerX;

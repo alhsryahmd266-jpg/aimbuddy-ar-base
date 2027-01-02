@@ -56,14 +56,16 @@ struct ContactSnapshot {
     int currentSlot = 0;   ///< Slot the real screen will report next, if it does not name one.
 };
 
-/// The fingers the app adds to the player's: the one that steers the camera and the one that presses the fire button.
+/// The fingers the app adds to the player's: the one that steers the camera, the one that presses the fire button, and
+/// the one that holds the recoil down in the two-finger build.
 enum class ExtraFinger : uint8_t {
     kAim = 0,
     kFire = 1,
+    kRecoil = 2,
 };
 
 /// How many fingers the app can add.
-constexpr int kExtraFingerCount = 2;
+constexpr int kExtraFingerCount = 3;
 
 /**
  * Merges the player's fingers and the app's fingers into one touchscreen.

@@ -522,6 +522,9 @@ bool TouchServer::handleRequest(const RequestPacket& packet) {
         case Request::kAimUp:
         case Request::kFireDown:
         case Request::kFireUp:
+        case Request::kRecoilDown:
+        case Request::kRecoilMove:
+        case Request::kRecoilUp:
             handleFinger(packet);
             break;
         case Request::kFireArea:
@@ -550,8 +553,9 @@ void TouchServer::handleFinger(const RequestPacket& packet) {
     }
     const Request request = static_cast<Request>(packet.type);
     const bool isFire = request == Request::kFireDown || request == Request::kFireUp;
-    const ExtraFinger finger = isFire ? ExtraFinger::kFire : ExtraFinger::kAim;
-    if (request == Request::kAimUp || request == Request::kFireUp) {
+    const bool isRecoil = request == Request::kRecoilDown || request == Request::kRecoilMove || request == Request::kRecoilUp;
+    const ExtraFinger finger = isFire ? ExtraFinger::kFire : (isRecoil ? ExtraFinger::kRecoil : ExtraFinger::kAim);
+    if (request == Request::kAimUp || request == Request::kFireUp || request == Request::kRecoilUp) {
         mux_->fingerUp(finger);
     } else {
         const float x = bitsToFloat(packet.a);
@@ -560,7 +564,7 @@ void TouchServer::handleFinger(const RequestPacket& packet) {
             return;
         }
         const RawPoint raw = displayToRaw(x, y, display_.width, display_.height, display_.rotation, rawRange_, display_.frame());
-        if (request == Request::kAimMove) {
+        if (request == Request::kAimMove || request == Request::kRecoilMove) {
             mux_->fingerMove(finger, raw.x, raw.y);
         } else {
             mux_->fingerDown(finger, raw.x, raw.y);

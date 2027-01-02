@@ -698,7 +698,8 @@ TEST(mux_files_a_first_finger_that_names_no_slot_under_the_slot_the_kernel_is_at
 
 TEST(mux_declares_a_slot_more_than_the_real_screen_for_each_app_finger) {
     Rig rig;
-    CHECK(rig.mux.mergedSlotCount() == kRealSlots + 2);
+    // A slot for each finger the app adds: the aim finger, the fire finger and the recoil finger.
+    CHECK(rig.mux.mergedSlotCount() == kRealSlots + kExtraFingerCount);
 }
 
 TEST(mux_runs_the_player_the_steering_and_the_fire_finger_together) {

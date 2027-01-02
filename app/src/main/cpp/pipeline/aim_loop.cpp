@@ -48,6 +48,9 @@ constexpr int kFireLiftRepeats = 3;
 /// The strength does not stop there: it goes on rising at the same rate for as long as the finger stays down.
 constexpr int kStrengthRampSteps = 4;
 
+/// How far the second finger's own hold area sits from the aim finger's, in anchor radii: they must never share a spot.
+constexpr float kRecoilAnchorGap = 2.4f;
+
 /// How much steering (0 to 1) the log calls the player steering; it calls them stopped well below that.
 constexpr float kLoggedSteering = 0.5f;
 
@@ -347,7 +350,40 @@ void AimLoop::aimStep(int64_t nowNs, const PlayerInput& player) {
     }
     controller_.setSettings(settings);
     sendOutput(controller_.step(nowNs, *tracker_, *profile_, player));
+    stepRecoilFinger(nowNs);
     stepFire(nowNs);
+}
+
+/**
+ * The second finger of the two-finger build: it takes the vertical correction, the climb of the weapon, while the
+ * first finger corrects across. It pulls the other way by the error the aim has above or below the target, so the two
+ * fingers split the work instead of fighting over the same drag. It holds its own place on the screen, far enough from
+ * the aim finger that the game can tell the two drags apart.
+ */
+void AimLoop::stepRecoilFinger(int64_t nowNs) {
+    const AimTelemetry& telemetry = controller_.telemetry();
+    if (!config_.aim.splitVertical || telemetry.targetId < 0 || !link_->isConnected()) {
+        if (recoilDown_) {
+            link_->recoilUp();
+            recoilDown_ = false;
+        }
+        return;
+    }
+    const float gain = std::max(0.05f, motion_->response().gainY);
+    const float maxStep = config_.aim.maxFingerSpeedPxS * kActivePeriodNs * 1e-9f;
+    const float wanted = std::clamp(telemetry.errorY / gain, -maxStep, maxStep);
+    const float anchorX = config_.aim.anchorX - config_.aim.anchorRadiusPx * kRecoilAnchorGap;
+    recoilY_ += wanted;
+    // Its own area: it never wanders far from where it started, or the game would see a wild second drag.
+    recoilY_ = std::clamp(recoilY_, config_.aim.anchorY - config_.aim.anchorRadiusPx,
+                          config_.aim.anchorY + config_.aim.anchorRadiusPx);
+    if (!recoilDown_) {
+        link_->recoilDown(anchorX, recoilY_);
+        recoilDown_ = true;
+    } else {
+        link_->recoilMove(anchorX, recoilY_);
+    }
+    (void)nowNs;
 }
 
 /** Presses or lifts the fire finger as the fire control decides, from whether the aim is on the locked target now. */
@@ -420,6 +456,11 @@ void AimLoop::logChanges(touch::protocol::State state) {
 }
 
 void AimLoop::forgetFinger(int64_t nowNs) {
+    if (recoilDown_) {
+        link_->recoilUp();
+        recoilDown_ = false;
+    }
+    recoilY_ = 0.0f;
     (void)fire_.release();   // the fire finger is gone with the screen, or was lifted just before
     fireLiftRepeats_ = 0;
     firingSinceNs_ = 0;

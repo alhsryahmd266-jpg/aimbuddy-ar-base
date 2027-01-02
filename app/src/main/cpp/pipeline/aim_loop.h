@@ -117,6 +117,7 @@ private:
     void syncDisplayWithHelper();
     void stepWhileActive(int64_t nowNs);
     void aimStep(int64_t nowNs, const PlayerInput& player);
+    void stepRecoilFinger(int64_t nowNs);
     void logChanges(touch::protocol::State state);
     void standDown(int64_t nowNs);
     void forgetFinger(int64_t nowNs);
@@ -170,6 +171,8 @@ private:
     float lastFireAreaX_ = 0.0f;           ///< The fire button the helper was last told about...
     float lastFireAreaY_ = 0.0f;
     float lastFireAreaRadius_ = 0.0f;
+    bool recoilDown_ = false;              ///< The second finger is on the screen...
+    float recoilY_ = 0.0f;                 ///< ...and where it is.
 
     std::atomic<int64_t> displayChangedNs_{0};   ///< When the display last changed shape (steady clock).
     std::atomic<bool> fingerDown_{false};
