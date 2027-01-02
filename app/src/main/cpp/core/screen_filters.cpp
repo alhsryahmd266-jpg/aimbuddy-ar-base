@@ -52,8 +52,8 @@ bool hasAllyPlate(const Detection& d, const uint8_t* pixels, int side, int roiX,
         }
         inBar = bar;
     }
-    // The squadmate's marker: six white bars, or the coloured badge, name and distance of an ally.
-    return bars >= 4 || (total > 0 && coloured * 100 >= total * 8);
+    // The ally mark: six white squares (or the numbered coloured badge) over the head.
+    return bars >= 6 || (total > 0 && coloured * 100 >= total * 8);
 }
 
 /// True when the inside of the box is rows of bright text: interface panels, not a figure.
