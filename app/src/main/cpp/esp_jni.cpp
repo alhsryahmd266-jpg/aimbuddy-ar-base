@@ -35,6 +35,7 @@ namespace std {
 
 #include "app_state.h"
 #include "core/session_log.h"
+#include "detector/ncnn_detector.h"
 #include "utils/logger.h"
 
 /**
