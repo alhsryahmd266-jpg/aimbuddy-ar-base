@@ -34,8 +34,6 @@ object BundledModel {
     )
 
     private val shipped = listOf(
-        // The person-only model first: one class, and that class is a person, so it can never call a teammate or an
-        // object an enemy. Trained on CrowdHuman, which is full of overlapping, partly hidden people.
         Shipped(
             id = "bundled-ch-320",
             title = "صيني سريع",
@@ -43,15 +41,6 @@ object BundledModel {
             param = "ch320_ch.param",
             weights = "ch320_ch.bin",
             profile = "ch320_ch.json",
-            makeDefault = false,
-        ),
-        Shipped(
-            id = "bundled-ch-640",
-            title = "صيني دقيق",
-            description = "YOLOv8n على CrowdHuman، 640: صنف واحد فقط، شخص (بلا أصناف أخرى)",
-            param = "ch640_ch.param",
-            weights = "ch640_ch.bin",
-            profile = "ch640_ch.json",
             makeDefault = false,
         ),
         Shipped(
@@ -64,15 +53,6 @@ object BundledModel {
             makeDefault = false,
         ),
         Shipped(
-            id = "bundled-n8-640",
-            title = "٨ أمريكي دقيق",
-            description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
-            param = "n8_640.param",
-            weights = "n8_640.bin",
-            profile = "n8_640.json",
-            makeDefault = false,
-        ),
-        Shipped(
             id = "bundled-n11-320",
             title = "١١ أمريكي سريع",
             description = "YOLO11n على COCO (80 صنف)، 320: الشخص فقط هدف",
@@ -82,30 +62,12 @@ object BundledModel {
             makeDefault = true,
         ),
         Shipped(
-            id = "bundled-n11-640",
-            title = "١١ أمريكي دقيق",
-            description = "YOLO11n على COCO (80 صنف)، 640: الشخص فقط هدف",
-            param = "n11_640.param",
-            weights = "n11_640.bin",
-            profile = "n11_640.json",
-            makeDefault = false,
-        ),
-        Shipped(
             id = "bundled-n26-320",
             title = "٢٦ أمريكي سريع",
             description = "YOLO26n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n26_320.param",
             weights = "n26_320.bin",
             profile = "n26_320.json",
-            makeDefault = false,
-        ),
-        Shipped(
-            id = "bundled-n26-640",
-            title = "٢٦ أمريكي دقيق",
-            description = "YOLO26n على COCO (80 صنف)، 640: الشخص فقط هدف",
-            param = "n26_640.param",
-            weights = "n26_640.bin",
-            profile = "n26_640.json",
             makeDefault = false,
         ),
     )
