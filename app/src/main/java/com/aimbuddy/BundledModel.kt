@@ -35,13 +35,31 @@ object BundledModel {
 
     private val shipped = listOf(
         Shipped(
+            id = "bundled-codm",
+            title = "R-neg — دقيق",
+            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، float)",
+            param = "bundled/rneg.param",
+            weights = "bundled/rneg.bin",
+            profile = "bundled/rneg.json",
+            makeDefault = true,
+        ),
+        Shipped(
+            id = "bundled-codm-int8",
+            title = "R-neg — سريع",
+            description = "موديل اللاعبين: العدو والزميل (R-neg، 640، int8)",
+            param = "bundled/rneg-int8.param",
+            weights = "bundled/rneg-int8.bin",
+            profile = "bundled/rneg.json",
+            makeDefault = false,
+        ),
+        Shipped(
             id = "bundled-n11-320",
             title = "11 سريع",
             description = "YOLO11n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n11_320.param",
             weights = "n11_320.bin",
             profile = "n11_320.json",
-            makeDefault = true,
+            makeDefault = false,
         ),
         Shipped(
             id = "bundled-n11-640",
@@ -55,7 +73,7 @@ object BundledModel {
         Shipped(
             id = "bundled-n8-320",
             title = "8 سريع",
-            description = "YOLO8n على COCO (80 صنف)، 320: الشخص فقط هدف",
+            description = "YOLOv8n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n8_320.param",
             weights = "n8_320.bin",
             profile = "n8_320.json",
@@ -64,7 +82,7 @@ object BundledModel {
         Shipped(
             id = "bundled-n8-640",
             title = "8 دقيق",
-            description = "YOLO8n على COCO (80 صنف)، 640: الشخص فقط هدف",
+            description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n8_640.param",
             weights = "n8_640.bin",
             profile = "n8_640.json",

@@ -708,7 +708,7 @@ void DetectionPipeline::run() {
         if (!byColour && ignoreOwnCharacter_.load(std::memory_order_relaxed)) {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
         }
-        if (!byColour) {
+        if (!byColour && profile_.declaredClassCount > 2) {
             float rawTop = 0.0f;
             for (int i = 0; i < batch.count; ++i) {
                 rawTop = std::max(rawTop, batch.detections[i].score);
