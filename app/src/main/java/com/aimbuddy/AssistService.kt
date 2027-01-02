@@ -180,7 +180,19 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             Log.e(TAG, "No model is installed")
             return false
         }
-        return NativeBridge.loadModel(model.files, ModelProfileSpec.readFor(model.files.modelPath))
+        val profile = ModelProfileSpec.readFor(model.files.modelPath)
+        val loaded = NativeBridge.loadModel(model.files, profile)
+        if (!loaded) {
+            // What was on the phone when it failed: the files' real sizes and the room left. A copy that is short or
+            // a disk that is full reads exactly like a model that will not load, and only these numbers tell them apart.
+            val param = java.io.File(model.files.modelPath)
+            val bin = model.files.weightsPath?.let { java.io.File(it) }
+            AssistFailure.record(
+                "model=${model.id} param=${param.length()} bin=${bin?.length() ?: -1L} " +
+                    "free=${filesDir.usableSpace} err=${NativeBridge.lastModelError()}"
+            )
+        }
+        return loaded
     }
 
     private fun beginCapture(resultCode: Int, resultData: Intent) {
