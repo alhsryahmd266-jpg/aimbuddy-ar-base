@@ -52,10 +52,16 @@ echo "K: screen 4"; dump
 sleep 40
 shot k-04-downloaded.png
 echo "K: screen 5"; dump
+tap_text "Done" || true
+sleep 3
 adb shell input keyevent 4
 sleep 4
 shot k-05-back.png
 echo "K: screen 6"; dump
+tap_text "Got it" || true
+sleep 3
+shot k-06-home.png
+echo "K: screen 7"; dump
 tap_text "Start" || true
 sleep 8
 shot k-06-start.png
