@@ -377,7 +377,7 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_resetSettings(JNIEnv* /* e
 static std::string g_lastModelError;
 
 JNIEXPORT jstring JNICALL Java_com_aimbuddy_NativeBridge_lastBackendNote(JNIEnv* env, jclass /* clazz */) {
-    return env->NewStringUTF(aimbuddy::backendNote().c_str());
+    return env->NewStringUTF(aimbuddy::detectorBackendNote().c_str());
 }
 
 JNIEXPORT jstring JNICALL Java_com_aimbuddy_NativeBridge_lastModelError(JNIEnv* env, jclass /* clazz */) {

@@ -26,7 +26,7 @@ namespace aimbuddy {
  * detector, read by the screen when a start fails, so a GPU that cannot load says so instead of looking like a model
  * that will not load.
  */
-std::string& backendNote();
+std::string& detectorBackendNote();
 
 class NcnnDetector final : public Detector {
 public:
