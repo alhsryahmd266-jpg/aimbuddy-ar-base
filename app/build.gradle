@@ -117,7 +117,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aimbuddy.e12"   // E-1.2: its own package, never an update over another build
+        applicationId = "com.aimbuddy.e13"   // E-1.3: its own package, never an update over another build
         minSdk = 30  // Android 11+ for HardwareBuffer support
         targetSdk = 35
         versionCode = aimbuddyVersionCode
