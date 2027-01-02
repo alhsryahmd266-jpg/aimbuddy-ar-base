@@ -101,31 +101,6 @@ bool hasNumberedTile(const uint8_t* pixels, int side, int left, int right, int t
     return bestRun >= 4;
 }
 
-/// True when rows of bright text fill the inside of the box: interface panels, not a figure.
-bool looksLikeInterfaceText(const Detection& d, const uint8_t* pixels, int side, int roiX, int roiY, float perCapture) {
-    const int left = std::max(0, static_cast<int>(d.x / perCapture) - roiX);
-    const int right = std::min(side - 1, static_cast<int>((d.x + d.width) / perCapture) - roiX);
-    const int top = std::max(0, static_cast<int>(d.y / perCapture) - roiY);
-    const int bottom = std::min(side - 1, static_cast<int>((d.y + d.height) / perCapture) - roiY);
-    if (right - left < 6 || bottom - top < 4) {
-        return false;
-    }
-    int textRows = 0;
-    for (int y = top; y <= bottom; ++y) {
-        int white = 0;
-        for (int x = left; x <= right; ++x) {
-            if (nearWhite(&pixels[(y * side + x) * 4])) {
-                ++white;
-            }
-        }
-        const int span = right - left + 1;
-        if (white * 100 >= span * 25) {
-            ++textRows;
-        }
-    }
-    return textRows >= 4;
-}
-
 }  // namespace
 
 int filterScreenDecor(Detection* detections, int count, const uint8_t* pixels, int side, int roiX, int roiY,
@@ -137,14 +112,7 @@ int filterScreenDecor(Detection* detections, int count, const uint8_t* pixels, i
     for (int i = 0; i < count; ++i) {
         const Detection& d = detections[i];
         // The HUD lives only in the top and bottom bands of the screen.
-        const float centreY = d.y + d.height * 0.5f;
-        const bool inBand = screenHeight > 0 && (centreY < screenHeight * 0.10f || centreY > screenHeight * 0.88f);
-        if (inBand) {
-            if (pixels != nullptr && looksLikeInterfaceText(d, pixels, side, roiX, roiY, screenPerCapture)) {
-                continue;
-            }
-            continue;   // anything boxed in the HUD bands is interface, not a figure
-        }
+        (void)screenHeight;
         if (pixels != nullptr && screenPerCapture > 0.0f) {
             const int left = std::max(0, static_cast<int>(d.x / screenPerCapture) - roiX);
             const int right = std::min(side - 1, static_cast<int>((d.x + d.width) / screenPerCapture) - roiX);
