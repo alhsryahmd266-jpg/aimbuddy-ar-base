@@ -69,6 +69,18 @@ constexpr ImU32 kFireButtonColor = IM_COL32(255, 170, 40, 230);   // the fire bu
 
 
 bool g_contextCreated = false;      ///< The ImGui context, fonts and theme exist (made once, kept for the process's life).
+/// Whether the Arabic font was added to the atlas. Without it Arabic would be drawn as boxes, so the menu stays in
+/// English instead.
+bool g_arabicFont = false;
+
+/// The language the menu can actually show: Arabic only when its font made it into the atlas.
+int spokenLanguage(int language) {
+    if (language == static_cast<int>(aimbuddy::i18n::Language::Arabic) && !g_arabicFont) {
+        return static_cast<int>(aimbuddy::i18n::Language::English);
+    }
+    return language;
+}
+
 bool g_backendReady = false;        ///< The OpenGL backend is set up for the current GL context (GL thread only).
 std::atomic<bool> g_imguiReady{false};   ///< Drawing may start: a GL context is attached.
 int g_windowWidth = 0;
@@ -136,18 +148,6 @@ unsigned char* readAsset(AAssetManager* assets, const char* name, size_t* size) 
     *size = static_cast<size_t>(length);
     return buffer;
 }
-
-/// The language the menu can actually show: Arabic only when its font made it into the atlas.
-int spokenLanguage(int language) {
-    if (language == static_cast<int>(aimbuddy::i18n::Language::Arabic) && !g_arabicFont) {
-        return static_cast<int>(aimbuddy::i18n::Language::English);
-    }
-    return language;
-}
-
-/// Whether the Arabic font was added to the atlas. Without it Arabic would be drawn as boxes, so the menu stays in
-/// English instead.
-bool g_arabicFont = false;
 
 /// Adds a font that ships in the app to the atlas. `merge` puts its glyphs into the previous font. `ranges` limits the
 /// characters it carries (null for the font's own). Returns false if it is missing.
