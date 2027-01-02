@@ -30,9 +30,9 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c
-            adb shell am instrument -w -e class com.aimbuddy.ModelLoadTest com.aimbuddy.debug.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
+            adb shell am instrument -w -e class com.aimbuddy.ModelLoadTest com.aimbuddy.e25.debug.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.txt 2>&1 || true
             adb logcat -d > /tmp/logcat.txt
-            adb shell run-as com.aimbuddy.debug cat files/load-report.txt > /tmp/load-report.txt 2>/dev/null || true
+            adb shell run-as com.aimbuddy.e25.debug cat files/load-report.txt > /tmp/load-report.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-log
