@@ -155,6 +155,7 @@ set(ESP_SOURCES
     core/tracker.cpp
     core/detection_decoder.cpp
     core/aim_controller.cpp
+    core/arabic_text.cpp
     core/camera_motion.cpp
     core/colour_blobs.cpp
     core/drag_scroller.cpp
