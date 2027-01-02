@@ -317,9 +317,9 @@ bool NcnnDetector::detectByKind(const ncnn::Mat& input, const RoiFrame& frame,
         case ModelKind::kScrfd:
             return decodeScrfd(outputs, frame, start, batch);
         case ModelKind::kNanodet:
+        case ModelKind::kPicodet:   // PP-PicoDet writes the same four strides of class scores and GFL box bins
             return decodeNanodet(outputs, frame, start, batch);
         case ModelKind::kYolo:
-        case ModelKind::kPicodet:
         case ModelKind::kBlazeface:
         default:
             // The other kinds are named in the profile but not decoded by this build yet: a model of one of them is

@@ -127,6 +127,16 @@ object BundledModel {
             profile = "nanodet_416.json",
             makeDefault = false,
         ),
+        // PP-PicoDet: the same kind of head as NanoDet-Plus (four strides, GFL boxes), so the same decoder reads it.
+        Shipped(
+            id = "bundled-picodet-416",
+            title = "بيكو صيني تقيل",
+            description = "PP-PicoDet على COCO، 416: الشخص فقط هدف",
+            param = "picodet_416.param",
+            weights = "picodet_416.bin",
+            profile = "picodet_416.json",
+            makeDefault = false,
+        ),
     )
 
     /**
