@@ -2,7 +2,7 @@
 <resources>
 
     <!-- The name under the icon: its own, so E 1.1 sits beside the other builds rather than over them. -->
-    <string name="app_name">E 1.7</string>
+    <string name="app_name">E 1.7 خفيفة</string>
 
     <!-- Home -->
     <string name="status_ready">جاهز</string>
