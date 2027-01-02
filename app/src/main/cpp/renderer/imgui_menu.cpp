@@ -1175,9 +1175,6 @@ bool drawAimTab(Settings& s) {
 
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
-    // The fire finger, here as well as in the app's own settings: while it is held the aim pulls harder and holds its
-    // target harder, and letting go puts both back.
-    changed |= ImGui::Checkbox(T(Key::FireEnable), &s.fireEnabled);
     float holdSteps = static_cast<float>(s.holdBoost);
     if (menu::Slider(T(Key::HoldBoost), &holdSteps, 0.0f, 5.0f, "%.0f")) {
         s.holdBoost = static_cast<int>(holdSteps + 0.5f);
@@ -1218,12 +1215,14 @@ bool drawAimTab(Settings& s) {
     if (s.streamerMode) {
         menu::Footnote(T(Key::NotInStreamerMode));
     }
+    // Ahmed's placement: the shooting finger's switch sits right under the touch area, where he looks for it, not at
+    // the bottom of the page past the fine tuning.
+    changed |= drawFireSection(s);
     if (ImGui::CollapsingHeader(T(Key::FineTune))) {
         changed |= menu::Slider(T(Key::AnchorX), &s.anchorX, 0.05f, 0.95f, "%.2f");
         changed |= menu::Slider(T(Key::AnchorY), &s.anchorY, 0.05f, 0.95f, "%.2f");
         changed |= menu::Slider(T(Key::AnchorSize), &s.anchorRadius, 50.0f, 500.0f, "%.0f px");
     }
-    changed |= drawFireSection(s);
     return changed;
 }
 
