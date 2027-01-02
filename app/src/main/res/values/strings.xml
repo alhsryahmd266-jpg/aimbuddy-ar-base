@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- The name under the icon: its own, so E 1.1 sits beside the other builds rather than over them. -->
+    <string name="app_name">E 1.1</string>
+
     <!-- Home -->
     <string name="status_ready">جاهز</string>
     <string name="status_starting">بيبدأ</string>
@@ -160,7 +163,7 @@
     <string name="s_colour_footer">كشف اللون مش محتاج موديل. دوس تشغيل، افتح القائمة اللي جوه اللعبة، دوس «اتعلم اللون» ودوس على لون حد العدو اللي جوه المربع الأزرق. لون موجود كمان في الخلفية أو على أزرار الشاشة بيجيب أهداف غلط. الاختيار بيتاخد لما تدوس تشغيل.</string>
     <string name="s_colour_tolerance">سماحية اللون</string>
     <string name="s_colour_smallest">أصغر هدف</string>
-    <string name="s_zone">مساحة الكشف</string>
+    <string name="s_zone">مربع الرؤية</string>
     <string name="s_aim_at">صوّب على</string>
     <string name="s_head">الراس</string>
     <string name="s_chest">الصدر</string>
@@ -168,7 +171,7 @@
     <string name="s_strength">القوة</string>
     <string name="s_corrections">التصحيحات</string>
     <string name="s_corrections_footer">قد إيه كل دورة بتسحب التصويب على الهدف بعد ما يتقفل. ١ هو شد التطبيق الأصلي؛ أقل يعني التصويب بيصحح شوية وانت تكمل، وأكتر يعني بيسحب بقوة ويفضل يصحح.</string>
-    <string name="s_reach">المدى</string>
+    <string name="s_reach">دايرة التصويب</string>
     <string name="s_prefer">اختيار الهدف</string>
     <string name="s_nearest">أقرب للتصويب</string>
     <string name="s_largest">الأكبر</string>

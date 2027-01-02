@@ -167,6 +167,7 @@ void TouchLink::closeLocked() {
     connected_.store(false, std::memory_order_release);
     ready_.store(false, std::memory_order_release);
     state_.store(static_cast<uint8_t>(State::kStopped), std::memory_order_release);
+    fireHeld_.store(false, std::memory_order_release);   // a helper that is gone is not holding anything
     std::lock_guard<std::mutex> lock(playerMutex_);
     player_ = PlayerReport();   // what a helper that is gone said about the player's fingers is no longer news
 }
@@ -222,6 +223,11 @@ void TouchLink::fireUp() {
     sendLocked(makeRequest(Request::kFireUp));
 }
 
+void TouchLink::setFireArea(float x, float y, float radius) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    sendLocked(makeFireArea(x, y, radius));
+}
+
 void TouchLink::aimUp() {
     std::lock_guard<std::mutex> lock(mutex_);
     sendLocked(makeRequest(Request::kAimUp));
@@ -260,6 +266,8 @@ void TouchLink::handleReport(const ReportPacket& report) {
     } else if (report.type == static_cast<uint8_t>(Report::kStatus)) {
         state_.store(report.state, std::memory_order_release);
         reason_.store(report.reason, std::memory_order_release);
+    } else if (report.type == static_cast<uint8_t>(Report::kFireHeld)) {
+        fireHeld_.store(report.a != 0, std::memory_order_release);
     } else if (report.type == static_cast<uint8_t>(Report::kPlayer)) {
         std::lock_guard<std::mutex> lock(playerMutex_);
         player_.activity.fingersDown = std::max(report.a, 0);

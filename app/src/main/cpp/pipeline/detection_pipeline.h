@@ -15,7 +15,6 @@
 #include "../core/camera_motion.h"
 #include "../core/colour_blobs.h"
 #include "../core/detection_batch.h"
-#include "../core/frame_thinner.h"
 #include "../core/global_motion.h"
 #include "../core/model_profile.h"
 #include "../core/tracker.h"
@@ -135,13 +134,6 @@ public:
     /// Whether to leave out the player's own character when the model has no class for it (see removeOwnCharacter()). Thread safe.
     void setIgnoreOwnCharacter(bool ignore) { ignoreOwnCharacter_.store(ignore, std::memory_order_relaxed); }
 
-    /// The most detections a second to run, for when the phone is getting hot. Zero or less lifts the limit. Thread safe.
-    /// The camera is looked at no more often than that either.
-    void setMaxRate(float perSecond) {
-        thinner_.setMaxRate(perSecond);
-        maxRate_.store(perSecond, std::memory_order_relaxed);
-    }
-
     /// What each class of the loaded model means; one body class when a colour is looked for.
     const ModelProfile& profile() const { return profile_; }
 
@@ -181,7 +173,6 @@ private:
     void recordStats(const DetectionBatch& batch, int64_t finishedNs);
 
     RoiCapture capture_;
-    FrameThinner thinner_;
     std::unique_ptr<Detector> detector_;  ///< The loaded model; null when there is none. Changed only while stopped.
     ModelProfile profile_;                ///< What the detections mean; the model's, or one body class for a colour. Fixed while running.
     ColourBlobFinder colourFinder_;       ///< Pipeline thread only.
@@ -206,7 +197,6 @@ private:
     float lookMsSum_ = 0.0f;              ///< ...summed time the look took (milliseconds)...
     float lookMsMax_ = 0.0f;              ///< ...the longest of them...
     int slideFrames_ = 0;                 ///< ...and how many frames that is.
-    std::atomic<float> maxRate_{0.0f};
     std::thread worker_;
     std::atomic<bool> running_{false};
     std::atomic<float> confidence_{0.5f};

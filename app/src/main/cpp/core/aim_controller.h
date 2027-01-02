@@ -45,11 +45,11 @@ struct AimSettings {
     float anchorRadiusPx = 250.0f;      ///< The finger never travels further than this from its anchor.
 
     // --- Fine tuning ---
-    float maxFingerSpeedPxS = 3200.0f;  ///< Ceiling on finger speed at full strength.
+    float maxFingerSpeedPxS = 4375.0f;  ///< Ceiling on finger speed at full strength: 35 px a step, at the loop's 125 steps a second.
     float deadzoneMinPx = 2.0f;         ///< No movement when this close to the aim point...
     float deadzoneBoxFraction = 0.04f;  ///< ...or this fraction of the target's height, whichever is larger.
     float lockLossSeconds = 0.15f;      ///< How long a lost target is waited for before letting go.
-    float switchRatio = 0.7f;           ///< A rival must be this much closer to take over the lock...
+    float switchRatio = 0.6f;           ///< A rival must be this much closer to take over the lock...
     float switchHoldSeconds = 0.15f;    ///< ...for this long. (Set both together with setSwitching.)
 };
 
@@ -70,6 +70,7 @@ struct AimOutput {
 /// What the player is doing with their own hands, when it is known.
 struct PlayerInput {
     float steering = 0.0f;  ///< 0 to 1: how much the player's own finger is steering the camera (0 when it is still, or not known).
+    bool firing = true;     ///< One of the player's own fingers is on the fire button: the only time the aim moves.
 };
 
 /// What the controller saw and did on its latest step. For diagnostics, tests and the overlay.

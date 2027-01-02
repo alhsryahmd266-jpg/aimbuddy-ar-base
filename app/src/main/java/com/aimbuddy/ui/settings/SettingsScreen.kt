@@ -270,14 +270,26 @@ private fun DetectionGroup(settings: SettingsView, actions: SettingsActions) {
                 )
             }
         }
+        // The two sizes he set, one under the other: the vision square, then the aim circle. The numbers on
+        // screen are the sizes he sees (the square's side, the circle's diameter), not the radii behind them.
         row {
-            val zone = settings.float("detectionZoneRadius", 200f)
+            val zone = settings.float("detectionZoneRadius", 80f)
             SliderRow(
                 title = stringResource(R.string.s_zone),
                 value = zone,
-                range = 100f..650f,
-                valueText = "${zone.roundToInt()} px",
+                range = 40f..650f,
+                valueText = "${(zone * 2).roundToInt()} px",
                 onValueChange = { actions.set("detectionZoneRadius", it.roundToInt().toString()) },
+            )
+        }
+        row {
+            val reach = settings.float("aimFovRadius", 75f)
+            SliderRow(
+                title = stringResource(R.string.s_reach),
+                value = reach,
+                range = 25f..650f,
+                valueText = "${(reach * 2).roundToInt()} px",
+                onValueChange = { actions.set("aimFovRadius", it.roundToInt().toString()) },
             )
         }
     }
@@ -303,16 +315,6 @@ private fun AimGroup(settings: SettingsView, actions: SettingsActions) {
                 range = 0f..1f,
                 valueText = "${(strength * 100).roundToInt()}%",
                 onValueChange = { actions.set("aimStrength", it.toString()) },
-            )
-        }
-        row {
-            val reach = settings.float("aimFovRadius", 220f)
-            SliderRow(
-                title = stringResource(R.string.s_reach),
-                value = reach,
-                range = 50f..650f,
-                valueText = "${reach.roundToInt()} px",
-                onValueChange = { actions.set("aimFovRadius", it.roundToInt().toString()) },
             )
         }
         row {

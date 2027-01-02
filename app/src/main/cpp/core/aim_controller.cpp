@@ -179,7 +179,7 @@ void AimSettings::setSwitching(Switching switching) {
             switchHoldSeconds = 0.06f;
             break;
         case Switching::kBalanced:
-            switchRatio = 0.7f;
+            switchRatio = 0.6f;
             switchHoldSeconds = 0.15f;
             break;
     }

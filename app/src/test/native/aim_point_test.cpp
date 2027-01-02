@@ -20,9 +20,9 @@ TEST(aim_point_on_a_standing_figure_is_near_the_top) {
     const TrackView standing = body(500, 400, 60, 200);   // spans y 300..500, tall and thin
     const AimPoint head = chooseAimPoint(standing, nullptr, AimZone::kHead);
     CHECK_NEAR(head.x, 500.0, 1e-3);
-    CHECK_NEAR(head.y, 300.0 + 0.10 * 200.0, 1e-3);
+    CHECK_NEAR(head.y, 300.0 + 0.12 * 200.0, 1e-3);   // head 12% of the box height from its top
     const AimPoint chest = chooseAimPoint(standing, nullptr, AimZone::kChest);
-    CHECK_NEAR(chest.y, 300.0 + 0.27 * 200.0, 1e-3);
+    CHECK_NEAR(chest.y, 300.0 + 0.30 * 200.0, 1e-3);  // chest 30%
     const AimPoint centre = chooseAimPoint(standing, nullptr, AimZone::kCenter);
     CHECK_NEAR(centre.y, 400.0, 1e-3);
 }
@@ -58,9 +58,9 @@ TEST(aim_point_ignores_a_head_that_belongs_to_someone_else) {
     const TrackView farAway = body(800, 312, 22, 24);
     const AimPoint aim = chooseAimPoint(target, &farAway, AimZone::kHead);
     CHECK_NEAR(aim.x, 500.0, 1e-3);
-    CHECK_NEAR(aim.y, 300.0 + 0.10 * 200.0, 1e-3);
+    CHECK_NEAR(aim.y, 300.0 + 0.12 * 200.0, 1e-3);
     const TrackView tooLow = body(500, 460, 22, 24);   // inside the column but down at the legs
-    CHECK_NEAR(chooseAimPoint(target, &tooLow, AimZone::kHead).y, 320.0, 1e-3);
+    CHECK_NEAR(chooseAimPoint(target, &tooLow, AimZone::kHead).y, 324.0, 1e-3);
 }
 
 TEST(aim_point_handles_degenerate_boxes) {

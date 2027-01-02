@@ -44,6 +44,9 @@ constexpr int kThreadNice = -8;
 /// once, and a lost lift would hold the fire button down; the helper ignores a lift of a finger that is already up.
 constexpr int kFireLiftRepeats = 3;
 
+/// Control steps the aim takes to reach full strength once the player's fire finger goes down: the ramp he asked for.
+constexpr int kStrengthRampSteps = 4;
+
 /// How much steering (0 to 1) the log calls the player steering; it calls them stopped well below that.
 constexpr float kLoggedSteering = 0.5f;
 
@@ -161,6 +164,14 @@ void AimLoop::refreshConfig(int64_t nowNs) {
     config_ = source_();
     controller_.setSettings(config_.aim);
     fire_.setSettings(config_.fire);
+    // The helper needs the player's fire button to say whether their own finger is on it, which is what the aim runs on.
+    if (link_->isConnected() && (config_.fire.buttonX != lastFireAreaX_ || config_.fire.buttonY != lastFireAreaY_ ||
+                                 config_.fire.buttonRadiusPx != lastFireAreaRadius_)) {
+        lastFireAreaX_ = config_.fire.buttonX;
+        lastFireAreaY_ = config_.fire.buttonY;
+        lastFireAreaRadius_ = config_.fire.buttonRadiusPx;
+        link_->setFireArea(lastFireAreaX_, lastFireAreaY_, lastFireAreaRadius_);
+    }
     motion_->setPrior(config_.cameraGuess, config_.learnCamera);
     reportLearned(nowNs);
 }
@@ -202,6 +213,7 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
     const touch::TouchLink::PlayerReport report = link_->playerReport();
     const Display display = currentDisplay();
     PlayerInput player;
+    player.firing = link_->playerFiring();
     player.steering = lookWatch_.update(nowNs, report.activity, report.atNs, config_.aim.anchorX,
                                         static_cast<float>(display.width), static_cast<float>(display.height));
     // The log says when the player starts and stops steering (with some slack, so it does not flicker).
@@ -250,8 +262,7 @@ void AimLoop::stepWhileActive(int64_t nowNs) {
             keepHeartbeat(nowNs, kHeartbeatNs);
             return;
         }
-        sendOutput(controller_.step(nowNs, *tracker_, *profile_, readPlayer(nowNs)));
-        stepFire(nowNs);
+        aimWhileFiring(nowNs, readPlayer(nowNs));
 #ifdef AIMBUDDY_DEBUG_HOOKS
         recordTrace(nowNs);
 #endif
@@ -274,6 +285,45 @@ void AimLoop::stepWhileActive(int64_t nowNs) {
     logChanges(state);
     fingerDown_.store(controller_.isTouching(), std::memory_order_relaxed);
     lockedTrack_.store(controller_.lockedTrackId(), std::memory_order_relaxed);
+}
+
+/**
+ * Aims while the player is holding fire, and only then.
+ *
+ * The moment their fire finger goes down the aim starts closing on the target, and its strength rises from their
+ * setting to full over the first few steps of the hold and stays there for as long as the hold lasts. The moment
+ * the finger lifts, the assist's finger comes off and nothing more is done until it goes down again.
+ */
+void AimLoop::aimWhileFiring(int64_t nowNs, const PlayerInput& player) {
+    if (!player.firing) {
+        if (firingSinceNs_ != 0) {
+            firingSinceNs_ = 0;
+            if (loggedFireHeld_) {
+                LOGI("The player let go of fire: the aim stops");
+                loggedFireHeld_ = false;
+            }
+            controller_.release();
+            sendOutput(controller_.step(nowNs, *tracker_, *profile_, PlayerInput()));
+            if (fire_.isDown()) {
+                sendFire(fire_.release());
+            }
+        }
+        return;
+    }
+    if (firingSinceNs_ == 0) {
+        firingSinceNs_ = nowNs;
+        if (!loggedFireHeld_) {
+            LOGI("The player is holding fire: the aim runs");
+            loggedFireHeld_ = true;
+        }
+    }
+    const float ramp = std::min(1.0f, static_cast<float>(nowNs - firingSinceNs_) /
+                                          static_cast<float>(kStrengthRampSteps * kActivePeriodNs));
+    AimSettings ramped = config_.aim;
+    ramped.strength = config_.aim.strength + (1.0f - config_.aim.strength) * ramp;
+    controller_.setSettings(ramped);
+    sendOutput(controller_.step(nowNs, *tracker_, *profile_, player));
+    stepFire(nowNs);
 }
 
 /** Presses or lifts the fire finger as the fire control decides, from whether the aim is on the locked target now. */
@@ -348,6 +398,7 @@ void AimLoop::logChanges(touch::protocol::State state) {
 void AimLoop::forgetFinger(int64_t nowNs) {
     (void)fire_.release();   // the fire finger is gone with the screen, or was lifted just before
     fireLiftRepeats_ = 0;
+    firingSinceNs_ = 0;
     fireDown_.store(false, std::memory_order_relaxed);
     lookWatch_.reset();
     controller_.release();

@@ -120,12 +120,12 @@ namespace Config {
     /// Default draw dot setting
     constexpr bool DEFAULT_DRAW_DOT = false;
     
-    /// Default detection FOV radius for dynamic crop detection (in pixels)
+    /// Default detection FOV radius for dynamic crop detection (in pixels): half the vision square's side, 160 px across.
     /// Larger = more area scanned, slower. Smaller = faster, less coverage.
-    constexpr float DEFAULT_DETECTION_FOV_RADIUS = 200.0f;
+    constexpr float DEFAULT_DETECTION_FOV_RADIUS = 80.0f;
 
-    /// Default aimbot target-selection FOV radius (in pixels)
-    constexpr float DEFAULT_AIM_FOV_RADIUS = 175.0f;
+    /// Default aimbot target-selection FOV radius (in pixels): the aim circle's radius, 150 px across.
+    constexpr float DEFAULT_AIM_FOV_RADIUS = 75.0f;
 
     /// Legacy alias preserved for compatibility
     constexpr float DEFAULT_FOV_RADIUS = DEFAULT_DETECTION_FOV_RADIUS;
@@ -167,7 +167,7 @@ namespace Config {
     constexpr int64_t AIMBOT_COOLDOWN_MS = 8; // 120Hz = ~8ms
     
     /// Aimbot deadzone in pixels - don't aim if target within this distance from center
-    constexpr float AIMBOT_DEADZONE_PX = 5.0f;
+    constexpr float AIMBOT_DEADZONE_PX = 2.0f;
     
     /// Minimum delta threshold - ignore movements smaller than this
     constexpr float AIMBOT_MIN_DELTA_PX = 1.0f;

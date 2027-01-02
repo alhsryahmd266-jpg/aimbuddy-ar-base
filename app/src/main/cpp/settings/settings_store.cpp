@@ -198,7 +198,7 @@ void Settings::clamp() {
     boxThickness = std::clamp(boxThickness, 1, 6);
     snapLineFrom = std::clamp(snapLineFrom, 0, 2);
     confidence = clampTo(confidence, 0.1f, 0.95f);
-    detectionZoneRadius = clampTo(detectionZoneRadius, 100.0f, 650.0f);
+    detectionZoneRadius = clampTo(detectionZoneRadius, 40.0f, 650.0f);
     detector = std::clamp(detector, 0, 1);
     colourHue = std::fmod(std::fmod(colourHue, 360.0f) + 360.0f, 360.0f);   // round the colour wheel, not clamped to its ends
     colourSaturation = clampTo(colourSaturation, 0.1f, 1.0f);
@@ -207,7 +207,7 @@ void Settings::clamp() {
     colourMinHeight = clampTo(colourMinHeight, 10.0f, 300.0f);
     aimZone = std::clamp(aimZone, 0, 2);
     aimStrength = clampTo(aimStrength, 0.0f, 1.0f);
-    aimFovRadius = clampTo(aimFovRadius, 50.0f, 650.0f);
+    aimFovRadius = clampTo(aimFovRadius, 25.0f, 650.0f);
     aimPriority = std::clamp(aimPriority, 0, 2);
     aimAfterLanding = std::clamp(aimAfterLanding, 0, 1);
     aimSwitching = std::clamp(aimSwitching, 0, 2);

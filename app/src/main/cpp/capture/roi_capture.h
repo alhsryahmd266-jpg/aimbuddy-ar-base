@@ -65,7 +65,7 @@ public:
 private:
     mutable std::mutex geometryMutex_;
     CaptureGeometry geometry_;
-    std::atomic<float> zoneRadius_{200.0f};
+    std::atomic<float> zoneRadius_{80.0f};
     std::atomic<int> modelSize_{256};
     LatestMailbox<RoiFrame> mailbox_;
     FrameObserver observer_;

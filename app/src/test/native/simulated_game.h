@@ -245,6 +245,9 @@ private:
     static constexpr float kCrosshairY = 540.0f;
     static constexpr float kBoxWidth = 60.0f;
     static constexpr float kBoxHeight = 180.0f;
+    /// How far below the point the assist aims at the box's centre sits: the box is built so that the aim point is the
+    /// head fraction of the height down from its top, as aim_point.h has it.
+    static constexpr float kCentreBelowAim = 0.5f - 0.12f;
     static constexpr int kControlPeriodMs = 8;      // 125 Hz
     static constexpr int64_t kStartMs = 1000;       // the clock starts well after zero, like the steady clock does
 
@@ -266,16 +269,17 @@ private:
         path_(static_cast<float>(nowNs - kStartMs * kMs) * 1e-9f, x, y);
     }
 
-    /// Head point of the target as it appears on screen at the current moment.
+    /// The point on the target the assist aims at, as it appears on screen at the current moment.
     void aimPointOnScreen(float* x, float* y) const {
         *x = worldX_ + cameraX_;
         *y = worldY_ + cameraY_;
     }
 
-    /// Centre of the target's box as it appears on screen at the current moment.
+    /// Centre of the target's box as it appears on screen at the current moment: the box is placed so that the point
+    /// the assist aims at sits where aim_point.h puts it, the head fraction of the height down from the box top.
     void targetCenterOnScreen(float* x, float* y) const {
         aimPointOnScreen(x, y);
-        *y += 0.4f * kBoxHeight;
+        *y += kCentreBelowAim * kBoxHeight;
     }
 
     void applyDueCameraMotion(int64_t nowNs) {
@@ -350,7 +354,7 @@ private:
         Detection target;
         const float score = static_cast<float>(0.5 + 0.45 * random_.uniform());
         const float cx = x + static_cast<float>(random_.gaussian(truth_.noisePx));
-        const float cy = y + 0.4f * kBoxHeight + static_cast<float>(random_.gaussian(truth_.noisePx));
+        const float cy = y + kCentreBelowAim * kBoxHeight + static_cast<float>(random_.gaussian(truth_.noisePx));
         target.x = cx - kBoxWidth * 0.5f;
         target.y = cy - kBoxHeight * 0.5f;
         target.width = kBoxWidth * static_cast<float>(1.0 + random_.gaussian(0.04));
@@ -381,7 +385,7 @@ private:
                 continue;
             }
             const float centerX = headX + cameraX_ + static_cast<float>(random_.gaussian(truth_.noisePx));
-            const float centerY = headY + cameraY_ + 0.4f * kBoxHeight + static_cast<float>(random_.gaussian(truth_.noisePx));
+            const float centerY = headY + cameraY_ + kCentreBelowAim * kBoxHeight + static_cast<float>(random_.gaussian(truth_.noisePx));
             const float width = kBoxWidth * static_cast<float>(1.0 + random_.gaussian(0.04));
             const float height = kBoxHeight * static_cast<float>(1.0 + random_.gaussian(0.04));
             frame->detections.push_back(makeFalseDetection(centerX, centerY, width, height, 0.5f, 0.95f));

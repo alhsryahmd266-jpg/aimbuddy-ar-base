@@ -109,6 +109,7 @@ private:
     void reportLearned(int64_t nowNs);
     void syncDisplayWithHelper();
     void stepWhileActive(int64_t nowNs);
+    void aimWhileFiring(int64_t nowNs, const PlayerInput& player);
     void logChanges(touch::protocol::State state);
     void standDown(int64_t nowNs);
     void forgetFinger(int64_t nowNs);
@@ -155,6 +156,11 @@ private:
     bool loggedTouching_ = false;                                              ///< ...and about the assist finger...
     int loggedDeadFingers_ = 0;                                                ///< ...and about fingers the game ignored...
     bool loggedSteering_ = false;                                              ///< ...and about the player steering the camera.
+    int64_t firingSinceNs_ = 0;            ///< When the player's fire finger went down, 0 while it is not on the button.
+    bool loggedFireHeld_ = false;          ///< What the log last said about the player holding fire.
+    float lastFireAreaX_ = 0.0f;           ///< The fire button the helper was last told about...
+    float lastFireAreaY_ = 0.0f;
+    float lastFireAreaRadius_ = 0.0f;
 
     std::atomic<int64_t> displayChangedNs_{0};   ///< When the display last changed shape (steady clock).
     std::atomic<bool> fingerDown_{false};

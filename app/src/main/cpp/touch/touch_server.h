@@ -148,6 +148,13 @@ private:
     PlayerFingers player_;                 ///< How fast the player's own fingers move, for the app to hear of.
     bool playerWasDown_ = false;           ///< A finger was down at the last report, so one more is owed when the last lifts.
 
+    // The player's own fire button, as the app says where it is, and whether one of their fingers is on it now.
+    float fireAreaX_ = 0.0f;
+    float fireAreaY_ = 0.0f;
+    float fireAreaRadius_ = 0.0f;
+    bool fireHeld_ = false;
+    bool fireHeldSaid_ = false;
+
     std::vector<int> keyFds_;
     bool volumeUpHeld_ = false;
     bool volumeDownHeld_ = false;

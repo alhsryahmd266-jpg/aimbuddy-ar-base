@@ -373,6 +373,21 @@ void TouchServer::reportPlayerFingers(int64_t now) {
     playerWasDown_ = count > 0;
     const PlayerFingers::Activity& activity = player_.activity();
     send(makePlayer(activity.fingersDown, static_cast<int>(activity.leftPxS), static_cast<int>(activity.rightPxS)));
+
+    // Is one of the player's own fingers on the fire button? The app needs to know: it only aims while they shoot.
+    bool held = false;
+    if (fireAreaRadius_ > 0.0f) {
+        for (int i = 0; i < count && !held; ++i) {
+            const float dx = fingers[i].x - fireAreaX_;
+            const float dy = fingers[i].y - fireAreaY_;
+            held = dx * dx + dy * dy <= fireAreaRadius_ * fireAreaRadius_;
+        }
+    }
+    if (held != fireHeld_ || !fireHeldSaid_) {
+        fireHeld_ = held;
+        fireHeldSaid_ = true;
+        send(makeFireHeld(held));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -508,6 +523,14 @@ bool TouchServer::handleRequest(const RequestPacket& packet) {
         case Request::kFireDown:
         case Request::kFireUp:
             handleFinger(packet);
+            break;
+        case Request::kFireArea:
+            fireAreaX_ = protocol::bitsToFloat(packet.a);
+            fireAreaY_ = protocol::bitsToFloat(packet.b);
+            fireAreaRadius_ = protocol::bitsToFloat(packet.c);
+            fireHeld_ = false;        // the button moved: what was known of it means nothing now
+            fireHeldSaid_ = false;
+            SAY_VERBOSE("fire button at %.0f,%.0f radius %.0f", fireAreaX_, fireAreaY_, fireAreaRadius_);
             break;
         case Request::kPing:
             break;   // arriving is the whole message: lastRequestNs_ was refreshed

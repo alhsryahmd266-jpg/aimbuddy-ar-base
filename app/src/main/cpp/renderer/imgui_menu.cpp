@@ -1083,7 +1083,7 @@ bool drawVisualsTab(Settings& s) {
         changed |= ImGui::Checkbox(T(Key::IgnoreOwnCharacter), &s.ignoreOwnCharacter);
         menu::Footnote(T(Key::IgnoreOwnCharacterHint));
     }
-    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 100.0f, 650.0f, "%.0f px");
+    changed |= menu::Slider(T(Key::DetectionZone), &s.detectionZoneRadius, 40.0f, 650.0f, "%.0f px");
     ImGui::Separator();
 
     changed |= ImGui::Checkbox(T(Key::ShowAnchor), &s.showAnchor);
@@ -1146,7 +1146,7 @@ bool drawAimTab(Settings& s) {
     const char* zones[] = {T(Key::ZoneHead), T(Key::ZoneChest), T(Key::ZoneCentre)};
     changed |= menu::Choice(T(Key::AimZone), &s.aimZone, zones, 3);
     changed |= menu::Slider(T(Key::AimStrength), &s.aimStrength, 0.0f, 1.0f, "%.2f");
-    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 50.0f, 650.0f, "%.0f px");
+    changed |= menu::Slider(T(Key::AimRadius), &s.aimFovRadius, 25.0f, 650.0f, "%.0f px");
     const char* priorities[] = {T(Key::PriorityNearest), T(Key::PriorityLargest), T(Key::PriorityCertain)};
     changed |= menu::Choice(T(Key::AimPriority), &s.aimPriority, priorities, 3);
     const char* afterLanding[] = {T(Key::AfterKeepFollowing), T(Key::AfterOneCorrection)};

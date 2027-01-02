@@ -36,6 +36,7 @@ enum class Request : uint8_t {
     kPanel = 11,     ///< a: panel width, b: panel height, in pixels as the panel was built (portrait for a phone). Sent before kConfigure.
     kFireDown = 12,  ///< a, b: position (float bits) in display pixels of the finger that presses the fire button.
     kFireUp = 13,    ///< Lift the fire finger. Sent again after a lift, since a request the helper cannot take is dropped.
+    kFireArea = 14,  ///< a, b: the centre (float bits) of the player's own fire button in display pixels; c: its radius.
 };
 
 /// What the helper tells the app.
@@ -44,6 +45,8 @@ enum class Report : uint8_t {
     kStatus = 2,  ///< state and reason describe where things stand.
     kPlayer = 3,  ///< What the player's own fingers are doing, while the helper holds the screen. a: how many are down,
                   ///< b and c: the speed of the quickest on the left and on the right half of the display, in pixels a second.
+    kFireHeld = 4,///< a: 1 while one of the player's own fingers is on the fire button (see Request::kFireArea), else 0.
+                  ///< Sent when it changes.
 };
 
 /// Where the helper stands.
@@ -134,6 +137,19 @@ inline ReportPacket makePlayer(int fingersDown, int leftPxS, int rightPxS) {
     packet.b = leftPxS;
     packet.c = rightPxS;
     return packet;
+}
+
+/// Says whether one of the player's own fingers is on the fire button.
+inline ReportPacket makeFireHeld(bool held) {
+    ReportPacket packet;
+    packet.type = static_cast<uint8_t>(Report::kFireHeld);
+    packet.a = held ? 1 : 0;
+    return packet;
+}
+
+/// Where the player's own fire button is, in display pixels, and how far round it counts.
+inline RequestPacket makeFireArea(float x, float y, float radius) {
+    return makeRequest(Request::kFireArea, floatBits(x), floatBits(y), floatBits(radius));
 }
 
 inline ReportPacket makeReady(int slotCount, int rawMaxX, int rawMaxY) {

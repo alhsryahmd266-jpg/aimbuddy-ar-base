@@ -54,6 +54,8 @@ public:
     /// Presses the game's fire button with the app's second finger, at a place in display pixels.
     void fireDown(float x, float y);
     void fireUp();
+    /// Tells the helper where the player's own fire button is, so it can say whether a finger of theirs is on it.
+    void setFireArea(float x, float y, float radius);
     void ping();
 
     /// Reads what the helper has said, without waiting.
@@ -66,6 +68,9 @@ public:
 
     /// When the last request was sent (steady clock), so a caller can keep the heartbeat going.
     int64_t lastSendNs() const { return lastSendNs_.load(std::memory_order_acquire); }
+
+    /// True while one of the player's own fingers is on the fire button, as the helper last said.
+    bool playerFiring() const { return fireHeld_.load(std::memory_order_acquire); }
 
     /// What the helper last said about the player's own fingers, and when it arrived (steady clock; 0 when nothing has).
     struct PlayerReport {
@@ -90,6 +95,7 @@ private:
     std::atomic<uint8_t> state_{static_cast<uint8_t>(protocol::State::kStopped)};
     std::atomic<uint16_t> reason_{0};
     std::atomic<int64_t> lastSendNs_{0};
+    std::atomic<bool> fireHeld_{false};
 
     mutable std::mutex playerMutex_;   ///< Guards the report below, which the aim loop reads while the poll writes it.
     PlayerReport player_;

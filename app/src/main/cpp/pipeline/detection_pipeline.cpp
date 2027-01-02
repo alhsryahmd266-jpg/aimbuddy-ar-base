@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../core/own_character.h"
+#include "../core/person_class.h"
 #include "../utils/logger.h"
 
 namespace aimbuddy {
@@ -192,8 +193,7 @@ void DetectionPipeline::measureCameraMotion(const RoiFrame& frame) {
         return;
     }
     std::lock_guard<std::mutex> lock(motionMutex_);
-    const float limit = maxRate_.load(std::memory_order_relaxed);
-    const int64_t intervalNs = std::max(kCameraLookIntervalNs, limit > 0.0f ? static_cast<int64_t>(1e9f / limit) : int64_t{0});
+    const int64_t intervalNs = kCameraLookIntervalNs;
     // A frame stamped no later than the last one looked at cannot be placed after it: after a stall one frame takes
     // the time it arrived and the next its own, earlier time. The next newer frame is compared with the last one looked
     // at, so no slide is lost.
@@ -528,10 +528,6 @@ void DetectionPipeline::run() {
         if (frame == nullptr) {
             continue;
         }
-        if (!thinner_.accept(frame->captureTimeNs)) {
-            capture_.mailbox().endRead();   // the phone asked for fewer detections: this frame is left out
-            continue;
-        }
         const bool byColour = detectsByColour();
         if (byColour) {
             if (appliedConfidence != kColourConfidence) {
@@ -560,6 +556,9 @@ void DetectionPipeline::run() {
             trialMarked = false;
         }
 
+        // Only the person class goes any further: of the model's 80 COCO classes the other 79 are dropped here, before
+        // the tracker, the boxes and the aim see them. See core/person_class.h - a whitelist of class 0, not a blacklist.
+        batch.count = keepPersonClass(batch.detections, batch.count);
         if (!byColour && ignoreOwnCharacter_.load(std::memory_order_relaxed)) {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
         }

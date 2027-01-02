@@ -35,7 +35,7 @@ inline float aimFractionFromTop(float heightToWidth, AimZone zone) {
         return 0.5f;
     }
     // Values at a full standing figure, a head-and-torso view and a squat or sideways view.
-    const float standing = zone == AimZone::kHead ? 0.10f : 0.27f;
+    const float standing = zone == AimZone::kHead ? 0.12f : 0.30f;
     const float partial = zone == AimZone::kHead ? 0.30f : 0.40f;
     constexpr float kStandingRatio = 1.8f;   // tall and thin: a person seen head to knees or feet
     constexpr float kPartialRatio = 1.0f;    // as tall as wide: head and shoulders, a crouch
@@ -80,6 +80,9 @@ inline const TrackView* findHeadFor(const TrackView& body, const TrackView* view
     return best;
 }
 
+/// A box shorter than this is a target far away: its head is a few pixels, so the chest is aimed at instead.
+constexpr float kFarTargetBoxHeightPx = 40.0f;
+
 /**
  * Picks the point to aim at on a body target.
  *
@@ -87,7 +90,9 @@ inline const TrackView* findHeadFor(const TrackView& body, const TrackView* view
  * head's centre is used because it is measured, not guessed. Otherwise the point is estimated from
  * the shape of the visible box with aimFractionFromTop().
  */
-inline AimPoint chooseAimPoint(const TrackView& body, const TrackView* head, AimZone zone) {
+inline AimPoint chooseAimPoint(const TrackView& body, const TrackView* head, AimZone given) {
+    // Far away, the head is too small to hit: the chest is aimed at however the player has set the aim.
+    const AimZone zone = (given == AimZone::kHead && body.height < kFarTargetBoxHeightPx) ? AimZone::kChest : given;
     if (head != nullptr && zone != AimZone::kCenter) {
         const float halfW = body.width * 0.5f;
         const float top = body.centerY - body.height * 0.5f;
