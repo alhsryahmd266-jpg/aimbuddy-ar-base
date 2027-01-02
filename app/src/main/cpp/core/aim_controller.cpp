@@ -211,10 +211,26 @@ AimOutput AimController::step(int64_t nowNs, const Tracker& tracker, const Model
     Pursuit pursuit;
     telemetry_.targetId = -1;
     if (!beginPursuit(nowNs, response, tracker, profile, &pursuit)) {
-        // Nobody to follow: let go. A lock that is only briefly out of sight keeps the finger down, still.
+        // Nobody to follow. If the target that was locked is not in the tracker at all any more, the lock ends here:
+        // the finger comes off at once and the next step starts a new touch on whichever target is nearest the
+        // crosshair - his rule, that a target that has gone is not waited for. A target that is still there but was
+        // not chosen (one already given up on, or a decoy) keeps the old behaviour: the finger stays down and still,
+        // and the give-up memory is left alone.
         AimOutput out;
-        if (lockedTrackId() < 0) {
+        bool lockedStillThere = false;
+        const int lockedId = lockedTrackId();
+        if (lockedId >= 0) {
+            const int count = tracker.snapshot(nowNs, nowViews_.data(), kMaxTracks);
+            for (int i = 0; i < count; ++i) {
+                if (nowViews_[i].id == lockedId) {
+                    lockedStillThere = true;
+                    break;
+                }
+            }
+        }
+        if (lockedId < 0 || !lockedStillThere) {
             out = lift();
+            forgetTarget();
             endRun();
         }
         noteFinger();
