@@ -56,7 +56,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n8-320",
-            title = "٨ عالمي سريع",
+            title = "٨ أمريكي سريع",
             description = "YOLOv8n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n8_320.param",
             weights = "n8_320.bin",
@@ -65,7 +65,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n8-640",
-            title = "٨ عالمي دقيق",
+            title = "٨ أمريكي دقيق",
             description = "YOLOv8n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n8_640.param",
             weights = "n8_640.bin",
@@ -74,7 +74,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n11-320",
-            title = "١١ عالمي سريع",
+            title = "١١ أمريكي سريع",
             description = "YOLO11n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n11_320.param",
             weights = "n11_320.bin",
@@ -83,7 +83,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n11-640",
-            title = "١١ عالمي دقيق",
+            title = "١١ أمريكي دقيق",
             description = "YOLO11n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n11_640.param",
             weights = "n11_640.bin",
@@ -92,7 +92,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n26-320",
-            title = "٢٦ عالمي سريع",
+            title = "٢٦ أمريكي سريع",
             description = "YOLO26n على COCO (80 صنف)، 320: الشخص فقط هدف",
             param = "n26_320.param",
             weights = "n26_320.bin",
@@ -101,7 +101,7 @@ object BundledModel {
         ),
         Shipped(
             id = "bundled-n26-640",
-            title = "٢٦ عالمي دقيق",
+            title = "٢٦ أمريكي دقيق",
             description = "YOLO26n على COCO (80 صنف)، 640: الشخص فقط هدف",
             param = "n26_640.param",
             weights = "n26_640.bin",
