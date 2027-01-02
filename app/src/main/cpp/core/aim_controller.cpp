@@ -1,11 +1,16 @@
 #include "aim_controller.h"
 
+#include "red_score.h"
+
 #include <algorithm>
 #include <cmath>
 
 namespace aimbuddy {
 
 namespace {
+
+/// Taken off a marked target's rank so that it comes before every unmarked one, whatever their distance or size.
+constexpr float kMarkedRedBonus = 1.0e6f;
 
 /// Step length assumed for the first step, and the range a measured step is clamped to.
 constexpr float kFirstStepS = 1.0f / 90.0f;
@@ -367,7 +372,9 @@ void AimController::rankTargets(const TrackView* views, int count, const ModelPr
         if (std::fabs(point.x - crosshairX_) > zone || std::fabs(point.y - crosshairY_) > zone) {
             continue;
         }
-        const float metric = priorityMetric(settings_.priority, view, distance);
+        // A person carrying the enemy marker's red glow comes first, whatever the distance; among the marked, and
+        // among the unmarked, the player's own rule decides. A person without red is still a target.
+        const float metric = priorityMetric(settings_.priority, view, distance) - (boxIsMarkedRed(view.redShare) ? kMarkedRedBonus : 0.0f);
         if (best->index < 0 || metric < best->metric) {
             *best = {i, metric};
         }

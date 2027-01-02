@@ -260,6 +260,8 @@ void Tracker::correctTrack(Track& track, const Detection& detection) const {
     track.seenVelocityY = track.y.velocity;
 
     track.score = track.hits == 0 ? detection.score : 0.6f * track.score + 0.4f * detection.score;
+    // Smoothed like the score, so one frame of noise does not move the aim from one person to another.
+    track.redShare = track.hits == 0 ? detection.redShare : 0.7f * track.redShare + 0.3f * detection.redShare;
     track.hits += 1;
     track.lastSeenNs = track.stateNs;
     track.seenX = centerX;
@@ -868,6 +870,7 @@ void Tracker::projectTrack(const Track& track, int64_t atNs, TrackView& view) co
     view.velocityY = velocityY;
     view.velocitySigma = std::sqrt(0.5f * (track.x.pVelocity + track.y.pVelocity));
     view.score = track.score;
+    view.redShare = track.redShare;
     view.phase = track.phase;
     view.hits = track.hits;
     view.lastSeenNs = track.lastSeenNs;

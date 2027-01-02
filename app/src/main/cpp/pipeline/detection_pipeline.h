@@ -166,6 +166,7 @@ private:
     bool detectByColour(const RoiFrame& frame, DetectionBatch& batch);
     void learnColourFrom(const RoiFrame& frame);
     void measureCameraMotion(const RoiFrame& frame);
+    void scoreMarkerRed(const RoiFrame& frame, Detection* detections, int count);
 #ifdef AIMBUDDY_DEBUG_HOOKS
     bool detectSynthetic(const RoiFrame& frame, DetectionBatch& batch);
     void dumpFrameIfAsked(const RoiFrame& frame);

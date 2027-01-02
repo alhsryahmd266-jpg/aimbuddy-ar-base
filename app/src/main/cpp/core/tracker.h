@@ -32,6 +32,7 @@ struct Detection {
     float score = 0.0f;
     int classId = 0;
     uint8_t clipFlags = kClipNone;  ///< ClipFlag bits: edges where the box is cut off.
+    float redShare = 0.0f;          ///< Share of the box that is the enemy marker's saturated red (see core/red_score.h).
 };
 
 /// The part of the screen the detector looked at during one update, in screen pixels.
@@ -65,6 +66,7 @@ struct TrackView {
     float velocityY = 0.0f;
     float velocitySigma = 0.0f; ///< How uncertain the speed estimate is (std. dev., pixels per second).
     float score = 0.0f;       ///< Smoothed detector confidence.
+    float redShare = 0.0f;    ///< Smoothed share of the box that is the enemy marker's red: the aim prefers a marked one.
     float opacity = 0.0f;     ///< 1 while seen or recently seen, fading to 0 while coasting; 0 means do not draw.
     TrackPhase phase = TrackPhase::kTentative;
     int hits = 0;             ///< Detections matched so far.
@@ -203,6 +205,7 @@ private:
         LevelFilter width;
         LevelFilter height;
         float score = 0.0f;
+        float redShare = 0.0f;    ///< Smoothed share of the box that is the marker's red.
         int hits = 0;
         int64_t stateNs = 0;      ///< The instant the filters describe.
         int64_t lastSeenNs = 0;   ///< Capture time of the last matched detection.

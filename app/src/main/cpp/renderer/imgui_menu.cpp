@@ -63,8 +63,8 @@ constexpr double kSaveDelaySeconds = 0.35;
 constexpr float kFovLineWidth = 2.2f;
 constexpr float kFovGapPx = 2.0f;   // between the blue square and the area the detector reads
 constexpr ImU32 kDetectionFovColor = IM_COL32(40, 140, 255, 220);
-constexpr ImU32 kAimFovColor = IM_COL32(255, 60, 60, 230);
-constexpr ImU32 kAimFovIdleColor = IM_COL32(255, 60, 60, 150);   // while the assist is off
+constexpr ImU32 kAimFovColor = IM_COL32(60, 235, 90, 230);   // green, so the app's own circle is never read as a target
+constexpr ImU32 kAimFovIdleColor = IM_COL32(60, 235, 90, 150);   // while the assist is off: green, dimmer
 constexpr ImU32 kFireButtonColor = IM_COL32(255, 170, 40, 230);   // the fire button the fire finger presses
 
 

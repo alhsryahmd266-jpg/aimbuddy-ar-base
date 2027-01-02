@@ -9,6 +9,7 @@
 
 #include "../core/own_character.h"
 #include "../core/person_class.h"
+#include "../core/red_score.h"
 #include "../utils/logger.h"
 
 namespace aimbuddy {
@@ -559,6 +560,11 @@ void DetectionPipeline::run() {
         // Only the person class goes any further: of the model's 80 COCO classes the other 79 are dropped here, before
         // the tracker, the boxes and the aim see them. See core/person_class.h - a whitelist of class 0, not a blacklist.
         batch.count = keepPersonClass(batch.detections, batch.count);
+        // Does this person carry the enemy marker's red glow? Read from the same frame, on a coarse grid per box, before
+        // the pixels go back. The aim prefers a marked person over an unmarked one (see core/red_score.h).
+        if (!byColour) {
+            scoreMarkerRed(*frame, batch.detections, batch.count);
+        }
         if (!byColour && ignoreOwnCharacter_.load(std::memory_order_relaxed)) {
             batch.count = removeOwnCharacter(batch.detections, batch.count, batch.scanned, profile_);
         }
@@ -573,6 +579,32 @@ void DetectionPipeline::run() {
         removeGpuTrialMark(gpuTrialMark_);   // the run ended without a crash
     }
     LOGI("Detection pipeline stopped");
+}
+
+/// How much of each side of a box is left out before its red is scored: enough to clear the app's own box outline.
+constexpr float kRedSampleInset = 0.18f;
+
+/// Fills in every detection's red share, in the frame's own pixels, from the pixels of the frame it was found in.
+void DetectionPipeline::scoreMarkerRed(const RoiFrame& frame, Detection* detections, int count) {
+    const int side = frame.roi.side;
+    if (side <= 0 || frame.rgba.size() < static_cast<size_t>(side) * static_cast<size_t>(side) * 4) {
+        return;
+    }
+    const float capturePerScreen = 1.0f / frame.geometry.screenPerCapture();
+    for (int i = 0; i < count; ++i) {
+        Detection& detection = detections[i];
+        // Inside the box, clear of its edge: the app draws its own red outline along the edge, and that is not the
+        // enemy's marker. What is scored is the game's picture, not the app's drawing on top of it.
+        const float insetX = detection.width * 0.5f * kRedSampleInset;
+        const float insetY = detection.height * 0.5f * kRedSampleInset;
+        const float box[4] = {
+            (detection.x - detection.width * 0.5f + insetX) * capturePerScreen - static_cast<float>(frame.roi.x),
+            (detection.y - detection.height * 0.5f + insetY) * capturePerScreen - static_cast<float>(frame.roi.y),
+            (detection.x + detection.width * 0.5f - insetX) * capturePerScreen - static_cast<float>(frame.roi.x),
+            (detection.y + detection.height * 0.5f - insetY) * capturePerScreen - static_cast<float>(frame.roi.y),
+        };
+        detection.redShare = redShareOf(frame.rgba.data(), side, side, side * 4, box);
+    }
 }
 
 DetectionPipeline::Stats DetectionPipeline::stats() const {
