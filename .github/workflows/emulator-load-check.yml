@@ -4,6 +4,10 @@ name: emulator-load-check
 # The app ships arm64 only, so this needs an arm64 host: macos-14 runners are Apple Silicon.
 
 on:
+  push:
+    branches:
+      - 'e2*-emu'
+      - 'e25'
   workflow_dispatch:
 
 jobs:
