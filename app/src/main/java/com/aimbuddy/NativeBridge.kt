@@ -144,6 +144,12 @@ object NativeBridge {
     @JvmStatic
     external fun isRunning(): Boolean
 
+    /** Switches the aim assist on or off, as the overlay menu and the floating bar do. */
+    external fun setAssistEnabled(on: Boolean)
+
+    /** True while the aim assist is on, which the floating bar draws as a stop button. */
+    external fun isAssistEnabled(): Boolean
+
     /** Stops everything, closes the touch connection and saves the settings. */
     @JvmStatic
     external fun shutdown()

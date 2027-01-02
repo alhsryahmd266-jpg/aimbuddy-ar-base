@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AimBuddy</string>
+    <string name="app_name">K</string>
 
     <!-- 主页 -->
     <string name="status_ready">就绪</string>
@@ -242,7 +242,7 @@
     <string name="notification_text">点按打开。随时可用“停止”结束。</string>
     <string name="notification_menu">菜单</string>
     <string name="notification_stop">停止</string>
-    <string name="overlay_button_description">AimBuddy 菜单。长按可停止。</string>
+    <string name="overlay_button_description">شريط التحكم</string>
 
     <!-- 首次运行 -->
     <string name="notice_title">免费开源</string>
@@ -250,4 +250,7 @@
     <string name="notice_open_github">打开 GitHub</string>
     <string name="notice_dismiss">知道了</string>
     <string name="no_browser">找不到浏览器。</string>
+    <string name="bar_settings">الإعدادات</string>
+    <string name="bar_toggle">تشغيل / إيقاف</string>
+    <string name="bar_subtitle">مساعد اللعب بالذكاء الاصطناعي</string>
 </resources>

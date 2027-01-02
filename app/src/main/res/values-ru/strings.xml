@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AimBuddy</string>
+    <string name="app_name">K</string>
 
     <!-- Главный экран -->
     <string name="status_ready">Готово</string>
@@ -242,7 +242,7 @@
     <string name="notification_text">Нажмите, чтобы открыть. «Стоп» завершает работу в любой момент.</string>
     <string name="notification_menu">Меню</string>
     <string name="notification_stop">Стоп</string>
-    <string name="overlay_button_description">Меню AimBuddy. Удерживайте, чтобы остановить.</string>
+    <string name="overlay_button_description">شريط التحكم</string>
 
     <!-- Первый запуск -->
     <string name="notice_title">Бесплатно и с открытым кодом</string>
@@ -250,4 +250,7 @@
     <string name="notice_open_github">Открыть GitHub</string>
     <string name="notice_dismiss">Понятно</string>
     <string name="no_browser">Браузер не найден.</string>
+    <string name="bar_settings">الإعدادات</string>
+    <string name="bar_toggle">تشغيل / إيقاف</string>
+    <string name="bar_subtitle">مساعد اللعب بالذكاء الاصطناعي</string>
 </resources>

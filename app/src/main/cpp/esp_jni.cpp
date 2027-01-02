@@ -551,6 +551,16 @@ JNIEXPORT void JNICALL Java_com_aimbuddy_DebugHooks_enableAssist(JNIEnv* /* env 
 }
 #endif  // AIMBUDDY_DEBUG_HOOKS
 
+/** @brief True while the aim assist is on, which the floating bar draws as a stop button. */
+JNIEXPORT jboolean JNICALL Java_com_aimbuddy_NativeBridge_isAssistEnabled(JNIEnv* /* env */, jclass /* clazz */) {
+    return g_settingsStore.get().assistEnabled ? JNI_TRUE : JNI_FALSE;
+}
+
+/** @brief Switches the aim assist on or off, as the overlay menu and the floating bar do. */
+JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_setAssistEnabled(JNIEnv* /* env */, jclass /* clazz */, jboolean on) {
+    g_settingsStore.update([on](aimbuddy::Settings& settings) { settings.assistEnabled = on == JNI_TRUE; });
+}
+
 /** @brief Stops the aim loop (the finger comes off and the touchscreen goes back), then detection. */
 JNIEXPORT void JNICALL Java_com_aimbuddy_NativeBridge_stop(JNIEnv* /* env */, jclass /* clazz */) {
     g_aimLoop.stop();

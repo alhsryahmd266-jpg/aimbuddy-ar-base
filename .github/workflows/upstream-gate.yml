@@ -1,4 +1,4 @@
-name: upstream-gate
+name: k-gate
 on:
   workflow_dispatch:
   push:
@@ -46,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: upstream-shots
+          name: k-shots
           path: |
             gate/*.png
             gate/*.txt
