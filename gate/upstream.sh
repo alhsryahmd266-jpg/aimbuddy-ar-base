@@ -62,8 +62,10 @@ tap_text "Got it" || true
 sleep 3
 shot k-06-home.png
 echo "K: screen 7"; dump
-tap_text "Start" || true
-sleep 8
+SIZE=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p')
+set -- $SIZE; SW=$1; SH=$2
+adb shell input tap $((SW / 2)) $((SH * 247 / 1000))
+sleep 10
 shot k-06-start.png
 echo "K: screen 7"; dump
 if adb shell dumpsys activity activities | grep -q MediaProjectionPermissionActivity; then
