@@ -293,6 +293,45 @@ private fun DetectionGroup(settings: SettingsView, actions: SettingsActions) {
                 onValueChange = { actions.set("aimFovRadius", it.roundToInt().toString()) },
             )
         }
+        // The fire button sits beside the vision square and the aim circle, so all three are set from one place:
+        // its size with a slider here, its place by dragging it over the game.
+        row {
+            val size = settings.float("fireRadius", 90f)
+            SliderRow(
+                title = stringResource(R.string.s_fire_size),
+                value = size,
+                range = 30f..150f,
+                valueText = "${size.roundToInt()} px",
+                onValueChange = { actions.set("fireRadius", it.roundToInt().toString()) },
+            )
+        }
+        row {
+            val x = settings.float("fireX", 0.90f) * 100f
+            SliderRow(
+                title = stringResource(R.string.s_fire_x),
+                value = x,
+                range = 2f..98f,
+                valueText = "${x.roundToInt()}%",
+                onValueChange = { actions.set("fireX", (it / 100f).toString()) },
+            )
+        }
+        row {
+            val y = settings.float("fireY", 0.70f) * 100f
+            SliderRow(
+                title = stringResource(R.string.s_fire_y),
+                value = y,
+                range = 2f..98f,
+                valueText = "${y.roundToInt()}%",
+                onValueChange = { actions.set("fireY", (it / 100f).toString()) },
+            )
+        }
+        row {
+            ListRow(
+                title = stringResource(R.string.s_fire_place),
+                subtitle = stringResource(R.string.s_fire_place_hint),
+                onClick = { NativeBridge.openFireButtonEditor() },
+            )
+        }
     }
 }
 
@@ -358,15 +397,6 @@ private fun FireGroup(settings: SettingsView, actions: SettingsActions) {
                 title = stringResource(R.string.s_fire_enable),
                 checked = enabled,
                 onCheckedChange = { actions.set("fireEnabled", if (it) "1" else "0") },
-            )
-        }
-        // The placement itself is drawn over the game, so this row asks the overlay to open it: it works while the
-        // assist is running, which is what the row says.
-        row {
-            ListRow(
-                title = stringResource(R.string.s_fire_place),
-                subtitle = stringResource(R.string.s_fire_place_hint),
-                onClick = { NativeBridge.openFireButtonEditor() },
             )
         }
         if (!enabled) {

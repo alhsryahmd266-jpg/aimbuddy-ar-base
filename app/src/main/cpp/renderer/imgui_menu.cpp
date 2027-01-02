@@ -565,15 +565,17 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
         list->AddCircle(anchor, area.radiusPx, IM_COL32(120, 200, 255, alpha), 64, 2.0f);
     }
 
-    // Where the fire finger presses, so the player can check it sits on the game's fire button.
-    if (settings.assistEnabled && settings.fireEnabled && settings.showFireButton &&
-        !g_zoneEditing.load(std::memory_order_relaxed)) {
+    // Where the fire finger presses, drawn the way the vision square is drawn: a thin, see-through outline and nothing
+    // filled, so it marks the game's fire button without hiding it. The size and the place are the player's, set in the
+    // app's own settings beside the vision square and the aim circle.
+    if (settings.assistEnabled && settings.fireEnabled && settings.showFireButton && displayWidth > 0.0f &&
+        displayHeight > 0.0f && !g_zoneEditing.load(std::memory_order_relaxed)) {
         const aimbuddy::TouchArea button = settings.fireButtonOn(displayWidth, displayHeight);
         const ImVec2 centre(button.centerX - origin.x, button.centerY - origin.y);
-        const bool pressing = aimbuddy::aimLoop().stats().fireDown;
-        list->AddCircle(centre, button.radiusPx, kFireButtonColor, 48, 2.0f);
-        if (pressing) {
-            list->AddCircleFilled(centre, button.radiusPx * 0.35f, kFireButtonColor, 32);
+        // A radius that is not a real number would send the drawing into a loop it never leaves, which is the app
+        // looking frozen: it is checked before it is drawn, not after.
+        if (std::isfinite(button.radiusPx) && button.radiusPx > 0.0f && std::isfinite(centre.x) && std::isfinite(centre.y)) {
+            list->AddCircle(centre, button.radiusPx, kFireButtonColor, 64, kFovLineWidth);
         }
     }
 
