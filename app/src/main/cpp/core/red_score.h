@@ -7,19 +7,24 @@
 namespace aimbuddy {
 
 /**
- * How much of a box is a saturated red - the glow an enemy carries on a shoulder or over the eyes.
+ * How much of the upper half of a box is the marker: two small, bright, glowing red points on the enemy's upper arms
+ * or shoulders.
  *
- * The detector's region is already in memory for every frame, so the answer costs a few hundred reads: the box is
- * sampled on a small grid and each sample is asked whether it is a strong red. Blue-ish or dull reds (a red container,
- * a shirt, blood on a wall) do not count: the marker is a light, so it is bright and its red is far above the green and
- * blue in the same pixel.
+ * What it is not: a red container, a red HUD bar, dull red clothing, blood on a wall. The marker is a light, so it is
+ * much brighter than any red paint and its red is far above the green and blue in the same pixel, and it is small - a
+ * patch that fills a good part of the person is a red object behind him, not the marker. So the box is read only over
+ * the upper half of the person, and a box only counts when the bright red in it is small.
  *
  * Pure: a plain picture in memory, so it is tested on any machine.
  */
 
-/// A pixel counts as the marker's red when red is at least this bright and this far above both other channels.
-constexpr int kRedMinimum = 120;
-constexpr int kRedOverOthers = 70;
+/// A pixel counts as the marker's red only when it is a bright light: this bright, and this far above both other
+/// channels. Dull red paint and red cloth sit well below this.
+constexpr int kRedMinimum = 170;
+constexpr int kRedOverOthers = 90;
+
+/// The marker sits on the upper arms and shoulders, so only the top of the person is read: this share of the box.
+constexpr int kMarkerBandPercent = 55;
 
 /// True when one RGBA pixel is the saturated red of the marker.
 inline bool isMarkerRed(uint8_t r, uint8_t g, uint8_t b) {
@@ -31,20 +36,24 @@ inline bool isMarkerRed(uint8_t r, uint8_t g, uint8_t b) {
  * The share (0 to 1) of `box` that is the marker's red.
  *
  * `rgba` is the picture, `width` by `height` pixels, `rowBytes` apart, with four bytes a pixel. `box` is left, top,
- * right, bottom in the picture's own pixels. The box is sampled on a grid of at most `gridSide` by `gridSide` points,
- * so the cost does not grow with the size of the box. A box that lies outside the picture scores 0.
+ * right, bottom in the picture's own pixels. Only the top `kMarkerBandPercent` of the box is read, on a grid of at most
+ * `gridSide` by `gridSide` points, so the cost does not grow with the size of the box. A box that lies outside the
+ * picture scores 0.
  */
-inline float redShareOf(const uint8_t* rgba, int width, int height, int rowBytes, const float box[4], int gridSide = 12) {
+inline float redShareOf(const uint8_t* rgba, int width, int height, int rowBytes, const float box[4], int gridSide = 24) {
     if (rgba == nullptr || width <= 0 || height <= 0 || gridSide <= 0) {
         return 0.0f;
     }
     const int left = std::max(0, static_cast<int>(box[0]));
     const int top = std::max(0, static_cast<int>(box[1]));
     const int right = std::min(width, static_cast<int>(box[2]));
-    const int bottom = std::min(height, static_cast<int>(box[3]));
+    int bottom = std::min(height, static_cast<int>(box[3]));
     if (right <= left || bottom <= top) {
         return 0.0f;
     }
+    // The marker is on the upper arms and shoulders: the legs and the ground around them are not read at all.
+    const int bandBottom = top + (bottom - top) * kMarkerBandPercent / 100;
+    bottom = std::max(top + 1, std::min(bottom, bandBottom));
     int red = 0;
     int looked = 0;
     for (int i = 0; i < gridSide; ++i) {
@@ -63,12 +72,14 @@ inline float redShareOf(const uint8_t* rgba, int width, int height, int rowBytes
 }
 
 /**
- * True when enough of the box is the marker's red to call this person marked. A single stray sample is not enough: the
- * glow covers a good part of the shoulder or the goggles, so a few percent of the box is what a marked enemy shows.
+ * The window a marked person's bright red falls in. Below the floor a couple of stray samples are noise; above the
+ * ceiling the red is not two small points on the arms but a red thing filling the person - a barrel, a HUD bar, a red
+ * wall - and that must never make an unmarked enemy look marked.
  */
-constexpr float kMarkedRedShare = 0.02f;
+constexpr float kMarkedRedShare = 0.012f;
+constexpr float kMarkedRedShareMax = 0.35f;
 
-inline bool boxIsMarkedRed(float redShare) { return redShare >= kMarkedRedShare; }
+inline bool boxIsMarkedRed(float redShare) { return redShare >= kMarkedRedShare && redShare <= kMarkedRedShareMax; }
 
 }  // namespace aimbuddy
 
