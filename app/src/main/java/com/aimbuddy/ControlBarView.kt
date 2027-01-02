@@ -59,13 +59,13 @@ class ControlBarView(context: Context) : View(context) {
 
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFF4F6FA.toInt()
-        textSize = dp(13f)
+        textSize = dp(14f)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
     private val subtitle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xCCD6DCE8.toInt()
-        textSize = dp(7.5f)
+        textSize = dp(8.5f)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
     }
 
@@ -86,13 +86,22 @@ class ControlBarView(context: Context) : View(context) {
 
     private val corners = RectF()
 
+    /** Where the settings side ends and the start/stop side begins, in view pixels. */
+    private fun splitX(): Float {
+        val leftEnd = dp(58f) + label.measureText(settingsLabel())
+        val rightStart = rightEdge() - maxOf(label.measureText(toggleLabel()), subtitle.measureText(subtitleLabel()))
+        return (leftEnd + rightStart) * 0.5f
+    }
+
     /** True when a tap at [x] lands on the gear and «الإعدادات» side. */
     fun isSettingsTap(x: Float): Boolean = x < splitX()
 
     /** True when a tap at [x] lands on the start/stop side. */
     fun isToggleTap(x: Float): Boolean = x >= splitX()
 
-    private fun splitX(): Float = width * SPLIT_SHARE
+    private fun rightEdge(): Float = width - dp(28f) - powerRadius() - dp(12f)
+
+    private fun powerRadius(): Float = minOf(height * 0.31f, dp(15f))
 
     override fun onDraw(canvas: Canvas) {
         val radius = height * 0.30f
@@ -102,25 +111,25 @@ class ControlBarView(context: Context) : View(context) {
         canvas.drawRoundRect(corners, radius, radius, edge)
 
         val cy = height / 2f
-        val handleCx = dp(15f)
+        val handleCx = dp(18f)
         drawHandle(canvas, handleCx, cy)
-        val gearCx = dp(39f)
-        drawGear(canvas, gearCx, cy, dp(8f))
+        val gearCx = dp(44f)
+        drawGear(canvas, gearCx, cy, dp(9f))
         label.textAlign = Paint.Align.LEFT
-        canvas.drawText(settingsLabel(), dp(52f), cy + label.textSize * 0.36f, label)
+        canvas.drawText(settingsLabel(), dp(58f), cy + label.textSize * 0.36f, label)
 
         val split = splitX()
         canvas.drawLine(split, height * 0.22f, split, height * 0.78f, divider)
 
-        val powerCx = width - dp(24f)
-        val powerR = minOf(height * 0.30f, dp(13f))
-        val dotX = split + dp(14f)
-        canvas.drawCircle(dotX, cy, dp(2.4f), whiteDot)
+        val powerCx = width - dp(28f)
+        val powerR = powerRadius()
+        val dotX = split + dp(11f)
+        canvas.drawCircle(dotX, cy, dp(2.6f), whiteDot)
 
         label.textAlign = Paint.Align.RIGHT
-        canvas.drawText(toggleLabel(), powerCx - powerR - dp(12f), cy - dp(1.5f), label)
+        canvas.drawText(toggleLabel(), rightEdge(), cy - dp(2f), label)
         subtitle.textAlign = Paint.Align.RIGHT
-        canvas.drawText(subtitleLabel(), powerCx - powerR - dp(12f), cy + dp(9.5f), subtitle)
+        canvas.drawText(subtitleLabel(), rightEdge(), cy + dp(11f), subtitle)
 
         drawPower(canvas, powerCx, cy, powerR)
     }
@@ -175,9 +184,4 @@ class ControlBarView(context: Context) : View(context) {
     private fun toggleLabel(): String = context.getString(R.string.bar_toggle)
 
     private fun subtitleLabel(): String = context.getString(R.string.bar_subtitle)
-
-    private companion object {
-        /** Where the settings side ends and the start/stop side begins, as a share of the bar's width. */
-        const val SPLIT_SHARE = 0.40f
-    }
 }

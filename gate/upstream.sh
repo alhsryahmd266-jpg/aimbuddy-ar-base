@@ -102,6 +102,8 @@ fi
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 adb exec-out screencap -p > gate/k-10-launcher.png
+adb logcat -d -s OverlayController:I > gate/k-log.txt 2>/dev/null || true
+cat gate/k-log.txt || true
 adb logcat -d > gate/k-logcat.txt 2>/dev/null || true
 grep -iE "OverlayController|AssistService|AimBuddy|AndroidRuntime|FATAL" gate/k-logcat.txt | tail -40 || true
 echo "K: done"
