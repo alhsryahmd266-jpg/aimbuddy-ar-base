@@ -52,6 +52,10 @@ public:
     /// Told now and then what the camera's answer to the finger turned out to be, so it can be kept for next time.
     using LearnedSink = std::function<void(const CameraResponse& response, float confidence)>;
 
+    /// The weapon's climb, measured from the frames and taken off the aim. The pipeline feeds it, the menu reads it.
+    RecoilControl& recoil() { return recoil_; }
+    const RecoilControl& recoil() const { return recoil_; }
+
     /// What the loop is doing, for the app to show.
     struct Stats {
         bool helperConnected = false;
