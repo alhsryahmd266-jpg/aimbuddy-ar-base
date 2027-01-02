@@ -6,12 +6,14 @@ namespace aimbuddy {
 
 namespace {
 
-/// The ally squad tile colours: purple and orange.
+/// The ally squad tile colours: purple, orange, cyan and green (the numbered 1 to 4 tiles).
 bool isAllyTileColour(const uint8_t* px) {
     const int r = px[0], g = px[1], b = px[2];
     const bool purple = b >= 110 && r >= 80 && g + 40 <= b && g + 25 <= r;
     const bool orange = r >= 150 && g >= 60 && g <= 180 && b <= 90 && r - b >= 90;
-    return purple || orange;
+    const bool cyan = g >= 150 && b >= 150 && r <= 130 && g - r >= 50;
+    const bool green = g >= 120 && r <= 140 && b <= 130 && g - r >= 40 && g - b >= 40;
+    return purple || orange || cyan || green;
 }
 
 /// Bright and colourless: the white of a name plate and of interface text.
