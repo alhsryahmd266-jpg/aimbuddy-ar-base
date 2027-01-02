@@ -160,6 +160,7 @@ set(ESP_SOURCES
     core/colour_blobs.cpp
     core/drag_scroller.cpp
     core/fire_control.cpp
+    core/recoil_control.cpp
     core/fingerprint.cpp
     core/global_motion.cpp
     core/look_watch.cpp

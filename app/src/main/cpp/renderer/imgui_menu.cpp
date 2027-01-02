@@ -1180,6 +1180,13 @@ bool drawAimTab(Settings& s) {
         s.holdBoost = static_cast<int>(holdSteps + 0.5f);
         changed = true;
     }
+    // The recoil: how much of the weapon's measured climb is taken off the aim. Measured from the picture, never assumed.
+    if (menu::SliderInt(T(Key::RecoilLevel), &s.recoilLevel, 0, 5, "%d")) {
+        changed = true;
+    }
+    if (s.recoilLevel > 0 && aimbuddy::aimLoop().recoil().stats().onFallback) {
+        menu::Footnote(T(Key::RecoilFallback));
+    }
     // His 0-5 scale, kept as the 0-1 the controller works in.
     float strengthSteps = s.aimStrength * 5.0f;
     if (menu::Slider(T(Key::AimStrength), &strengthSteps, 0.0f, 5.0f, "%.0f")) {

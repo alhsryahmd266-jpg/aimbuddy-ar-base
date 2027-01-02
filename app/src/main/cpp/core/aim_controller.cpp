@@ -712,7 +712,10 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         // it, up to closing the whole remaining error in one step, which is as hard as the aim can hold a target.
         const float pull = std::min(1.0f, closing * std::max(1.0f, settings_.strength));
         step.x += pursuit.errorX * shrink / gainX * pull;
-        step.y += pursuit.errorY * shrink / gainY * pull * yDirection;
+        // The recoil move takes the crosshair down this step, so it is taken off the error the feedback closes on:
+        // otherwise the feedback pulls the aim straight back up and cancels the correction.
+        const float recoilOffsetY = player.recoilPx / gainY * yDirection;
+        step.y += pursuit.errorY * shrink / gainY * pull * yDirection - recoilOffsetY * pull;
     }
 
     // A speed limit keeps a big error from becoming a sudden flick.
@@ -734,6 +737,10 @@ AimController::FingerStep AimController::planFingerStep(int64_t nowNs, const Cam
         const float scale = length > 0.0f ? allowed / length : 0.0f;
         step.x *= scale;
         step.y *= scale;
+    }
+    // The weapon's climb, taken off the aim after the speed limit: it is not the aim's own move and is never cut.
+    if (player.recoilPx != 0.0f) {
+        step.y += player.recoilPx / gainY * yDirection;
     }
     return step;
 }

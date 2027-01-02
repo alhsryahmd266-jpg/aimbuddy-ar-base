@@ -57,6 +57,11 @@ public:
      */
     void addMeasurement(int64_t fromNs, int64_t toNs, float dx, float dy, float quality);
 
+    /// What the scene was expected to do between two instants from the assist's own finger alone, in the same pixels
+    /// and the same sign as a measured slide. Taking it off a measured slide leaves what the finger does not explain:
+    /// the weapon climbing, or the player's own hand turning.
+    void predictedShiftBetween(int64_t fromNs, int64_t toNs, float* dx, float* dy) const;
+
     /// Finger travel in pixels that has been moved but whose effect no captured frame shows yet.
     void unseenFinger(float* dx, float* dy) const;
 

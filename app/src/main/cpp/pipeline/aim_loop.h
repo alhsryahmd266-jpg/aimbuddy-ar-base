@@ -12,6 +12,7 @@
 #include "../core/aim_controller.h"
 #include "../core/camera_motion.h"
 #include "../core/fire_control.h"
+#include "../core/recoil_control.h"
 #include "../core/look_watch.h"
 #include "../core/model_profile.h"
 #include "../core/tracker.h"
@@ -29,6 +30,7 @@ struct AimLoopConfig {
     CameraResponse learned;
     float learnedConfidence = 0.0f;
     FireSettings fire;             ///< The fire finger: whether it is on, how it presses, and where the button is.
+    int recoil = 0;                ///< 0 to 5: take the weapon's measured climb off the aim. 0 off, 5 the whole climb.
 };
 
 /**
@@ -141,6 +143,7 @@ private:
 
     AimController controller_;
     FireControl fire_;
+    RecoilControl recoil_;       ///< The weapon's climb, measured from the frames and taken off the aim.
     AccessibilityTouch accessibility_;         ///< The fallback finger, when the helper is not there.
     std::atomic<bool> accessibilityAvailable_{false};
     LookWatch lookWatch_;        ///< Tells from the helper's reports whether the player is steering the camera.

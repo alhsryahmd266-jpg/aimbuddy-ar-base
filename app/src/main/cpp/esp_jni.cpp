@@ -110,6 +110,7 @@ aimbuddy::AimLoopConfig makeAimLoopConfig() {
     config.aim.priority = settings.aimPriority;
     config.aim.redPriority = static_cast<float>(settings.redPriority);
     config.aim.holdBoost = static_cast<float>(settings.holdBoost);
+    config.recoil = settings.recoilLevel;
     config.aim.afterLanding = static_cast<aimbuddy::AfterLanding>(settings.aimAfterLanding);
     config.aim.setSwitching(static_cast<aimbuddy::Switching>(settings.aimSwitching));
     const aimbuddy::TouchArea touchArea = settings.touchAreaOn(displayWidth, displayHeight);
@@ -286,6 +287,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /* reserved */) {
     // What the camera did on screen is known to the tracker and written by the pipeline.
     g_pipeline.tracker().setEgoMotion(&g_cameraMotion);
     g_pipeline.setCameraMotion(&g_cameraMotion);
+    // The weapon's climb is measured from the same slides the camera motion records, and taken off the aim there.
+    g_pipeline.setRecoilControl(&g_aimLoop.recoil());
     ncnn::create_gpu_instance();
     return JNI_VERSION_1_6;
 }

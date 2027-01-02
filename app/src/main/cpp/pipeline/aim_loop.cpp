@@ -257,6 +257,11 @@ PlayerInput AimLoop::readPlayer(int64_t nowNs) {
     const Display display = currentDisplay();
     PlayerInput player;
     player.firing = link_->playerFiring();
+    // The weapon's climb for this step, measured from the frames (see RecoilControl). The fire finger, when it is on,
+    // says when the player is firing; without it the control falls back to the slide alone and says so in its stats.
+    recoil_.setLevel(config_.recoil);
+    recoil_.setFiringKnown(config_.fire.enabled, player.firing, nowNs);
+    player.recoilPx = recoil_.step(nowNs);
     player.steering = lookWatch_.update(nowNs, report.activity, report.atNs, config_.aim.anchorX,
                                         static_cast<float>(display.width), static_cast<float>(display.height));
     // The log says when the player starts and stops steering (with some slack, so it does not flicker).

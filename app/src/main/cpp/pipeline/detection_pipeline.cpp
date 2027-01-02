@@ -220,6 +220,16 @@ void DetectionPipeline::measureCameraMotion(const RoiFrame& frame) {
         // The measurement is in capture pixels; everything else works in screen pixels.
         const float scale = frame.geometry.screenPerCapture();
         cameraMotion_->addMeasurement(lastFrameNs_, frame.captureTimeNs, shift.dx * scale, shift.dy * scale, shift.quality);
+        if (recoil_ != nullptr) {
+            // What is left of the slide once the app's own finger is taken off it: that is the weapon climbing, or the
+            // player's own hand turning. During a burst the aim finger moves almost every frame, so the finger's own
+            // predicted part is taken off the slide rather than the whole measurement being thrown away.
+            float predictedX = 0.0f;
+            float predictedY = 0.0f;
+            cameraMotion_->predictedShiftBetween(lastFrameNs_, frame.captureTimeNs, &predictedX, &predictedY);
+            const float residual = shift.dy * scale - predictedY;
+            recoil_->addSlide(lastFrameNs_, frame.captureTimeNs, residual, shift.quality);
+        }
 #ifdef AIMBUDDY_DEBUG_HOOKS
         if (tracingMotion_.load(std::memory_order_acquire)) {
             std::lock_guard<std::mutex> lock(motionTraceMutex_);

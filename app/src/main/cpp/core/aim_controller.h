@@ -79,6 +79,8 @@ struct PlayerInput {
     float steering = 0.0f;  ///< 0 to 1: how much the player's own finger is steering the camera (0 when it is still, or not known).
     bool firing = false;    ///< One of the player's own fingers is on the fire button. It never turns the aim off: it makes
                             ///< it climb, stronger and faster, for as long as the finger stays there.
+    float recoilPx = 0.0f;  ///< The weapon's climb measured for this step, screen pixels, already scaled by the player's
+                            ///< recoil setting. Positive is the crosshair having to go down to stay on the target.
 };
 
 /// What the controller saw and did on its latest step. For diagnostics, tests and the overlay.
