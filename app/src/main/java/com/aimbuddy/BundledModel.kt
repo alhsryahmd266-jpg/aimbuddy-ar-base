@@ -132,11 +132,22 @@ object BundledModel {
         // Same speed as the others at this size, 19.3 ms on one thread.
         Shipped(
             id = "bundled-head-320",
-            title = "رأس",
+            title = "رأس ١",
             description = "كاشف رؤوس YOLO11n، 320: الصنف الوحيد هو الرأس كامل",
             param = "head_320.param",
             weights = "head_320.bin",
             profile = "head_320.json",
+            makeDefault = false,
+        ),
+        // The same head detector exported again at 192, so the list carries a faster sibling rather than a replacement:
+        // 6.8 ms a frame against 18.3 at 320 on one thread here. Finds most of the same heads, misses the small ones.
+        Shipped(
+            id = "bundled-head-192",
+            title = "رأس ٢",
+            description = "نفس كاشف الرؤوس YOLO11n، 192: أسرع، يفوّت الرؤوس الصغيرة",
+            param = "head_192.param",
+            weights = "head_192.bin",
+            profile = "head_192.json",
             makeDefault = false,
         ),
     )
