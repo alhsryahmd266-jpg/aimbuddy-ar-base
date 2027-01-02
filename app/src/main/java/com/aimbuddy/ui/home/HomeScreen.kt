@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.aimbuddy.AssistFailure
 import com.aimbuddy.AssistState
 import com.aimbuddy.NativeBridge
 import com.aimbuddy.R
@@ -68,7 +69,9 @@ private class Status(val title: String, val hint: String, val isError: Boolean =
 private fun statusFor(snapshot: AssistState.Snapshot): Status = when (snapshot.phase) {
     AssistState.Phase.IDLE -> if (snapshot.failure != null) {
         // A model that would not load says which step failed, so a report of "it does not load" can be acted on.
-        val detail = if (snapshot.failure == AssistState.Failure.MODEL_FAILED) NativeBridge.lastModelError() else ""
+        val detail = if (snapshot.failure == AssistState.Failure.MODEL_FAILED) {
+            NativeBridge.lastModelError().ifBlank { AssistFailure.text() }
+        } else ""
         val hint = stringResource(failureText(snapshot.failure)) + if (detail.isBlank()) "" else "\n$detail"
         Status(stringResource(R.string.status_failed), hint, isError = true)
     } else {

@@ -129,6 +129,7 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
             return
         }
 
+        AssistFailure.clear()
         NativeBridge.setStreamerModeListener(this)
         NativeBridge.setStopListener(this)
 
@@ -136,9 +137,12 @@ class AssistService : Service(), NativeBridge.StreamerModeListener, NativeBridge
         worker.execute {
             val loaded = try {
                 loadSettingsAndModel()
-            } catch (e: Exception) {
-                // An unreadable file or a damaged list has to end this start with a message, not the whole app.
+            } catch (e: Throwable) {
+                // An unreadable file, a damaged list or a library that would not load has to end this start with a
+                // message, not the whole app - and the message has to say which, or a report of "it does not load"
+                // cannot be acted on.
                 Log.e(TAG, "The model could not be set up: ${e.message}", e)
+                AssistFailure.record(e.javaClass.simpleName + ": " + (e.message ?: "no message"))
                 false
             }
             mainHandler.post {
