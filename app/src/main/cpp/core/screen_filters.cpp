@@ -14,18 +14,6 @@ bool nearWhite(const uint8_t* px) {
     return hi >= 190 && hi - lo <= 45;
 }
 
-/// A box that could be a standing figure: taller than wide, not a sliver, not tiny.
-bool couldBePerson(const Detection& d) {
-    if (d.width <= 1.0f || d.height <= 1.0f) {
-        return false;
-    }
-    const float aspect = d.height / d.width;
-    if (aspect < 1.25f || aspect > 8.0f) {
-        return false;
-    }
-    return d.width >= 5.0f && d.height >= 10.0f;
-}
-
 /// True when six white bars are stacked in the strip just above the box: the squadmate's name plate.
 bool hasAllyPlate(const Detection& d, const uint8_t* pixels, int side, int roiX, int roiY, float perCapture) {
     if (perCapture <= 0.0f) {
@@ -106,9 +94,6 @@ int filterScreenDecor(Detection* detections, int count, const uint8_t* pixels, i
     int kept = 0;
     for (int i = 0; i < count; ++i) {
         const Detection& d = detections[i];
-        if (!couldBePerson(d)) {
-            continue;
-        }
         // The HUD lives in the top and bottom strips of the screen.
         if (screenHeight > 0) {
             const float centreY = d.y + d.height * 0.5f;
